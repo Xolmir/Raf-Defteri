@@ -1,0 +1,13 @@
+<!--
+  SPDX-FileCopyrightText: 2026 Xolmir
+  SPDX-License-Identifier: MIT
+-->
+<Project>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'RafDefteri.Server' Or
+                        '$(MSBuildProjectName)' == 'RafDefteri.Web' Or
+                        '$(MSBuildProjectName)' == 'RafDefteri.TestGui'">
+    <None Include="$(MSBuildThisFileDirectory)LICENSE" Link="LICENSE" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(MSBuildThisFileDirectory)THIRD-PARTY.md" Link="THIRD-PARTY.md" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(MSBuildThisFileDirectory)THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

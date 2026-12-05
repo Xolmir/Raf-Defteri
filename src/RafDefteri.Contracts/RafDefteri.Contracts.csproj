@@ -1,3 +1,8 @@
+<!--
+  SPDX-FileCopyrightText: 2026 Xolmir
+  SPDX-License-Identifier: MIT
+-->
+
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>RafDefteri.Contracts</RootNamespace>

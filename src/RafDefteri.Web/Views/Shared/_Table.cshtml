@@ -1,3 +1,8 @@
+@*
+   SPDX-FileCopyrightText: 2026 Xolmir
+   SPDX-License-Identifier: MIT
+*@
+
 @model Table
 @{ var rows = Model.Rows.ToList(); var links = rows.Any(row => row.Links.Count > 0); }
 @if (Model.Heading != null)

@@ -1,11 +1,11 @@
 # Raf Defteri — Kütüphane Otomasyon Sistemi
 
-**Raf Defteri**, .NET 10 ve SQLite (`STRICT` + WAL) üzerinde çalışan, Windows ve Linux uyumlu kütüphane otomasyon sistemidir. Sunucu (Web API), Web İstemcisi (ASP.NET Core MVC), Grafiksel API Test Aracı (Avalonia UI), Ortak Sözleşme/SDK kütüphaneleri ve xUnit entegrasyon testlerinden oluşur.
+**Raf Defteri**, okul projesi olarak geliştirilmiş bir kütüphane otomasyon sistemidir. Üyeler katalogda kitap arayabilir ve ödünçlerini takip edebilir. Görevliler ödünç, iade ve üye işlemlerini yönetebilir.
 
 ## Proje Yapısı
 
 | Klasör | Açıklama |
-| :--- | :--- |
+| --- | --- |
 | `src/RafDefteri.Server` | ASP.NET Core Web API (`/api/v1`), SQLite `STRICT` şeması, Identity + Bearer/Refresh, TOTP 2FA, online yedekleme/geri yükleme |
 | `src/RafDefteri.Web` | ASP.NET Core MVC web istemcisi (Ziyaretçi kataloğu, Üye portalı, Görevli paneli, Yönetici paneli, TR/EN, açık/koyu tema, QR 2FA, kalıcı şifreli oturumlar) |
 | `src/RafDefteri.TestGui` | Avalonia UI masaüstü API test istemcisi (canlı `theme.json`, TR/EN, port tarayıcı, izole test sunucusu) |
@@ -20,18 +20,22 @@
 - **.NET 10 SDK** (Windows veya Linux)
 - `RafDefteri.TestGui` için masaüstü ortamı (Windows veya Linux X11/Wayland)
 
-## Tek Komutla Demo Başlatma
+[Üçüncü taraf bağımlılıklar ve lisansları](THIRD-PARTY.md)
 
-50 kitap, 121 nüsha, 10 üye ve örnek ödünç/borç/ihtar verisiyle hem API (`:5180`) hem Web istemcisini (`:5181`) izole `demo-data/` klasöründe başlatır:
+## Demoyu Başlatma
 
-**Windows (PowerShell):**
+50 kitap, 121 nüsha, 10 üye ve örnek ödünç/borç/ihtar verisiyle hem API (`:5180`) hem Web istemcisini (`:5181`) izole `demo-data/` klasöründe başlatır.
+
+**Windows (PowerShell)**
+
 ```powershell
 .\scripts\run-demo.ps1
 # Demo veritabanını sıfırdan başlatmak için:
 .\scripts\run-demo.ps1 -Reset
 ```
 
-**Linux (Bash):**
+**Linux (Bash)**
+
 ```bash
 chmod +x scripts/*.sh
 ./scripts/run-demo.sh
@@ -41,9 +45,9 @@ chmod +x scripts/*.sh
 ./scripts/run-demo.sh --lan
 ```
 
-Hazır olduğunda tarayıcıda **`http://127.0.0.1:5181`** adresini açın.
+Hazır olduğunda tarayıcıda [Raf Defteri’ni açın](http://127.0.0.1:5181). Demo, belgelenmiş örnek hesaplarla çalışır. `--lan` seçeneğini yalnızca güvendiğiniz yerel ağda kullanın.
 
-## Visual Studio ile Tek Tıkla (F5) Başlatma
+## Visual Studio ile Başlatma (F5)
 
 `RafDefteri.sln` dosyasını Visual Studio'da açtığınızda `RafDefteri.slnLaunch` sayesinde üstteki **Başlat (F5)** profil listesinden doğrudan istediğinizi seçebilirsiniz:
 
@@ -52,9 +56,9 @@ Hazır olduğunda tarayıcıda **`http://127.0.0.1:5181`** adresini açın.
 - **`Demo Sunucu`** — Yalnızca demo API sunucusunu başlatır.
 - **`Tam Paket (Demo + Web + İzole TestGui)`** — Demo API + Web ile birlikte TestGui kendi izole `Testing` sunucusunda açılır (TestGui yalnızca `Testing` sunucularını görür, Demo/Development/Production veritabanına dokunmaz).
 
-## Taşınabilir (`publish/`) Klasörü — `.sln` Olmadan Çalıştırma
+## Yayımlanan Uygulamayı Çalıştırma
 
-`scripts/build-all.ps1` (veya `./scripts/build-all.sh`) çalıştırıldıktan sonra oluşan **`publish/`** klasörü tamamen bağımsızdır. Bu klasörü `.sln` ve kaynak kod olmadan başka bir dizine veya bilgisayara kopyalayıp doğrudan çalıştırabilirsiniz:
+`scripts/build-all.ps1` (veya `./scripts/build-all.sh`) çalıştırıldıktan sonra oluşan **`publish/`** klasörünü başka bir dizine veya bilgisayara kopyalayabilirsiniz. API ve Web için hedef makinede ASP.NET Core 10 çalışma zamanı gerekir. TestGui için .NET 10 çalışma zamanı ve bir masaüstü oturumu gerekir.
 
 - **Windows:** `.\start-demo.ps1` (veya tek tek `server\RafDefteri.Server.exe`, `web\RafDefteri.Web.exe`, `testgui\RafDefteri.TestGui.exe`)
 - **Linux:** `./start-demo.sh` (`--lan` ile ağa açık, `--reset` ile sıfırlayarak)
@@ -62,7 +66,7 @@ Hazır olduğunda tarayıcıda **`http://127.0.0.1:5181`** adresini açın.
 ### Demo Hesapları (`Development` / `Testing`)
 
 | Rol | Kullanıcı Adı | Parola | Not |
-| :--- | :--- | :--- | :--- |
+| --- | --- | :--- | :--- |
 | **Yönetici** | `admin` | `Admin123!` | Tüm yönetim, kurallar, personel, denetim, yedek |
 | **Görevli** | `gorevli` | `Gorevli123!` | Ödünç ver, iade al, katalog, üyeler, borç, ihtar |
 | **Üye** | `uye1` | `Uye123!` | Kart No: `U-001` (`Xolmir`) |
@@ -70,6 +74,7 @@ Hazır olduğunda tarayıcıda **`http://127.0.0.1:5181`** adresini açın.
 ## Testler ve Toplu Derleme / Yayımlama
 
 ### Otomatik Testler
+
 ```bash
 dotnet test RafDefteri.sln
 ```
@@ -123,7 +128,8 @@ dotnet publish/server/RafDefteri.Server.dll \
   --Bootstrap:SeedDemoData=false
 ```
 
-**Windows (PowerShell):**
+**Windows (PowerShell)**
+
 ```powershell
 $env:RAFDEFTERI_ADMIN_PASSWORD = "GucluYoneticiParolasi2026!"
 
@@ -146,3 +152,13 @@ dotnet publish/web/RafDefteri.Web.dll \
 ```
 
 > İlk yönetici oluştuktan sonra kendi yönetici hesabınızı açıp başlangıç `admin` hesabını pasife alabilirsiniz; sonraki açılışlarda `RAFDEFTERI_ADMIN_PASSWORD` gerekmez. Harici JSON ayar dosyası kullanmak için sunucuya `--config <dosya.json>` verebilirsiniz.
+
+## İlham Kaynakları
+
+TestGui’nin istek ve yanıt düzenine Bruno, ayrı dosyadan düzenlenebilen tema yapısına Hyprland ve Waybar ilham verdi.
+
+## Lisans
+
+Raf Defteri kaynak kodu ve proje yapılandırması [MIT lisansıyla](LICENSE) yayımlanır. Özgün kaynak dosyalarında kısa SPDX lisans ve telif başlıkları bulunur.
+
+Bağımlılıkların kendi lisansları geçerlidir. [Paket envanteri](THIRD-PARTY.md) sürümleri ve lisansları, [üçüncü taraf bildirimleri](THIRD-PARTY-NOTICES.txt) ise özgün telif ve lisans metinlerini içerir. Bildirimler, uygulamaların yayın çıktısına da kopyalanır.

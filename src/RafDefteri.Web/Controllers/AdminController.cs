@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Xolmir
+// SPDX-License-Identifier: MIT
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RafDefteri.Contracts;

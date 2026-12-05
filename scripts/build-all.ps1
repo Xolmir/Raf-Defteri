@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Xolmir
+# SPDX-License-Identifier: MIT
+
 param(
     [string]$Configuration = "Release",
     [switch]$SkipTests

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Xolmir
+// SPDX-License-Identifier: MIT
+
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;

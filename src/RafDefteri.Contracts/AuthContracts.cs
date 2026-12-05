@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Xolmir
+// SPDX-License-Identifier: MIT
+
 namespace RafDefteri.Contracts;
 
 public sealed record LoginRequest(

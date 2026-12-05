@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Xolmir
+// SPDX-License-Identifier: MIT
+
 using Microsoft.AspNetCore.Mvc;
 
 namespace RafDefteri.Web.Controllers;

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Xolmir
+// SPDX-License-Identifier: MIT
+
 (() => {
     const root = document.documentElement;
     const mode = window.matchMedia("(prefers-color-scheme: dark)");

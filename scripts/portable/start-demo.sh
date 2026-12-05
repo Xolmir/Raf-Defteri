@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Xolmir
+# SPDX-License-Identifier: MIT
+
 set -euo pipefail
 
 BIND_HOST="${BIND_HOST:-127.0.0.1}"

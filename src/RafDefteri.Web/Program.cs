@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Xolmir
+// SPDX-License-Identifier: MIT
+
 using System.Globalization;
 using System.Security.Claims;
 using System.Threading.RateLimiting;

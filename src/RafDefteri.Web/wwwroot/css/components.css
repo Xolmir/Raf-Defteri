@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Xolmir
+ * SPDX-License-Identifier: MIT
+ */
+
 button, input, select, textarea { font: inherit; }
 button, .button { display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: var(--accent-ink); padding: .55rem .9rem; border: 1px solid var(--strong-line); border-radius: var(--radius); font-size: .9rem; font-weight: 650; cursor: pointer; text-decoration: none; }
 button:hover, .button:hover { text-decoration: underline; color: var(--accent-ink); }

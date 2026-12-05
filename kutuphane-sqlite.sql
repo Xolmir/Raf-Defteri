@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Xolmir
+-- SPDX-License-Identifier: MIT
+
 -- Raf Defteri — Kütüphane Otomasyonu Şeması | SQLite 3.38+
 -- Kurulum sırası:
 -- 1. ASP.NET Core Identity migration'ını aynı .db dosyasında uygulayın.

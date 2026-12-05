@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Xolmir
+# SPDX-License-Identifier: MIT
+
 set -euo pipefail
 
 CONFIGURATION="${1:-Release}"
