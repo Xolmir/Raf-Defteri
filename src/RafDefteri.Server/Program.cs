@@ -39,8 +39,9 @@ else
     relativePathBase = Directory.GetCurrentDirectory();
 }
 
-// Configure Kestrel URLs if set in initial configuration (overridden by host/test server when applicable)
-var initialUrls = builder.Configuration["Server:Urls"];
+// Configure Kestrel URLs from Host/Port (or explicit Urls override)
+var initialServerSettings = builder.Configuration.GetSection("Server").Get<ServerSettings>() ?? new ServerSettings();
+var initialUrls = initialServerSettings.ResolveUrls();
 if (!string.IsNullOrWhiteSpace(initialUrls))
 {
     builder.WebHost.UseUrls(initialUrls);
@@ -211,7 +212,7 @@ if (serverSettings.PrintStartupInfoJson)
     {
         var server = app.Services.GetRequiredService<IServer>();
         var addresses = server.Features.Get<IServerAddressesFeature>()?.Addresses;
-        var baseUrl = addresses?.FirstOrDefault() ?? serverSettings.Urls;
+        var baseUrl = addresses?.FirstOrDefault() ?? serverSettings.ResolveUrls();
         var info = JsonSerializer.Serialize(new
         {
             status = "ready",

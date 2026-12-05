@@ -2,10 +2,26 @@ namespace RafDefteri.Server.Infrastructure;
 
 public sealed class ServerSettings
 {
-    public string Urls { get; set; } = "http://127.0.0.1:5000";
+    public string Scheme { get; set; } = "http";
+    public string Host { get; set; } = "127.0.0.1";
+    public int Port { get; set; } = 5000;
+    public string? Urls { get; set; }
     public string Environment { get; set; } = "Development";
     public string InstanceName { get; set; } = "dev-local";
     public bool PrintStartupInfoJson { get; set; }
+
+    public string ResolveUrls()
+    {
+        if (!string.IsNullOrWhiteSpace(Urls))
+            return Urls.Trim();
+
+        var scheme = string.IsNullOrWhiteSpace(Scheme) ? "http" : Scheme.Trim();
+        var host = string.IsNullOrWhiteSpace(Host) ? "127.0.0.1" : Host.Trim();
+        if (host.Contains(':') && !host.StartsWith('['))
+            host = $"[{host}]";
+
+        return $"{scheme}://{host}:{Port}";
+    }
 }
 
 public sealed class StorageSettings

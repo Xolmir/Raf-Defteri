@@ -25,7 +25,8 @@ public sealed class IsolatedServerFixture : IDisposable
             {
                 cfg.AddInMemoryCollection(new Dictionary<string, string?>
                 {
-                    ["Server:Urls"] = "http://127.0.0.1:0",
+                    ["Server:Host"] = "127.0.0.1",
+                    ["Server:Port"] = "0",
                     ["Server:Environment"] = "Testing",
                     ["Server:InstanceName"] = "xunit-isolated",
                     ["Server:PrintStartupInfoJson"] = "false",
