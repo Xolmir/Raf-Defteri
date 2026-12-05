@@ -1,0 +1,109 @@
+namespace RafDefteri.Contracts;
+
+public sealed record AuthorDto(
+    long YazarId,
+    string AdSoyad,
+    bool Aktif,
+    int KitapSayisi);
+
+public sealed record AuthorBookItemDto(
+    long KitapId,
+    string Baslik,
+    string? Isbn,
+    string? Baski,
+    int? YayinYili,
+    string? Konu,
+    bool Aktif);
+
+public sealed record AuthorDetailDto(
+    long YazarId,
+    string AdSoyad,
+    bool Aktif,
+    IReadOnlyList<AuthorBookItemDto> Kitaplar);
+
+public sealed record CreateAuthorRequest(
+    string AdSoyad);
+
+public sealed record UpdateAuthorRequest(
+    string AdSoyad,
+    bool Aktif);
+
+public sealed record AuthorRefDto(
+    long YazarId,
+    string AdSoyad);
+
+public sealed record BookSummaryDto(
+    long KitapId,
+    string Baslik,
+    string? Isbn,
+    string? Baski,
+    int? YayinYili,
+    string? Konu,
+    bool Aktif,
+    IReadOnlyList<AuthorRefDto> Yazarlar,
+    int ToplamNusha,
+    int RaftakiNusha);
+
+public sealed record BookDetailDto(
+    long KitapId,
+    string Baslik,
+    string? Isbn,
+    string? Baski,
+    int? YayinYili,
+    string? Konu,
+    bool Aktif,
+    IReadOnlyList<AuthorRefDto> Yazarlar,
+    int ToplamNusha,
+    int RaftakiNusha);
+
+public sealed record CreateBookRequest(
+    string Baslik,
+    string? Isbn,
+    string? Baski,
+    int? YayinYili,
+    string? Konu,
+    IReadOnlyList<long> YazarIds);
+
+public sealed record UpdateBookRequest(
+    string Baslik,
+    string? Isbn,
+    string? Baski,
+    int? YayinYili,
+    string? Konu,
+    bool Aktif,
+    IReadOnlyList<long> YazarIds);
+
+public sealed record CopyStatusDto(
+    long NushaId,
+    long KitapId,
+    string Barkod,
+    string RafNo,
+    string FizikselDurum,
+    string Durum,
+    string? SonTeslim);
+
+public sealed record OpenLoanBriefDto(
+    long OduncId,
+    long UyeId,
+    string KartNo,
+    string UyeAdSoyad,
+    string VerilisTarihi,
+    string SonTeslim,
+    int GecikmeGun,
+    long TahminiCezaKurus);
+
+public sealed record CopyLookupDto(
+    CopyStatusDto Nusha,
+    string KitapBaslik,
+    string? Isbn,
+    bool KitapAktif,
+    OpenLoanBriefDto? AcikOdunc);
+
+public sealed record CreateCopyRequest(
+    string Barkod,
+    string RafNo,
+    string? FizikselDurum = null);
+
+public sealed record UpdateCopyRequest(
+    string RafNo,
+    string FizikselDurum);

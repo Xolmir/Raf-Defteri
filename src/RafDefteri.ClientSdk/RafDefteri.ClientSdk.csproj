@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>RafDefteri.ClientSdk</RootNamespace>
+    <AssemblyName>RafDefteri.ClientSdk</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RafDefteri.Contracts\RafDefteri.Contracts.csproj" />
+  </ItemGroup>
+</Project>
