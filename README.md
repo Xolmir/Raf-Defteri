@@ -155,6 +155,8 @@ dotnet publish/web/RafDefteri.Web.dll \
 
 ## İlham Kaynakları
 
+Kütüphane otomasyonu için yaptığım ilk araştırmada [Koha](https://koha-community.org/) katalog, nüsha ve ödünç süreçlerini tasarlamama ilham verdi.
+
 TestGui’nin istek ve yanıt düzenine Bruno, ayrı dosyadan düzenlenebilen tema yapısına Hyprland ve Waybar ilham verdi.
 
 ## Lisans
