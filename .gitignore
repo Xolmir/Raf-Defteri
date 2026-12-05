@@ -8,6 +8,7 @@ obj/
 *.db-shm
 server.lock
 .instance-meta.json
-data/
+/data/
+!src/RafDefteri.Server/Data/
 test-run-*/
 TestResults/

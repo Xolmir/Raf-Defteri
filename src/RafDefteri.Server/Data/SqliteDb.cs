@@ -1,0 +1,179 @@
+using System.Globalization;
+using Microsoft.Data.Sqlite;
+using RafDefteri.Server.Infrastructure;
+
+namespace RafDefteri.Server.Data;
+
+public sealed class SqliteDb
+{
+    private static readonly CultureInfo TrCulture = CultureInfo.GetCultureInfo("tr-TR");
+    private static readonly CompareInfo TrCompare = TrCulture.CompareInfo;
+    private readonly ResolvedStoragePaths _paths;
+
+    public SqliteDb(ResolvedStoragePaths paths)
+    {
+        _paths = paths;
+    }
+
+    public ResolvedStoragePaths Paths => _paths;
+
+    public static string NormalizeTurkish(string? input)
+    {
+        if (string.IsNullOrEmpty(input))
+            return string.Empty;
+        return input.Trim().ToLower(TrCulture);
+    }
+
+    public async Task<SqliteConnection> OpenConnectionAsync(CancellationToken ct = default)
+    {
+        var conn = new SqliteConnection(_paths.ConnectionString);
+        await conn.OpenAsync(ct);
+
+        conn.CreateCollation("TR_CI", static (x, y) => TrCompare.Compare(x, y, CompareOptions.IgnoreCase));
+        conn.CreateFunction<string?, string>("tr_norm", NormalizeTurkish);
+
+        await using var pragma = conn.CreateCommand();
+        pragma.CommandText = "PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;";
+        await pragma.ExecuteNonQueryAsync(ct);
+
+        return conn;
+    }
+
+    public async Task<T> ExecuteReadAsync<T>(Func<SqliteConnection, Task<T>> action, CancellationToken ct = default)
+    {
+        await using var conn = await OpenConnectionAsync(ct);
+        try
+        {
+            return await action(conn);
+        }
+        catch (SqliteException ex)
+        {
+            throw ProblemDetailsHelper.TranslateSqliteException(ex);
+        }
+    }
+
+    public async Task<T> ExecuteWriteAsync<T>(Func<SqliteConnection, SqliteTransaction, Task<T>> action, CancellationToken ct = default)
+    {
+        const int maxAttempts = 4;
+        for (var attempt = 1; attempt <= maxAttempts; attempt++)
+        {
+            await using var conn = await OpenConnectionAsync(ct);
+            SqliteTransaction? tx = null;
+            try
+            {
+                await using (var beginCmd = conn.CreateCommand())
+                {
+                    beginCmd.CommandText = "BEGIN IMMEDIATE;";
+                    await beginCmd.ExecuteNonQueryAsync(ct);
+                }
+
+                // We manage BEGIN IMMEDIATE / COMMIT / ROLLBACK explicitly to guarantee write-lock acquisition upfront.
+                var result = await action(conn, tx!);
+
+                await using (var commitCmd = conn.CreateCommand())
+                {
+                    commitCmd.CommandText = "COMMIT;";
+                    await commitCmd.ExecuteNonQueryAsync(ct);
+                }
+
+                return result;
+            }
+            catch (SqliteException ex) when (ex.SqliteErrorCode is 5 or 6) // SQLITE_BUSY / SQLITE_LOCKED
+            {
+                await TryRollbackAsync(conn);
+                if (attempt == maxAttempts)
+                    throw ApiException.DatabaseBusy();
+                var delayMs = 75 * attempt + Random.Shared.Next(15, 60);
+                await Task.Delay(delayMs, ct);
+            }
+            catch (SqliteException ex)
+            {
+                await TryRollbackAsync(conn);
+                throw ProblemDetailsHelper.TranslateSqliteException(ex);
+            }
+            catch
+            {
+                await TryRollbackAsync(conn);
+                throw;
+            }
+        }
+
+        throw ApiException.DatabaseBusy();
+    }
+
+    public async Task ExecuteWriteAsync(Func<SqliteConnection, SqliteTransaction, Task> action, CancellationToken ct = default)
+    {
+        await ExecuteWriteAsync(async (conn, tx) =>
+        {
+            await action(conn, tx);
+            return true;
+        }, ct);
+    }
+
+    public async Task<(string FileName, long SizeBytes, long CreatedAtUnix)> CreateOnlineBackupAsync(long nowUnix, CancellationToken ct = default)
+    {
+        Directory.CreateDirectory(_paths.BackupsDir);
+        var fileName = $"kutuphane-{DateTimeOffset.FromUnixTimeSeconds(nowUnix):yyyyMMdd-HHmmss}-{Random.Shared.Next(1000, 9999)}.db";
+        var destPath = Path.Combine(_paths.BackupsDir, fileName);
+
+        await using var source = await OpenConnectionAsync(ct);
+        await using var destination = new SqliteConnection($"Data Source={destPath};Pooling=False");
+        await destination.OpenAsync(ct);
+        source.BackupDatabase(destination);
+
+        var size = new FileInfo(destPath).Length;
+        return (fileName, size, nowUnix);
+    }
+
+    public void TryCheckpointOnShutdown()
+    {
+        try
+        {
+            using var conn = new SqliteConnection(_paths.ConnectionString);
+            conn.Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+            cmd.ExecuteNonQuery();
+        }
+        catch
+        {
+            // Best effort on shutdown.
+        }
+    }
+
+    private static async Task TryRollbackAsync(SqliteConnection conn)
+    {
+        try
+        {
+            await using var rb = conn.CreateCommand();
+            rb.CommandText = "ROLLBACK;";
+            await rb.ExecuteNonQueryAsync();
+        }
+        catch
+        {
+            // Transaction may already be inactive.
+        }
+    }
+}
+
+public static class SqliteCommandExtensions
+{
+    public static SqliteCommand CreateSql(this SqliteConnection conn, string sql)
+    {
+        var cmd = conn.CreateCommand();
+        cmd.CommandText = sql;
+        return cmd;
+    }
+
+    public static SqliteCommand Param(this SqliteCommand cmd, string name, object? value)
+    {
+        cmd.Parameters.AddWithValue(name, value ?? DBNull.Value);
+        return cmd;
+    }
+
+    public static async Task<long> LastInsertRowIdAsync(this SqliteConnection conn)
+    {
+        await using var cmd = conn.CreateSql("SELECT last_insert_rowid();");
+        return Convert.ToInt64(await cmd.ExecuteScalarAsync());
+    }
+}
