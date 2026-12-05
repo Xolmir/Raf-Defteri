@@ -20,7 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="theme.json" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="locales\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="theme.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="locales/*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

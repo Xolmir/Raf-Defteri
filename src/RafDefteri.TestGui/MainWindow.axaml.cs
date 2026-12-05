@@ -350,7 +350,14 @@ public partial class MainWindow : Window
     {
         try
         {
-            Process.Start(new ProcessStartInfo { FileName = _themeManager.ThemeFilePath, UseShellExecute = true });
+            if (OperatingSystem.IsLinux())
+            {
+                Process.Start(new ProcessStartInfo { FileName = "xdg-open", ArgumentList = { _themeManager.ThemeFilePath }, UseShellExecute = false });
+            }
+            else
+            {
+                Process.Start(new ProcessStartInfo { FileName = _themeManager.ThemeFilePath, UseShellExecute = true });
+            }
         }
         catch (Exception ex)
         {

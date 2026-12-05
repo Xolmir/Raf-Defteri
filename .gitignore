@@ -11,5 +11,7 @@ server.lock
 /data/
 !src/RafDefteri.Server/Data/
 .web-state/
+/demo-data/
+/publish/
 test-run-*/
 TestResults/

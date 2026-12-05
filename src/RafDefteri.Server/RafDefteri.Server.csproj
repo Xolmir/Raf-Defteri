@@ -16,6 +16,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\..\kutuphane-sqlite.sql" Link="kutuphane-sqlite.sql" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\kutuphane-sqlite.sql" Link="kutuphane-sqlite.sql" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
