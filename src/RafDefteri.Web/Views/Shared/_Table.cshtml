@@ -1,0 +1,55 @@
+@model Table
+@{ var rows = Model.Rows.ToList(); var links = rows.Any(row => row.Links.Count > 0); }
+@if (Model.Heading != null)
+{
+    <h2>@T[Model.Heading]</h2>
+}
+@if (rows.Count == 0)
+{
+    <p class="empty">@T[Model.EmptyMessage]</p>
+}
+else
+{
+    <div class="table-scroll" tabindex="0">
+        <table>
+            <thead><tr>
+                @foreach (var column in Model.Columns) { <th scope="col">@T[column]</th> }
+                @if (links) { <th scope="col">@T["Actions"]</th> }
+            </tr></thead>
+            <tbody>
+                @foreach (var row in rows)
+                {
+                    <tr>
+                        @foreach (var value in row.Cells)
+                        {
+                            <td>
+                                @if (value is AuditDetails details)
+                                {
+                                    if (details.Fields.Count == 0)
+                                    {
+                                        <span>—</span>
+                                    }
+                                    else
+                                    {
+                                        <dl class="audit-details">
+                                            @foreach (var field in details.Fields)
+                                            {
+                                                <dt>@field.Label</dt>
+                                                <dd>@Display.Text(field.Value, T)</dd>
+                                            }
+                                        </dl>
+                                    }
+                                }
+                                else
+                                {
+                                    @Display.Text(value, T)
+                                }
+                            </td>
+                        }
+                        @if (links) { <td class="row-links">@foreach (var link in row.Links) { <a href="@link.Url">@T[link.Label]</a> }</td> }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

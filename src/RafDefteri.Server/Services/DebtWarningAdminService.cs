@@ -544,6 +544,23 @@ public sealed class DebtWarningAdminService
         return new BackupResultDto(fileName, sizeBytes, createdAt);
     }
 
+    public IReadOnlyList<BackupResultDto> ListBackups() =>
+        _db.ListBackups().Select(b => new BackupResultDto(b.FileName, b.SizeBytes, b.CreatedAtUnix)).ToList();
+
+    public string GetBackupFilePath(string fileName) => _db.ResolveBackupFilePath(fileName);
+
+    public async Task<BackupRestoreResultDto> RestoreBackupAsync(string adminAccountId, string fileName, CancellationToken ct)
+    {
+        var nowUnix = _clock.UtcNowUnix;
+        var (restored, safety, restoredAt) = await _db.RestoreFromBackupAsync(fileName, nowUnix, ct);
+        await _db.ExecuteWriteAsync(async (conn, _) =>
+        {
+            await DatabaseBootstrapper.WriteAuditAsync(conn, adminAccountId, "Sistem", restored, "YedekGeriYukle", nowUnix,
+                new { fileName = restored, guvenlikYedegi = safety });
+        }, ct);
+        return new BackupRestoreResultDto(restored, safety, restoredAt);
+    }
+
     // ==================== HELPERS ====================
 
     private async Task<int> CountOtherActiveAdminsAsync(string excludeAccountId, CancellationToken ct)

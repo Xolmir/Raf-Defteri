@@ -1,0 +1,20 @@
+@model ProblemPage
+@{ ViewData["Title"] = T["Error"]; }
+<section class="editorial-error">
+    <span class="eyebrow">@Model.Status</span>
+    <h1>@T[Model.Status switch { 400 => "Invalid", 401 => "SessionExpired", 403 => "Forbidden", 404 => "NotFound", 503 => "Unavailable", _ => "Error" }]</h1>
+    @if (Model.Detail is not null)
+    {
+        <p>@(T.English && T[Model.Code] != Model.Code ? T[Model.Code] : Model.Detail)</p>
+        <code>@Model.Code</code>
+    }
+    @if (!T.English && Model.Fields != null && Model.Fields.Count > 0)
+    {
+        <ul>
+            @foreach (var message in Model.Fields.SelectMany(field => field.Value)) { <li>@message</li> }
+        </ul>
+    }
+    <div class="actions"><a class="button" href="/">@T["Home"]</a></div>
+</section>
+
+

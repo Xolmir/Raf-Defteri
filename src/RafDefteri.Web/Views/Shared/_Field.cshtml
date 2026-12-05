@@ -1,0 +1,36 @@
+@model Field
+@{
+    var value = Model.Value is bool flag ? (flag ? "true" : "false") : Convert.ToString(Model.Value, System.Globalization.CultureInfo.InvariantCulture);
+    var autocomplete = Model.Type == "password" ? "new-password" : "off";
+}
+@if (Model.Type == "hidden")
+{
+    <input type="hidden" name="@Model.Name" value="@value" />
+}
+else
+{
+    <label>
+        @T[Model.Label]
+        @if (Model.Choices != null)
+        {
+            <select name="@Model.Name" required="@Model.Required">
+                @if (!Model.Required)
+                {
+                    <option value="">—</option>
+                }
+                @foreach (var choice in Model.Choices)
+                {
+                    <option value="@choice.Value" selected="@(choice.Value == value)">@T[choice.Label]</option>
+                }
+            </select>
+        }
+        else
+        {
+            <input name="@Model.Name" type="@Model.Type" value="@value" required="@Model.Required"
+                   autocomplete="@autocomplete" spellcheck="false"
+                   placeholder="@(Model.Placeholder is string p ? T[p] : null)"
+                   data-suggest="@Model.Suggest"
+                   data-suggest-on-focus="@(Model.Suggest != null ? "true" : null)" />
+        }
+    </label>
+}

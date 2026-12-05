@@ -19,6 +19,9 @@ public sealed class RafDefteriClient : IDisposable
 
     public AuthUserDto? CurrentUser { get; private set; }
     public bool IsAuthenticated => !string.IsNullOrEmpty(_accessToken);
+    public event Action<string?, string?>? TokensUpdated;
+
+    public (string? AccessToken, string? RefreshToken) GetTokens() => (_accessToken, _refreshToken);
 
     public RafDefteriClient(string baseUrl)
         : this(new HttpClient { BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/") }, ownsHttpClient: true)
@@ -35,6 +38,7 @@ public sealed class RafDefteriClient : IDisposable
     {
         _accessToken = accessToken;
         _refreshToken = refreshToken;
+        TokensUpdated?.Invoke(_accessToken, _refreshToken);
     }
 
     public void ClearSession()
@@ -55,15 +59,42 @@ public sealed class RafDefteriClient : IDisposable
     public Task<BackupResultDto> CreateBackupAsync(CancellationToken ct = default) =>
         SendAsync<BackupResultDto>(HttpMethod.Post, "api/v1/admin/backup", null, null, true, ct);
 
+    public Task<IReadOnlyList<BackupResultDto>> GetBackupsAsync(CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<BackupResultDto>>(HttpMethod.Get, "api/v1/admin/backups", null, null, true, ct);
+
+    public Task<BackupRestoreResultDto> RestoreBackupAsync(string fileName, CancellationToken ct = default) =>
+        SendAsync<BackupRestoreResultDto>(HttpMethod.Post, $"api/v1/admin/backups/{Uri.EscapeDataString(fileName)}/restore", null, null, true, ct);
+
+    public async Task<byte[]> DownloadBackupAsync(string fileName, CancellationToken ct = default)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Get, $"api/v1/admin/backups/{Uri.EscapeDataString(fileName)}");
+        if (!string.IsNullOrEmpty(_accessToken))
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
+        using var res = await _http.SendAsync(req, ct);
+        if (!res.IsSuccessStatusCode)
+            throw new RafDefteriApiException((int)res.StatusCode, ErrorCodes.NotFound, "Yedek dosyası indirilemedi.");
+        return await res.Content.ReadAsByteArrayAsync(ct);
+    }
+
     // ==================== AUTH ====================
 
-    public async Task<LoginResponse> LoginAsync(string userNameOrEmail, string password, CancellationToken ct = default)
+    public Task<LoginResponse> LoginAsync(string userNameOrEmail, string password, CancellationToken ct = default) =>
+        LoginAsync(userNameOrEmail, password, null, null, ct);
+
+    public async Task<LoginResponse> LoginAsync(
+        string userNameOrEmail,
+        string password,
+        string? twoFactorCode,
+        string? recoveryCode = null,
+        CancellationToken ct = default)
     {
         var res = await SendAsync<LoginResponse>(
-            HttpMethod.Post, "api/v1/auth/login", new LoginRequest(userNameOrEmail, password), null, allowRefresh: false, ct);
+            HttpMethod.Post, "api/v1/auth/login",
+            new LoginRequest(userNameOrEmail, password, twoFactorCode, recoveryCode), null, allowRefresh: false, ct);
         _accessToken = res.AccessToken;
         _refreshToken = res.RefreshToken;
         CurrentUser = res.User;
+        TokensUpdated?.Invoke(_accessToken, _refreshToken);
         return res;
     }
 
@@ -87,6 +118,39 @@ public sealed class RafDefteriClient : IDisposable
         var me = await SendAsync<AuthUserDto>(HttpMethod.Get, "api/v1/auth/me", null, null, true, ct);
         CurrentUser = me;
         return me;
+    }
+
+    public Task<TwoFactorStatusDto> GetTwoFactorStatusAsync(CancellationToken ct = default) =>
+        SendAsync<TwoFactorStatusDto>(HttpMethod.Get, "api/v1/auth/2fa/status", null, null, true, ct);
+
+    public async Task<TwoFactorSetupDto> SetupTwoFactorAsync(CancellationToken ct = default)
+    {
+        var res = await SendAsync<TwoFactorSetupDto>(HttpMethod.Post, "api/v1/auth/2fa/setup", null, null, true, ct);
+        if (!string.IsNullOrEmpty(res.AccessToken) && !string.IsNullOrEmpty(res.RefreshToken))
+            SetTokens(res.AccessToken, res.RefreshToken);
+        return res;
+    }
+
+    public async Task<RecoveryCodesResponse> EnableTwoFactorAsync(string code, CancellationToken ct = default)
+    {
+        var res = await SendAsync<RecoveryCodesResponse>(HttpMethod.Post, "api/v1/auth/2fa/enable", new EnableTwoFactorRequest(code), null, true, ct);
+        if (!string.IsNullOrEmpty(res.AccessToken) && !string.IsNullOrEmpty(res.RefreshToken))
+            SetTokens(res.AccessToken, res.RefreshToken);
+        return res;
+    }
+
+    public async Task DisableTwoFactorAsync(string currentPassword, CancellationToken ct = default)
+    {
+        var res = await SendAsync<RefreshResponse>(HttpMethod.Post, "api/v1/auth/2fa/disable", new DisableTwoFactorRequest(currentPassword), null, true, ct);
+        SetTokens(res.AccessToken, res.RefreshToken);
+    }
+
+    public async Task<RecoveryCodesResponse> RegenerateRecoveryCodesAsync(CancellationToken ct = default)
+    {
+        var res = await SendAsync<RecoveryCodesResponse>(HttpMethod.Post, "api/v1/auth/2fa/recovery-codes", null, null, true, ct);
+        if (!string.IsNullOrEmpty(res.AccessToken) && !string.IsNullOrEmpty(res.RefreshToken))
+            SetTokens(res.AccessToken, res.RefreshToken);
+        return res;
     }
 
     // ==================== CATALOG ====================
@@ -383,6 +447,7 @@ public sealed class RafDefteriClient : IDisposable
 
             _accessToken = refreshed.AccessToken;
             _refreshToken = refreshed.RefreshToken;
+            TokensUpdated?.Invoke(_accessToken, _refreshToken);
             return true;
         }
         catch

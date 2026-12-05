@@ -1,0 +1,30 @@
+@{
+    ViewData["Title"] = T["Login"];
+    var require2fa = ViewBag.RequireTwoFactor == true;
+}
+<section class="form-page">
+    <h1>@T["Login"]</h1>
+    @if (ViewBag.Expired == true) { <p role="alert" class="notice">@T["SessionExpired"]</p> }
+    @if (ViewBag.Notice is string notice) { <p role="status" class="notice">@T[notice]</p> }
+    @if (ViewBag.Error is string error) { <p role="alert" class="notice">@T[error]</p> }
+    <form asp-controller="Account" asp-action="Login" method="post" class="editor">
+        <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+        @if (require2fa)
+        {
+            <input type="hidden" name="pendingChallenge" value="@ViewBag.PendingChallenge" />
+            <label>@T["UserNameOrEmail"]<input name="userName" value="@ViewBag.UserName" readonly /></label>
+            <label>@T["TwoFactorCode"]<input name="twoFactorCode" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" autofocus /></label>
+            <details>
+                <summary>@T["UseRecoveryCode"]</summary>
+                <label>@T["RecoveryCode"]<input name="recoveryCode" autocomplete="off" /></label>
+            </details>
+        }
+        else
+        {
+            <label>@T["UserNameOrEmail"]<input name="userName" value="@ViewBag.UserName" autocomplete="username" required /></label>
+            <label>@T["Password"]<input name="password" type="password" autocomplete="current-password" required /></label>
+        }
+        <button>@T["Login"]</button>
+    </form>
+    <p class="hint">@T["ForgotPasswordHint"]</p>
+</section>

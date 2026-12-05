@@ -1,0 +1,69 @@
+@{
+    var name = ViewData["Title"] as string;
+    var adminPage = Context.Request.Path.StartsWithSegments("/admin");
+    var staffPage = Context.Request.Path.StartsWithSegments("/staff") || adminPage;
+    var deskLabel = adminPage ? "Administration" : "Staff";
+    var returnUrl = Context.Request.Path + Context.Request.QueryString.Value;
+}
+<!doctype html>
+<html lang="@(T.English ? "en" : "tr")">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@(name is null ? "" : name + " · ")Raf Defteri</title>
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/layout.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/components.css" asp-append-version="true" />
+    <script src="~/js/site.js" asp-append-version="true"></script>
+</head>
+<body class="@(staffPage ? "operations" : "")">
+<a class="skip" href="#main">@T["Skip"]</a>
+<header class="masthead">
+    <div class="masthead-inner">
+        <a class="wordmark" href="/">Raf<span>Defteri</span></a>
+        <nav aria-label="@T["Navigation"]">
+            <a href="/books">@T["Catalog"]</a><a href="/authors">@T["Authors"]</a>
+            @if (User.IsInRole(Roles.Uye)) { <a href="/member">@T["MyLibrary"]</a> }
+            @if (User.IsInRole(Roles.Gorevli) || User.IsInRole(Roles.Yonetici)) { <a href="/staff">@T["Staff"]</a> }
+            @if (User.IsInRole(Roles.Yonetici)) { <a href="/admin">@T["Administration"]</a> }
+        </nav>
+        <div class="preferences">
+            <form method="post" asp-action="Language" asp-controller="Account">
+                <input type="hidden" name="culture" value="@(T.English ? "tr-TR" : "en-US")" />
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <button class="quiet" type="submit" aria-label="@T["Language"]">@(T.English ? "TR" : "EN")</button>
+            </form>
+            <button class="quiet" id="theme-toggle" type="button" aria-pressed="false">@T["Theme"]</button>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a href="/account">@T["Account"]</a>
+                <form method="post" asp-action="Logout" asp-controller="Account"><button class="quiet" type="submit">@T["Logout"]</button></form>
+            }
+            else { <a class="button small" href="/login">@T["Login"]</a> }
+        </div>
+    </div>
+</header>
+@if (User.IsInRole(Roles.Uye) && Context.Request.Path.StartsWithSegments("/member"))
+{
+    <nav class="subnav" aria-label="@T["MyLibrary"]"><a href="/member">@T["Dashboard"]</a><a href="/member/loans">@T["MyLoans"]</a><a href="/member/debts">@T["MyDebts"]</a><a href="/member/warnings">@T["MyWarnings"]</a></nav>
+}
+@if (staffPage)
+{
+    <nav class="subnav" aria-label="@T[deskLabel]">
+      @if (adminPage)
+      {
+        <a href="/admin">@T["Administration"]</a><a href="/admin/staff">@T["Personnel"]</a><a href="/admin/rules">@T["Rules"]</a><a href="/admin/audit">@T["Audit"]</a><a href="/admin/server">@T["Server"]</a>
+      }
+      else
+      {
+        <a href="/staff">@T["Dashboard"]</a><a href="/staff/lend">@T["Lend"]</a><a href="/staff/return">@T["Return"]</a><a href="/staff/loans">@T["Loans"]</a><a href="/staff/books">@T["Books"]</a><a href="/staff/authors">@T["Authors"]</a><a href="/staff/members">@T["Members"]</a><a href="/staff/debts">@T["Debts"]</a><a href="/staff/warnings">@T["Warnings"]</a>
+      }
+    </nav>
+}
+<main id="main" class="container">
+    @if (TempData["Notice"] is string notice) { <p class="notice" role="status">@T[notice]</p> }
+    @RenderBody()
+</main>
+<footer class="foot"><span>Raf Defteri</span><a href="/books">@T["Catalog"]</a></footer>
+</body>
+</html>

@@ -95,10 +95,10 @@ public static class BuiltInCollections
         g.Items.Add(Req("Gösterge Paneli Özeti", "GET", "{{baseUrl}}/api/v1/dashboard/summary", role: "Gorevli", expected: 200));
         g.Items.Add(Req("Kitapları Listele", "GET", "{{baseUrl}}/api/v1/books?page=1&pageSize=20", role: "None", expected: 200));
         g.Items.Add(Req("Kitap Ekle (Görevli)", "POST", "{{baseUrl}}/api/v1/books",
-            """{"baslik":"Yeni Test Kitabı","isbn":null,"baski":"1. Baskı","yayinYili":2026,"konu":"Bilim","yazarIds":[1]}""",
+            """{"baslik":"Yeni Test Kitabı","isbn":null,"baski":"1. Baskı","yayinYili":2026,"baskiYili":2026,"konu":"Bilim","yazarIds":[1]}""",
             role: "Gorevli", expected: 201));
         g.Items.Add(Req("Kitap Pasife Al (#2 · 1984)", "PUT", "{{baseUrl}}/api/v1/books/2",
-            """{"baslik":"1984","isbn":"9789751000002","baski":"35. Baskı","yayinYili":2023,"konu":"Distopya","aktif":false,"yazarIds":[2]}""",
+            """{"baslik":"1984","isbn":"9789751000002","baski":"35. Baskı","yayinYili":1949,"baskiYili":2023,"konu":"Distopya","aktif":false,"yazarIds":[2]}""",
             role: "Gorevli", expected: 200));
         g.Items.Add(Req("Nüsha Ekle (Görevli)", "POST", "{{baseUrl}}/api/v1/books/1/copies",
             """{"barkod":"B-999","rafNo":"Z-01","fizikselDurum":"kullanilabilir"}""",

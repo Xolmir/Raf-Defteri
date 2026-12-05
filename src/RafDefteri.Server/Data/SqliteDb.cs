@@ -125,6 +125,86 @@ public sealed class SqliteDb
         return (fileName, size, nowUnix);
     }
 
+    public IReadOnlyList<(string FileName, long SizeBytes, long CreatedAtUnix)> ListBackups()
+    {
+        if (!Directory.Exists(_paths.BackupsDir))
+            return [];
+
+        return new DirectoryInfo(_paths.BackupsDir)
+            .GetFiles("*.db", SearchOption.TopDirectoryOnly)
+            .OrderByDescending(f => f.LastWriteTimeUtc)
+            .Select(f => (f.Name, f.Length, new DateTimeOffset(f.LastWriteTimeUtc, TimeSpan.Zero).ToUnixTimeSeconds()))
+            .ToList();
+    }
+
+    public string ResolveBackupFilePath(string fileName)
+    {
+        var clean = fileName?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(clean) ||
+            clean != Path.GetFileName(clean) ||
+            !clean.EndsWith(".db", StringComparison.OrdinalIgnoreCase) ||
+            clean.Contains("..", StringComparison.Ordinal))
+        {
+            throw ApiException.ValidationField("fileName", "Geçersiz yedek dosya adı.");
+        }
+
+        var fullBackupsDir = Path.GetFullPath(_paths.BackupsDir);
+        var fullPath = Path.GetFullPath(Path.Combine(fullBackupsDir, clean));
+        if (!fullPath.StartsWith(fullBackupsDir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(fullPath, Path.Combine(fullBackupsDir, clean), StringComparison.OrdinalIgnoreCase))
+        {
+            throw ApiException.ValidationField("fileName", "Geçersiz yedek yolu.");
+        }
+
+        if (!File.Exists(fullPath))
+            throw ApiException.NotFound($"Yedek dosyası bulunamadı: {clean}");
+
+        return fullPath;
+    }
+
+    public async Task<(string RestoredFileName, string SafetyBackupFileName, long RestoredAtUnix)> RestoreFromBackupAsync(
+        string fileName, long nowUnix, CancellationToken ct = default)
+    {
+        var sourcePath = ResolveBackupFilePath(fileName);
+
+        // Validate that the backup file is a valid Raf Defteri SQLite database before overwriting anything.
+        await using (var verify = new SqliteConnection($"Data Source={sourcePath};Mode=ReadOnly;Pooling=False"))
+        {
+            await verify.OpenAsync(ct);
+            await using var check = verify.CreateSql(
+                "SELECT COUNT(1) FROM sqlite_master WHERE type='table' AND name IN ('Kitap', 'AspNetUsers');");
+            var count = Convert.ToInt32(await check.ExecuteScalarAsync(ct));
+            if (count < 2)
+                throw ApiException.Validation("Seçilen dosya geçerli bir Raf Defteri yedeği değil.");
+        }
+
+        // Take an automatic safety snapshot before restoring.
+        Directory.CreateDirectory(_paths.BackupsDir);
+        var safetyName = $"pre-restore-{DateTimeOffset.FromUnixTimeSeconds(nowUnix):yyyyMMdd-HHmmss}-{Random.Shared.Next(1000, 9999)}.db";
+        var safetyPath = Path.Combine(_paths.BackupsDir, safetyName);
+        await using (var current = await OpenConnectionAsync(ct))
+        await using (var safetyDest = new SqliteConnection($"Data Source={safetyPath};Pooling=False"))
+        {
+            await safetyDest.OpenAsync(ct);
+            current.BackupDatabase(safetyDest);
+        }
+
+        // Restore using SQLite online backup API in reverse (backup -> live).
+        SqliteConnection.ClearAllPools();
+        await using (var backupSrc = new SqliteConnection($"Data Source={sourcePath};Mode=ReadOnly;Pooling=False"))
+        await using (var liveDest = new SqliteConnection($"Data Source={_paths.DatabasePath};Pooling=False"))
+        {
+            await backupSrc.OpenAsync(ct);
+            await liveDest.OpenAsync(ct);
+            backupSrc.BackupDatabase(liveDest);
+            await using var cp = liveDest.CreateSql("PRAGMA wal_checkpoint(TRUNCATE);");
+            await cp.ExecuteNonQueryAsync(ct);
+        }
+        SqliteConnection.ClearAllPools();
+
+        return (Path.GetFileName(sourcePath), safetyName, nowUnix);
+    }
+
     public void TryCheckpointOnShutdown()
     {
         try

@@ -1,0 +1,30 @@
+@model Editor
+@{
+    ViewData["Title"] = T[Model.Title];
+    var authors = (IReadOnlyList<AuthorDto>)ViewData["AuthorChoices"]!;
+    var selected = (HashSet<long>)ViewData["SelectedAuthors"]!;
+}
+<a class="back" href="@Model.Back">@T["Back"]</a>
+<section class="form-page">
+    <h1>@T[Model.Title]</h1>
+    <form action="@Model.Action" method="post" class="editor">
+        @Html.AntiForgeryToken()
+        @foreach (var field in Model.Fields)
+        {
+            if (field.Name != "Aktif" || Model.Title == "EditBook")
+            {
+                @await Html.PartialAsync("_Field", field)
+            }
+        }
+        <label>
+            @T["Authors"]
+            <select name="YazarIds" multiple size="7">
+                @foreach (var author in authors)
+                {
+                    <option value="@author.YazarId" selected="@selected.Contains(author.YazarId)">@author.AdSoyad</option>
+                }
+            </select>
+        </label>
+        <button>@T["Submit"]</button>
+    </form>
+</section>

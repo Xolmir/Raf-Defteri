@@ -1,0 +1,32 @@
+@model Screen
+@{ ViewData["Title"] = T[Model.Title]; }
+<div class="page-heading"><h1>@T[Model.Title]</h1></div>
+@if (Model.SearchAction != null)
+{
+    <form method="get" action="@Model.SearchAction" class="search">
+        <label for="q">@T["Search"]</label>
+        <div>
+            <input id="q" name="q" type="search" value="@Model.Query" autocomplete="off"
+                   data-suggest="@Model.SearchSuggest"
+                   data-suggest-submit="true" />
+            <button>@T["Search"]</button>
+        </div>
+    </form>
+}
+@if (Model.Links.Count > 0)
+{
+    <div class="actions">
+        @foreach (var link in Model.Links)
+        {
+            <a class="button secondary" href="@link.Url">@T[link.Label]</a>
+        }
+    </div>
+}
+@foreach (var table in Model.Tables)
+{
+    @await Html.PartialAsync("_Table", table)
+}
+@if (Model.Pages != null)
+{
+    @await Html.PartialAsync("_Pagination", Model.Pages)
+}

@@ -1,0 +1,24 @@
+@model MemberPage
+@{ ViewData["Title"] = T["MyLibrary"]; }
+<h1>@T["MyLibrary"]</h1>
+<div class="member-overview">
+    <section class="member-card">
+        <p class="eyebrow">@T["DigitalCard"]</p>
+        <h2>@Model.Profile.AdSoyad</h2>
+        <p>@Model.Profile.UyeTuruAd · @T[Model.Profile.Durum]</p>
+        <p class="card-number">@Model.Profile.KartNo</p>
+    </section>
+    <section class="ledger">
+        <a href="/member/loans"><span>@T["OpenLoans"]</span><strong>@Model.Profile.AktifOduncSayisi</strong></a>
+        <a href="/member/debts"><span>@T["Balance"]</span><strong>@Display.Money(Model.Profile.ToplamKalanBorcKurus)</strong></a>
+        <a href="/member/warnings"><span>@T["Warnings"]</span><strong>@Model.Profile.AktifIhtarSayisi</strong></a>
+    </section>
+</div>
+@{ var rule = Model.Profile.Kural; }
+@if (rule != null)
+{
+    <h2>@T["Rules"]</h2>
+    @await Html.PartialAsync("_Table", new Table(["LoanLimit", "LoanDays", "DailyFee"], [Table.Line(rule.MaxKitap, rule.SureGun, Display.Money(rule.GunlukCezaKurus))]))
+}
+
+

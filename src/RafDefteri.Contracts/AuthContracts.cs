@@ -2,7 +2,9 @@ namespace RafDefteri.Contracts;
 
 public sealed record LoginRequest(
     string UserNameOrEmail,
-    string Password);
+    string Password,
+    string? TwoFactorCode = null,
+    string? RecoveryCode = null);
 
 public sealed record RefreshRequest(
     string RefreshToken);
@@ -35,3 +37,26 @@ public sealed record RefreshResponse(
     string AccessToken,
     long ExpiresIn,
     string RefreshToken);
+
+public sealed record TwoFactorStatusDto(
+    bool Enabled,
+    int RecoveryCodesLeft);
+
+public sealed record TwoFactorSetupDto(
+    bool Enabled,
+    string SharedKey,
+    string FormattedSharedKey,
+    string AuthenticatorUri,
+    string? AccessToken = null,
+    string? RefreshToken = null);
+
+public sealed record EnableTwoFactorRequest(
+    string Code);
+
+public sealed record DisableTwoFactorRequest(
+    string CurrentPassword);
+
+public sealed record RecoveryCodesResponse(
+    IReadOnlyList<string> RecoveryCodes,
+    string? AccessToken = null,
+    string? RefreshToken = null);

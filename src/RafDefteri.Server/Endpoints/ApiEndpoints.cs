@@ -37,6 +37,21 @@ public static class ApiEndpoints
         auth.MapGet("/me", async (ClaimsPrincipal user, AuthService svc, CancellationToken ct) =>
             Results.Ok(await svc.GetMeAsync(user.RequireAccountId(), ct)))
             .RequireAuthorization(PolicyAuthenticated);
+        auth.MapGet("/2fa/status", async (ClaimsPrincipal user, AuthService svc, CancellationToken ct) =>
+            Results.Ok(await svc.GetTwoFactorStatusAsync(user.RequireAccountId(), ct)))
+            .RequireAuthorization(PolicyAuthenticated);
+        auth.MapPost("/2fa/setup", async (ClaimsPrincipal user, AuthService svc, CancellationToken ct) =>
+            Results.Ok(await svc.SetupTwoFactorAsync(user.RequireAccountId(), ct)))
+            .RequireAuthorization(PolicyAuthenticated);
+        auth.MapPost("/2fa/enable", async (ClaimsPrincipal user, EnableTwoFactorRequest req, AuthService svc, CancellationToken ct) =>
+            Results.Ok(await svc.EnableTwoFactorAsync(user.RequireAccountId(), req, ct)))
+            .RequireAuthorization(PolicyAuthenticated);
+        auth.MapPost("/2fa/disable", async (ClaimsPrincipal user, DisableTwoFactorRequest req, AuthService svc, CancellationToken ct) =>
+            Results.Ok(await svc.DisableTwoFactorAsync(user.RequireAccountId(), req, ct)))
+            .RequireAuthorization(PolicyAuthenticated);
+        auth.MapPost("/2fa/recovery-codes", async (ClaimsPrincipal user, AuthService svc, CancellationToken ct) =>
+            Results.Ok(await svc.RegenerateRecoveryCodesAsync(user.RequireAccountId(), ct)))
+            .RequireAuthorization(PolicyAuthenticated);
 
         // ==================== 7.2 HEALTH & DASHBOARD (2) ====================
         api.MapGet("/health", (ServerSettings server, ILibraryClock clock) =>
@@ -247,6 +262,23 @@ public static class ApiEndpoints
             [FromQuery] int page = 1, [FromQuery] int pageSize = 20,
             DebtWarningAdminService svc = default!, CancellationToken ct = default) =>
             Results.Ok(await svc.GetAuditLogsAsync(varlik, varlikId, islem, fromUnix, toUnix, page, pageSize, ct)))
+            .RequireAuthorization(PolicyYonetici)
+            .WithTags("Admin");
+
+        api.MapGet("/admin/backups", (DebtWarningAdminService svc) =>
+            Results.Ok(svc.ListBackups()))
+            .RequireAuthorization(PolicyYonetici)
+            .WithTags("Admin");
+
+        api.MapGet("/admin/backups/{fileName}", (string fileName, DebtWarningAdminService svc) =>
+        {
+            var path = svc.GetBackupFilePath(fileName);
+            return Results.File(path, "application/octet-stream", Path.GetFileName(path));
+        }).RequireAuthorization(PolicyYonetici)
+            .WithTags("Admin");
+
+        api.MapPost("/admin/backups/{fileName}/restore", async (ClaimsPrincipal user, string fileName, DebtWarningAdminService svc, CancellationToken ct) =>
+            Results.Ok(await svc.RestoreBackupAsync(user.RequireAccountId(), fileName, ct)))
             .RequireAuthorization(PolicyYonetici)
             .WithTags("Admin");
 

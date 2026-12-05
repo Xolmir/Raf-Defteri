@@ -1,0 +1,9 @@
+@model PageNavigation
+@if (Model.TotalPages > 1)
+{
+    <nav class="pagination" aria-label="@T["Pages"]">
+        @if (Model.Page > 1) { <a class="button secondary" href="@Model.Url(Model.Page - 1)">@T["Previous"]</a> }
+        <span>@Model.Page / @Model.TotalPages</span>
+        @if (Model.Page < Model.TotalPages) { <a class="button secondary" href="@Model.Url(Model.Page + 1)">@T["Next"]</a> }
+    </nav>
+}

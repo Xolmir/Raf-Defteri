@@ -28,6 +28,7 @@ Create Table Kitap (
     ),
     Baski Text Check (Length(Baski) <= 80),
     Yayin_Yili Integer Check (Yayin_Yili Between 1 And 9999),
+    Baski_Yili Integer Check (Baski_Yili Between 1 And 9999),
     Konu Text Check (Length(Konu) <= 100),
     Aktif Integer Not Null Default 1 Check (Aktif In (0, 1))
 ) Strict;

@@ -12,6 +12,7 @@ public sealed record AuthorBookItemDto(
     string? Isbn,
     string? Baski,
     int? YayinYili,
+    int? BaskiYili,
     string? Konu,
     bool Aktif);
 
@@ -38,6 +39,7 @@ public sealed record BookSummaryDto(
     string? Isbn,
     string? Baski,
     int? YayinYili,
+    int? BaskiYili,
     string? Konu,
     bool Aktif,
     IReadOnlyList<AuthorRefDto> Yazarlar,
@@ -50,6 +52,7 @@ public sealed record BookDetailDto(
     string? Isbn,
     string? Baski,
     int? YayinYili,
+    int? BaskiYili,
     string? Konu,
     bool Aktif,
     IReadOnlyList<AuthorRefDto> Yazarlar,
@@ -61,6 +64,7 @@ public sealed record CreateBookRequest(
     string? Isbn,
     string? Baski,
     int? YayinYili,
+    int? BaskiYili,
     string? Konu,
     IReadOnlyList<long> YazarIds);
 
@@ -69,6 +73,7 @@ public sealed record UpdateBookRequest(
     string? Isbn,
     string? Baski,
     int? YayinYili,
+    int? BaskiYili,
     string? Konu,
     bool Aktif,
     IReadOnlyList<long> YazarIds);

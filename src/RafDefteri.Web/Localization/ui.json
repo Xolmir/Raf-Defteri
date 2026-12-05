@@ -1,0 +1,1398 @@
+{
+  "Home": [
+    "Ana sayfa",
+    "Home"
+  ],
+  "Skip": [
+    "İçeriğe geç",
+    "Skip to content"
+  ],
+  "Navigation": [
+    "Ana gezinme",
+    "Main navigation"
+  ],
+  "Catalog": [
+    "Katalog",
+    "Catalogue"
+  ],
+  "Authors": [
+    "Yazarlar",
+    "Authors"
+  ],
+  "MyLibrary": [
+    "Kütüphanem",
+    "My library"
+  ],
+  "Staff": [
+    "Görevli paneli",
+    "Staff panel"
+  ],
+  "Administration": [
+    "Yönetim",
+    "Administration"
+  ],
+  "Language": [
+    "Dili değiştir",
+    "Change language"
+  ],
+  "Theme": [
+    "Tema",
+    "Theme"
+  ],
+  "Account": [
+    "Hesabım",
+    "My account"
+  ],
+  "Logout": [
+    "Çıkış",
+    "Sign out"
+  ],
+  "Login": [
+    "Giriş",
+    "Sign in"
+  ],
+  "Dashboard": [
+    "Genel bakış",
+    "Overview"
+  ],
+  "MyLoans": [
+    "Ödünçlerim",
+    "My loans"
+  ],
+  "MyDebts": [
+    "Borçlarım",
+    "My charges"
+  ],
+  "MyWarnings": [
+    "İhtarlarım",
+    "My warnings"
+  ],
+  "Personnel": [
+    "Personel",
+    "Staff accounts"
+  ],
+  "Rules": [
+    "Üye türleri ve kurallar",
+    "Membership rules"
+  ],
+  "Audit": [
+    "Denetim kayıtları",
+    "Audit log"
+  ],
+  "Server": [
+    "Sunucu",
+    "Server"
+  ],
+  "Circulation": [
+    "Ödünç ve iade",
+    "Circulation"
+  ],
+  "Loans": [
+    "Ödünç kayıtları",
+    "Loan records"
+  ],
+  "Books": [
+    "Kitaplar",
+    "Books"
+  ],
+  "Members": [
+    "Üyeler",
+    "Members"
+  ],
+  "Debts": [
+    "Borçlar ve ödemeler",
+    "Charges and payments"
+  ],
+  "Warnings": [
+    "İhtarlar",
+    "Warnings"
+  ],
+  "Search": [
+    "Ara",
+    "Search"
+  ],
+  "Actions": [
+    "İşlemler",
+    "Actions"
+  ],
+  "Empty": [
+    "Kayıt bulunamadı.",
+    "No records found."
+  ],
+  "Pages": [
+    "Sayfalar",
+    "Pages"
+  ],
+  "Previous": [
+    "Önceki",
+    "Previous"
+  ],
+  "Next": [
+    "Sonraki",
+    "Next"
+  ],
+  "Error": [
+    "İşlem tamamlanamadı",
+    "Something went wrong"
+  ],
+  "Invalid": [
+    "İstek geçersiz",
+    "Invalid request"
+  ],
+  "SessionExpired": [
+    "Oturum sona erdi. Yeniden giriş yapın.",
+    "Your session has ended. Sign in again."
+  ],
+  "Forbidden": [
+    "Bu sayfaya erişim yetkiniz yok",
+    "You do not have access to this page"
+  ],
+  "NotFound": [
+    "Kayıt bulunamadı",
+    "Record not found"
+  ],
+  "Unavailable": [
+    "Kütüphane sunucusuna ulaşılamıyor",
+    "The library server is unavailable"
+  ],
+  "UserNameOrEmail": [
+    "Kullanıcı adı veya e-posta",
+    "Username or email"
+  ],
+  "Password": [
+    "Parola",
+    "Password"
+  ],
+  "LoginFailed": [
+    "Kullanıcı adı veya parola doğrulanamadı.",
+    "The username or password could not be verified."
+  ],
+  "UserName": [
+    "Kullanıcı adı",
+    "Username"
+  ],
+  "Email": [
+    "E-posta",
+    "Email"
+  ],
+  "ChangePassword": [
+    "Parolayı değiştir",
+    "Change password"
+  ],
+  "CurrentPassword": [
+    "Mevcut parola",
+    "Current password"
+  ],
+  "NewPassword": [
+    "Yeni parola",
+    "New password"
+  ],
+  "PasswordChanged": [
+    "Parolanız değişti. Yeni parolanızla giriş yapın.",
+    "Your password changed. Sign in with your new password."
+  ],
+  "LibraryCatalog": [
+    "Kütüphane kataloğu",
+    "Library catalogue"
+  ],
+  "HeroTitle": [
+    "Rafta ne var?",
+    "What’s on the shelf?"
+  ],
+  "HeroText": [
+    "Kitapları ve yazarları keşfedin, nüshaların rafta olup olmadığına bakın.",
+    "Discover books and authors, and check what’s available on the shelf."
+  ],
+  "SearchCatalog": [
+    "Katalogda ara",
+    "Search the catalogue"
+  ],
+  "SearchHint": [
+    "Kitap, ISBN veya konu",
+    "Title, ISBN or subject"
+  ],
+  "FromCatalog": [
+    "Katalogdan",
+    "From the catalogue"
+  ],
+  "AllBooks": [
+    "Tüm kitaplar",
+    "All books"
+  ],
+  "Results": [
+    "sonuç",
+    "results"
+  ],
+  "Book": [
+    "Kitap",
+    "Book"
+  ],
+  "Title": [
+    "Başlık",
+    "Title"
+  ],
+  "OnShelf": [
+    "Rafta",
+    "On shelf"
+  ],
+  "Edition": [
+    "Baskı",
+    "Edition"
+  ],
+  "Year": [
+    "Yıl",
+    "Year"
+  ],
+  "Subject": [
+    "Konu",
+    "Subject"
+  ],
+  "Copies": [
+    "Nüshalar",
+    "Copies"
+  ],
+  "Barcode": [
+    "Barkod",
+    "Barcode"
+  ],
+  "Shelf": [
+    "Raf",
+    "Shelf"
+  ],
+  "Status": [
+    "Durum",
+    "Status"
+  ],
+  "Due": [
+    "Son teslim",
+    "Due date"
+  ],
+  "DigitalCard": [
+    "Dijital üye kartı",
+    "Digital library card"
+  ],
+  "OpenLoans": [
+    "Aktif ödünçler",
+    "Open loans"
+  ],
+  "Balance": [
+    "Kalan borç",
+    "Balance"
+  ],
+  "LoanLimit": [
+    "Kitap sınırı",
+    "Loan limit"
+  ],
+  "LoanDays": [
+    "Ödünç süresi (gün)",
+    "Loan period (days)"
+  ],
+  "DailyFee": [
+    "Günlük ceza",
+    "Daily fee"
+  ],
+  "FullName": [
+    "Ad soyad",
+    "Full name"
+  ],
+  "Details": [
+    "Ayrıntılar",
+    "Details"
+  ],
+  "Borrowed": [
+    "Veriliş",
+    "Borrowed"
+  ],
+  "Returned": [
+    "İade",
+    "Returned"
+  ],
+  "LateDays": [
+    "Gecikme (gün)",
+    "Days overdue"
+  ],
+  "All": [
+    "Tümü",
+    "All"
+  ],
+  "Open": [
+    "Açık",
+    "Open"
+  ],
+  "Completed": [
+    "Tamamlanan",
+    "Completed"
+  ],
+  "EstimatedFee": [
+    "Tahmini gecikme cezası",
+    "Estimated late fee"
+  ],
+  "Amount": [
+    "Tutar",
+    "Amount"
+  ],
+  "Paid": [
+    "Ödenen",
+    "Paid"
+  ],
+  "PaymentHistory": [
+    "Ödeme geçmişi",
+    "Payment history"
+  ],
+  "Receipt": [
+    "Belge numarası",
+    "Receipt number"
+  ],
+  "Date": [
+    "Tarih",
+    "Date"
+  ],
+  "Type": [
+    "Tür",
+    "Type"
+  ],
+  "Description": [
+    "Açıklama",
+    "Description"
+  ],
+  "Active": [
+    "Aktif",
+    "Active"
+  ],
+  "Yes": [
+    "Evet",
+    "Yes"
+  ],
+  "No": [
+    "Hayır",
+    "No"
+  ],
+  "Back": [
+    "Geri",
+    "Back"
+  ],
+  "Submit": [
+    "Onayla",
+    "Confirm"
+  ],
+  "Saved": [
+    "Değişiklik kaydedildi.",
+    "The change was saved."
+  ],
+  "Manage": [
+    "Yönet",
+    "Manage"
+  ],
+  "NewBook": [
+    "Kitap ekle",
+    "Add book"
+  ],
+  "Edit": [
+    "Düzenle",
+    "Edit"
+  ],
+  "EditBook": [
+    "Kitabı düzenle",
+    "Edit book"
+  ],
+  "NewCopy": [
+    "Nüsha ekle",
+    "Add copy"
+  ],
+  "EditCopy": [
+    "Nüshayı düzenle",
+    "Edit copy"
+  ],
+  "Condition": [
+    "Fiziksel durum",
+    "Condition"
+  ],
+  "NewAuthor": [
+    "Yazar ekle",
+    "Add author"
+  ],
+  "EditAuthor": [
+    "Yazarı düzenle",
+    "Edit author"
+  ],
+  "ActiveBooks": [
+    "Aktif kitaplar",
+    "Active books"
+  ],
+  "Lost": [
+    "Kayıp",
+    "Lost"
+  ],
+  "Overdue": [
+    "Gecikmiş",
+    "Overdue"
+  ],
+  "ActiveMembers": [
+    "Aktif üyeler",
+    "Active members"
+  ],
+  "BannedMembers": [
+    "Yasaklı üyeler",
+    "Suspended members"
+  ],
+  "ActiveWarnings": [
+    "Aktif ihtarlar",
+    "Active warnings"
+  ],
+  "Member": [
+    "Üye",
+    "Member"
+  ],
+  "CardNumber": [
+    "Kart numarası",
+    "Card number"
+  ],
+  "Borrower": [
+    "Ödünç alan",
+    "Borrower"
+  ],
+  "Lookup": [
+    "Sorgula",
+    "Look up"
+  ],
+  "Lend": [
+    "Ödünç ver",
+    "Lend"
+  ],
+  "Return": [
+    "İade al",
+    "Take return"
+  ],
+  "LoanRecorded": [
+    "Ödünç kaydedildi",
+    "Loan recorded"
+  ],
+  "ReturnRecorded": [
+    "İade kaydedildi",
+    "Return recorded"
+  ],
+  "FindLost": [
+    "Geciken nüshaları kayıp işaretle",
+    "Mark overdue copies as lost"
+  ],
+  "Count": [
+    "Adet",
+    "Count"
+  ],
+  "WarningOnReturn": [
+    "İade sırasında ihtar",
+    "Warning on return"
+  ],
+  "WarningId": [
+    "İhtar numarası",
+    "Warning number"
+  ],
+  "MemberStatus": [
+    "Üye durumu",
+    "Member status"
+  ],
+  "RecordPayment": [
+    "Haricî ödeme kaydet",
+    "Record external payment"
+  ],
+  "Outstanding": [
+    "Ödenmemiş",
+    "Outstanding"
+  ],
+  "PaymentRecorded": [
+    "Ödeme kaydedildi",
+    "Payment recorded"
+  ],
+  "Deactivate": [
+    "İhtarı pasife al",
+    "Deactivate warning"
+  ],
+  "NewWarning": [
+    "İhtar ekle",
+    "Add warning"
+  ],
+  "MemberType": [
+    "Üye türü",
+    "Member type"
+  ],
+  "NewMember": [
+    "Üye ekle",
+    "Add member"
+  ],
+  "EditMember": [
+    "Üyeyi düzenle",
+    "Edit member"
+  ],
+  "LinkAccount": [
+    "Üye hesabı oluştur",
+    "Create member account"
+  ],
+  "ResetPassword": [
+    "Parolayı sıfırla",
+    "Reset password"
+  ],
+  "Role": [
+    "Rol",
+    "Role"
+  ],
+  "NewStaff": [
+    "Personel ekle",
+    "Add staff"
+  ],
+  "EditStaff": [
+    "Personeli düzenle",
+    "Edit staff"
+  ],
+  "DebtLimit": [
+    "Borç sınırı",
+    "Debt limit"
+  ],
+  "WarningLimit": [
+    "İhtar sınırı",
+    "Warning limit"
+  ],
+  "Approved": [
+    "Onaylı",
+    "Approved"
+  ],
+  "EditRule": [
+    "Kuralı düzenle",
+    "Edit rule"
+  ],
+  "NewMemberType": [
+    "Üye türü ekle",
+    "Add member type"
+  ],
+  "Entity": [
+    "Varlık",
+    "Entity"
+  ],
+  "EntityId": [
+    "Varlık numarası",
+    "Entity ID"
+  ],
+  "Operation": [
+    "İşlem",
+    "Operation"
+  ],
+  "Instance": [
+    "Sunucu adı",
+    "Instance"
+  ],
+  "Environment": [
+    "Ortam",
+    "Environment"
+  ],
+  "ApiVersion": [
+    "API sürümü",
+    "API version"
+  ],
+  "Timezone": [
+    "Saat dilimi",
+    "Time zone"
+  ],
+  "Backup": [
+    "Sunucuda yedek oluştur",
+    "Create server backup"
+  ],
+  "BackupCreated": [
+    "Yedek sunucuda oluşturuldu",
+    "Backup created on the server"
+  ],
+  "FileName": [
+    "Dosya adı",
+    "Filename"
+  ],
+  "Size": [
+    "Boyut (bayt)",
+    "Size (bytes)"
+  ],
+  "Baslik": [
+    "Başlık",
+    "Title"
+  ],
+  "Isbn": [
+    "ISBN",
+    "ISBN"
+  ],
+  "Baski": [
+    "Baskı",
+    "Edition"
+  ],
+  "YayinYili": [
+    "Yayın yılı",
+    "Publication year"
+  ],
+  "Konu": [
+    "Konu",
+    "Subject"
+  ],
+  "Aktif": [
+    "Aktif",
+    "Active"
+  ],
+  "Barkod": [
+    "Barkod",
+    "Barcode"
+  ],
+  "RafNo": [
+    "Raf numarası",
+    "Shelf number"
+  ],
+  "FizikselDurum": [
+    "Fiziksel durum",
+    "Condition"
+  ],
+  "AdSoyad": [
+    "Ad soyad",
+    "Full name"
+  ],
+  "BelgeNo": [
+    "Belge numarası",
+    "Receipt number"
+  ],
+  "TutarKurus": [
+    "Tutar (kuruş)",
+    "Amount (kuruş)"
+  ],
+  "UyeId": [
+    "Üye numarası",
+    "Member ID"
+  ],
+  "OduncId": [
+    "Ödünç numarası",
+    "Loan ID"
+  ],
+  "Tur": [
+    "Tür",
+    "Type"
+  ],
+  "Aciklama": [
+    "Açıklama",
+    "Description"
+  ],
+  "UyeyiYasakla": [
+    "Üyenin ödünç almasını engelle",
+    "Suspend borrowing for this member"
+  ],
+  "Durum": [
+    "Durum",
+    "Status"
+  ],
+  "KartNo": [
+    "Kart numarası",
+    "Card number"
+  ],
+  "Ad": [
+    "Ad",
+    "Name"
+  ],
+  "MaxKitap": [
+    "Kitap sınırı",
+    "Loan limit"
+  ],
+  "SureGun": [
+    "Ödünç süresi (gün)",
+    "Loan period (days)"
+  ],
+  "GunlukCezaKurus": [
+    "Günlük ceza (kuruş)",
+    "Daily fee (kuruş)"
+  ],
+  "BorcSiniriKurus": [
+    "Borç sınırı (kuruş)",
+    "Debt limit (kuruş)"
+  ],
+  "KayipEsikGun": [
+    "Kayıp eşiği (gün)",
+    "Days before marked lost"
+  ],
+  "MaxIhtar": [
+    "İhtar sınırı",
+    "Warning limit"
+  ],
+  "KayiptaOtomatikYasakla": [
+    "Kayıpta otomatik yasakla",
+    "Suspend borrowing automatically on loss"
+  ],
+  "Onayli": [
+    "Onaylı",
+    "Approved"
+  ],
+  "Rol": [
+    "Rol",
+    "Role"
+  ],
+  "Uye": [
+    "Üye",
+    "Member"
+  ],
+  "Gorevli": [
+    "Görevli",
+    "Staff"
+  ],
+  "Yonetici": [
+    "Yönetici",
+    "Administrator"
+  ],
+  "rafta": [
+    "Rafta",
+    "On shelf"
+  ],
+  "oduncte": [
+    "Ödünçte",
+    "On loan"
+  ],
+  "kullanilabilir": [
+    "Kullanılabilir",
+    "Available"
+  ],
+  "hasarli": [
+    "Hasarlı",
+    "Damaged"
+  ],
+  "kayip": [
+    "Kayıp",
+    "Lost"
+  ],
+  "pasif": [
+    "Pasif",
+    "Inactive"
+  ],
+  "aktif": [
+    "Aktif",
+    "Active"
+  ],
+  "yasakli": [
+    "Yasaklı",
+    "Suspended"
+  ],
+  "hasar": [
+    "Hasar",
+    "Damage"
+  ],
+  "gecikme": [
+    "Gecikme",
+    "Overdue"
+  ],
+  "diger": [
+    "Diğer",
+    "Other"
+  ],
+  "VALIDATION_ERROR": [
+    "Girilen değerleri kontrol edin.",
+    "Check the values entered in the form."
+  ],
+  "FORBIDDEN": [
+    "Bu işlem için yetkiniz yok.",
+    "You do not have permission to perform this operation."
+  ],
+  "NOT_FOUND": [
+    "İstenen kayıt bulunamadı.",
+    "The requested record could not be found."
+  ],
+  "COPY_UNAVAILABLE": [
+    "Bu nüsha ödünç verilemiyor.",
+    "This copy is unavailable for loan."
+  ],
+  "BOOK_INACTIVE": [
+    "Kitap pasif durumda.",
+    "This book is inactive."
+  ],
+  "MEMBER_NOT_ACTIVE": [
+    "Üyenin hesabı aktif değil.",
+    "This member is not active."
+  ],
+  "RULE_NOT_APPROVED": [
+    "Üye türünün kuralı onaylı değil.",
+    "The membership rule has not been approved."
+  ],
+  "MAX_LOANS_REACHED": [
+    "Üye ödünç sınırına ulaştı.",
+    "The member has reached the loan limit."
+  ],
+  "MAX_WARNINGS_REACHED": [
+    "Üye ihtar sınırına ulaştı.",
+    "The member has reached the warning limit."
+  ],
+  "DEBT_LIMIT_EXCEEDED": [
+    "Üye borç sınırını aştı.",
+    "The member has exceeded the debt limit."
+  ],
+  "REQUEST_ID_CONFLICT": [
+    "İstek numarası farklı bir işlemde kullanılmış.",
+    "This request ID was used for a different operation."
+  ],
+  "LOAN_ALREADY_RETURNED": [
+    "Nüsha daha önce iade alınmış.",
+    "This copy has already been returned."
+  ],
+  "PAYMENT_EXCEEDS_DEBT": [
+    "Ödeme kalan borcu aşıyor.",
+    "The payment exceeds the outstanding balance."
+  ],
+  "ACCOUNT_ALREADY_LINKED": [
+    "Bu üyeye zaten bir hesap bağlı.",
+    "This member already has a linked account."
+  ],
+  "LAST_ADMIN_REQUIRED": [
+    "En az bir aktif yönetici kalmalı.",
+    "At least one active administrator must remain."
+  ],
+  "DUPLICATE_VALUE": [
+    "Bu değer zaten kullanılıyor.",
+    "This value is already in use."
+  ],
+  "DATABASE_BUSY": [
+    "Sunucu meşgul. Yeniden deneyin.",
+    "The server is busy. Try again."
+  ],
+  "UNAUTHORIZED": [
+    "Geçerli bir oturum gerekiyor.",
+    "A valid session is required."
+  ],
+  "INTERNAL_ERROR": [
+    "Sunucuda beklenmeyen hata oluştu.",
+    "The server encountered an unexpected error."
+  ],
+  "DebtRecords": [
+    "Borç kayıtları",
+    "Charges"
+  ],
+  "NoDebts": [
+    "Bu listede borç kaydı yok.",
+    "There are no charges in this list."
+  ],
+  "NoPayments": [
+    "Bu listedeki borçlar için ödeme kaydı yok.",
+    "There are no payments for the charges in this list."
+  ],
+  "Audit.Action.Giris": [
+    "Oturum açıldı",
+    "Signed in"
+  ],
+  "Audit.Action.Cikis": [
+    "Oturum kapatıldı",
+    "Signed out"
+  ],
+  "Audit.Action.Olustur": [
+    "Kayıt oluşturuldu",
+    "Created"
+  ],
+  "Audit.Action.Guncelle": [
+    "Kayıt güncellendi",
+    "Updated"
+  ],
+  "Audit.Action.Odunc": [
+    "Ödünç verildi",
+    "Lent"
+  ],
+  "Audit.Action.Iade": [
+    "İade alındı",
+    "Returned"
+  ],
+  "Audit.Action.HesapBagla": [
+    "Hesap bağlandı",
+    "Account linked"
+  ],
+  "Audit.Action.ParolaDegistir": [
+    "Parola değiştirildi",
+    "Password changed"
+  ],
+  "Audit.Action.ParolaSifirla": [
+    "Parola sıfırlandı",
+    "Password reset"
+  ],
+  "Audit.Action.Yasakla": [
+    "Ödünç yetkisi askıya alındı",
+    "Borrowing suspended"
+  ],
+  "Audit.Action.OtomatikYasakla": [
+    "Ödünç yetkisi otomatik askıya alındı",
+    "Borrowing automatically suspended"
+  ],
+  "Audit.Action.PasifEt": [
+    "Pasife alındı",
+    "Deactivated"
+  ],
+  "Audit.Action.OtomatikKayip": [
+    "Otomatik kayıp işaretlendi",
+    "Automatically marked lost"
+  ],
+  "Audit.Action.Yedekle": [
+    "Yedek oluşturuldu",
+    "Backup created"
+  ],
+  "Audit.Entity.Auth": [
+    "Oturum",
+    "Session"
+  ],
+  "Audit.Entity.Personel": [
+    "Personel",
+    "Staff"
+  ],
+  "Audit.Entity.Sistem": [
+    "Sistem",
+    "System"
+  ],
+  "Audit.Entity.Uye_Turu": [
+    "Üye türü",
+    "Membership type"
+  ],
+  "Audit.Entity.Uye": [
+    "Üye",
+    "Member"
+  ],
+  "Audit.Entity.Kural": [
+    "Kural",
+    "Rule"
+  ],
+  "Audit.Entity.Borc_Odeme": [
+    "Borç ödemesi",
+    "Debt payment"
+  ],
+  "Audit.Entity.Ihtar": [
+    "İhtar",
+    "Warning"
+  ],
+  "Audit.Entity.Odunc": [
+    "Ödünç",
+    "Loan"
+  ],
+  "Audit.Entity.Nusha": [
+    "Nüsha",
+    "Copy"
+  ],
+  "Audit.Entity.Yazar": [
+    "Yazar",
+    "Author"
+  ],
+  "Audit.Entity.Kitap": [
+    "Kitap",
+    "Book"
+  ],
+  "Audit.Field.bootstrap": [
+    "İlk kurulum",
+    "Initial setup"
+  ],
+  "Audit.Field.demo": [
+    "Demo verisi",
+    "Demo data"
+  ],
+  "Audit.Field.kitapSayisi": [
+    "Kitap sayısı",
+    "Book count"
+  ],
+  "Audit.Field.uyeSayisi": [
+    "Üye sayısı",
+    "Member count"
+  ],
+  "Audit.Field.nushaSayisi": [
+    "Nüsha sayısı",
+    "Copy count"
+  ],
+  "Audit.Field.ad": [
+    "Ad",
+    "Name"
+  ],
+  "Audit.Field.neden": [
+    "Neden",
+    "Reason"
+  ],
+  "Audit.Field.yeniMaxIhtar": [
+    "Yeni ihtar sınırı",
+    "New warning limit"
+  ],
+  "Audit.Field.kuralId": [
+    "Kural numarası",
+    "Rule ID"
+  ],
+  "Audit.Field.kartNo": [
+    "Kart numarası",
+    "Card number"
+  ],
+  "Audit.Field.cardNumber": [
+    "Kart numarası",
+    "Card number"
+  ],
+  "Audit.Field.adSoyad": [
+    "Ad soyad",
+    "Full name"
+  ],
+  "Audit.Field.uyeTuruId": [
+    "Üye türü numarası",
+    "Membership type ID"
+  ],
+  "Audit.Field.durum": [
+    "Durum",
+    "Status"
+  ],
+  "Audit.Field.hesapId": [
+    "Hesap numarası",
+    "Account ID"
+  ],
+  "Audit.Field.userName": [
+    "Kullanıcı adı",
+    "Username"
+  ],
+  "Audit.Field.email": [
+    "E-posta",
+    "Email"
+  ],
+  "Audit.Field.rol": [
+    "Rol",
+    "Role"
+  ],
+  "Audit.Field.roles": [
+    "Rol",
+    "Role"
+  ],
+  "Audit.Field.borcId": [
+    "Borç numarası",
+    "Debt ID"
+  ],
+  "Audit.Field.belgeNo": [
+    "Belge numarası",
+    "Receipt number"
+  ],
+  "Audit.Field.tutarKurus": [
+    "Tutar",
+    "Amount"
+  ],
+  "Audit.Field.kalanKurus": [
+    "Kalan",
+    "Balance"
+  ],
+  "Audit.Field.ihtarId": [
+    "İhtar numarası",
+    "Warning ID"
+  ],
+  "Audit.Field.uyeId": [
+    "Üye numarası",
+    "Member ID"
+  ],
+  "Audit.Field.oduncId": [
+    "Ödünç numarası",
+    "Loan ID"
+  ],
+  "Audit.Field.nushaId": [
+    "Nüsha numarası",
+    "Copy ID"
+  ],
+  "Audit.Field.tur": [
+    "Tür",
+    "Type"
+  ],
+  "Audit.Field.aciklama": [
+    "Açıklama",
+    "Description"
+  ],
+  "Audit.Field.otomatikYasaklandi": [
+    "Otomatik askıya alındı",
+    "Automatically suspended"
+  ],
+  "Audit.Field.aktif": [
+    "Aktif",
+    "Active"
+  ],
+  "Audit.Field.fileName": [
+    "Dosya adı",
+    "Filename"
+  ],
+  "Audit.Field.sizeBytes": [
+    "Boyut (bayt)",
+    "Size (bytes)"
+  ],
+  "Audit.Field.requestId": [
+    "İstek numarası",
+    "Request ID"
+  ],
+  "Audit.Field.barcode": [
+    "Barkod",
+    "Barcode"
+  ],
+  "Audit.Field.barkod": [
+    "Barkod",
+    "Barcode"
+  ],
+  "Audit.Field.sonTeslim": [
+    "Son teslim",
+    "Due date"
+  ],
+  "Audit.Field.gunlukCezaKurus": [
+    "Günlük ceza",
+    "Daily fee"
+  ],
+  "Audit.Field.gecikmeGun": [
+    "Gecikme (gün)",
+    "Days overdue"
+  ],
+  "Audit.Field.cezaKurus": [
+    "Ceza",
+    "Fee"
+  ],
+  "Audit.Field.yeniFizikselDurum": [
+    "Yeni fiziksel durum",
+    "New condition"
+  ],
+  "Audit.Field.kayipEsikGun": [
+    "Kayıp eşiği (gün)",
+    "Days before marked lost"
+  ],
+  "Audit.Field.baslik": [
+    "Başlık",
+    "Title"
+  ],
+  "Audit.Field.isbn": [
+    "ISBN",
+    "ISBN"
+  ],
+  "Audit.Field.yazarIds": [
+    "Yazar numarası",
+    "Author ID"
+  ],
+  "Audit.Field.kitapId": [
+    "Kitap numarası",
+    "Book ID"
+  ],
+  "Audit.Field.rafNo": [
+    "Raf numarası",
+    "Shelf number"
+  ],
+  "Audit.Field.fizikselDurum": [
+    "Fiziksel durum",
+    "Condition"
+  ],
+  "KuralMaxIhtarDusuruldu": [
+    "İhtar sınırı düşürüldü",
+    "The warning limit was lowered"
+  ],
+  "GorevliKarari": [
+    "Görevli kararı",
+    "Staff decision"
+  ],
+  "IadeSirasindaGorevliKarari": [
+    "İade sırasında görevli kararı",
+    "Staff decision during return"
+  ],
+  "KayipKitap": [
+    "Kayıp kitap",
+    "Lost book"
+  ],
+  "BaskiYili": [
+    "Baskı yılı",
+    "Print year"
+  ],
+  "ForgotPasswordHint": [
+    "Parolanızı unuttuysanız kütüphane görevlisine başvurun.",
+    "If you forgot your password, please contact library staff."
+  ],
+  "TwoFactorAuth": [
+    "İki adımlı doğrulama (2FA)",
+    "Two-factor authentication (2FA)"
+  ],
+  "Enabled": [
+    "Açık",
+    "Enabled"
+  ],
+  "Disabled": [
+    "Kapalı",
+    "Disabled"
+  ],
+  "SetupTwoFactor": [
+    "2FA kurulumunu başlat",
+    "Set up 2FA"
+  ],
+  "EnableTwoFactor": [
+    "Doğrula ve etkinleştir",
+    "Verify and enable"
+  ],
+  "DisableTwoFactor": [
+    "İki adımlı doğrulamayı kapat",
+    "Disable two-factor authentication"
+  ],
+  "TwoFactorSetupHint": [
+    "Aşağıdaki anahtarı doğrulayıcı uygulamanıza (Google Authenticator vb.) ekleyin ve ürettiği 6 haneli kodu girin.",
+    "Add the key below to your authenticator app and enter the 6-digit verification code."
+  ],
+  "AuthenticatorUri": [
+    "Doğrulayıcı bağlantısı (otpauth)",
+    "Authenticator URI (otpauth)"
+  ],
+  "TwoFactorCode": [
+    "Doğrulama kodu (6 hane)",
+    "Verification code (6 digits)"
+  ],
+  "UseRecoveryCode": [
+    "Kurtarma kodu ile giriş yap",
+    "Sign in with a recovery code"
+  ],
+  "RecoveryCode": [
+    "Kurtarma kodu",
+    "Recovery code"
+  ],
+  "RecoveryCodesLeft": [
+    "Kalan kurtarma kodu",
+    "Remaining recovery codes"
+  ],
+  "RegenerateRecoveryCodes": [
+    "Yeni kurtarma kodları üret",
+    "Generate new recovery codes"
+  ],
+  "RecoveryCodesWarning": [
+    "Bu kurtarma kodlarını güvenli bir yerde saklayın. Her kod yalnızca bir kez kullanılabilir.",
+    "Store these recovery codes safely. Each code can only be used once."
+  ],
+  "TwoFactorRequired": [
+    "Bu hesapta iki adımlı doğrulama açık. Doğrulama kodu veya kurtarma kodu girin.",
+    "Two-factor authentication is enabled on this account. Enter a verification or recovery code."
+  ],
+  "InvalidTwoFactorCode": [
+    "Doğrulama kodu veya kurtarma kodu geçersiz.",
+    "The verification or recovery code is invalid."
+  ],
+  "TwoFactorEnabledNotice": [
+    "İki adımlı doğrulama etkinleştirildi.",
+    "Two-factor authentication has been enabled."
+  ],
+  "TwoFactorDisabledNotice": [
+    "İki adımlı doğrulama kapatıldı.",
+    "Two-factor authentication has been disabled."
+  ],
+  "RecoveryCodesGenerated": [
+    "Yeni kurtarma kodları oluşturuldu. Eski kodlar artık geçersizdir.",
+    "New recovery codes were generated. Previous codes are no longer valid."
+  ],
+  "TWO_FACTOR_REQUIRED": [
+    "İki adımlı doğrulama kodu gerekli.",
+    "A two-factor verification code is required."
+  ],
+  "INVALID_TWO_FACTOR_CODE": [
+    "Doğrulama kodu veya kurtarma kodu geçersiz.",
+    "The verification or recovery code is invalid."
+  ],
+  "Audit.Action.IkiAdimliAc": [
+    "2FA etkinleştirildi",
+    "2FA enabled"
+  ],
+  "Audit.Action.IkiAdimliKapat": [
+    "2FA kapatıldı",
+    "2FA disabled"
+  ],
+  "Audit.Action.KurtarmaKoduYenile": [
+    "Kurtarma kodları yenilendi",
+    "Recovery codes regenerated"
+  ],
+  "Audit.Field.eskiFizikselDurum": [
+    "Önceki fiziksel durum",
+    "Previous condition"
+  ],
+  "Audit.Field.iadeZamani": [
+    "İade tarihi",
+    "Return date"
+  ],
+  "Audit.Field.uyeDurumu": [
+    "Üye durumu",
+    "Member status"
+  ],
+  "Audit.Field.olusturulanIhtarId": [
+    "Oluşturulan ihtar",
+    "Created warning ID"
+  ],
+  "Audit.Field.twoFactorUsed": [
+    "2FA ile giriş",
+    "Signed in with 2FA"
+  ],
+  "Audit.Field.kurtarmaKoduSayisi": [
+    "Kurtarma kodu sayısı",
+    "Recovery code count"
+  ],
+  "Audit.Action.YedekGeriYukle": [
+    "Yedek geri yüklendi",
+    "Backup restored"
+  ],
+  "Audit.Field.guvenlikYedegi": [
+    "Güvenlik yedeği",
+    "Safety backup"
+  ],
+  "ManageTwoFactor": [
+    "2FA ayarlarını yönet",
+    "Manage 2FA settings"
+  ],
+  "TwoFactorQr": [
+    "İki adımlı doğrulama QR kodu",
+    "Two-factor authentication QR code"
+  ],
+  "ManualKeyLabel": [
+    "QR kod okutamıyorsanız bu anahtarı elle girebilirsiniz:",
+    "If you cannot scan the QR code, enter this key manually:"
+  ],
+  "RemoveFromShelf": [
+    "Kitabı raftan kaldır",
+    "Remove from shelf"
+  ],
+  "RestoreToShelf": [
+    "Kitabı rafa geri al",
+    "Return to shelf"
+  ],
+  "Backups": [
+    "Yedekler",
+    "Backups"
+  ],
+  "NoBackups": [
+    "Henüz oluşturulmuş yedek yok.",
+    "No backups have been created yet."
+  ],
+  "Download": [
+    "İndir",
+    "Download"
+  ],
+  "RestoreBackup": [
+    "Yedekten geri dön",
+    "Restore backup"
+  ],
+  "BackupRestored": [
+    "Yedek geri yüklendi",
+    "Backup restored"
+  ],
+  "SafetyBackup": [
+    "Otomatik güvenlik yedeği",
+    "Automatic safety backup"
+  ],
+  "RecentActivity": [
+    "Son denetim kayıtları",
+    "Recent activity"
+  ],
+  "StaffCount": [
+    "Aktif personel",
+    "Active staff"
+  ],
+  "MemberTypeCount": [
+    "Üye türleri",
+    "Member types"
+  ],
+  "MemberOrCard": [
+    "Üye (kart numarası veya ad soyad)",
+    "Member (card number or name)"
+  ],
+  "MemberSearchHint": [
+    "Üye adı veya kart numarası yazın (örn. Xolmir, U-001)...",
+    "Type a member name or card number (e.g. Xolmir, U-001)..."
+  ],
+  "BarcodeOrBook": [
+    "Nüsha (barkod veya kitap adı)",
+    "Copy (barcode or book title)"
+  ],
+  "AvailableCopyHint": [
+    "Kitap adı veya barkod yazın (örn. 1984, B-001)...",
+    "Type a book title or barcode (e.g. 1984, B-001)..."
+  ],
+  "BarcodeOrLoan": [
+    "Ödünçteki nüsha (barkod, kitap adı veya üye)",
+    "Loaned copy (barcode, book title or member)"
+  ],
+  "OpenLoanHint": [
+    "Barkod, kitap adı veya ödünç alan üyeyi yazın...",
+    "Type a barcode, book title or borrower name..."
+  ]
+}

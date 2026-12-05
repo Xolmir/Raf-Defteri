@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using RafDefteri.ClientSdk;
 using RafDefteri.Contracts;
 using RafDefteri.Server.Infrastructure;
@@ -46,9 +47,9 @@ public sealed class RafDefteriIntegrationTests
         var books2 = await staff.GetBooksAsync(q: "çiftliği");
         Assert.Contains(books2.Items, b => b.Baslik == "Hayvan Çiftliği");
 
-        // "İsmail Yılmaz" with uppercase "İSMAİL" and "Şeyma Çelik" with "şeyma"
+        // "İsmail Efe Telli" with uppercase "İSMAİL" and "Şeyma Çelik" with "şeyma"
         var m1 = await staff.GetMembersAsync(q: "İSMAİL");
-        Assert.Contains(m1.Items, m => m.KartNo == "U-001");
+        Assert.Contains(m1.Items, m => m.KartNo == "U-008");
 
         var m2 = await staff.GetMembersAsync(q: "şeyma");
         Assert.Contains(m2.Items, m => m.KartNo == "U-002");
@@ -249,6 +250,24 @@ public sealed class RafDefteriIntegrationTests
         Assert.True(backup.SizeBytes > 0);
         Assert.True(File.Exists(Path.Combine(fx.TempDataDir, "backups", backup.FileName)));
 
+        // List, download, and restore from backup (verifying state actually rolls back!)
+        var backups = await admin.GetBackupsAsync();
+        Assert.Contains(backups, b => b.FileName == backup.FileName);
+
+        var downloaded = await admin.DownloadBackupAsync(backup.FileName);
+        Assert.Equal(backup.SizeBytes, downloaded.Length);
+
+        var createdAfterBackup = await admin.CreateAuthorAsync(new CreateAuthorRequest("Yedek Sonrası Geçici Yazar"));
+        var foundBeforeRestore = await admin.GetAuthorsAsync(q: "Geçici Yazar");
+        Assert.Contains(foundBeforeRestore.Items, a => a.YazarId == createdAfterBackup.YazarId);
+
+        var restored = await admin.RestoreBackupAsync(backup.FileName);
+        Assert.Equal(backup.FileName, restored.RestoredFileName);
+        Assert.StartsWith("pre-restore-", restored.SafetyBackupFileName);
+
+        var foundAfterRestore = await admin.GetAuthorsAsync(q: "Geçici Yazar");
+        Assert.DoesNotContain(foundAfterRestore.Items, a => a.YazarId == createdAfterBackup.YazarId);
+
         // Second guard on the same open DataDir MUST throw (server.lock)
         var paths = new ResolvedStoragePaths(new StorageSettings { DataDir = fx.TempDataDir }, fx.TempDataDir);
         Assert.Throws<InvalidOperationException>(() =>
@@ -274,5 +293,178 @@ public sealed class RafDefteriIntegrationTests
             if (Directory.Exists(prodDir))
                 Directory.Delete(prodDir, recursive: true);
         }
+    }
+
+    [Fact]
+    public async Task Book_BaskiYili_And_Diversified_Demo_Seed_Work()
+    {
+        using var fx = new IsolatedServerFixture();
+        using var staff = await fx.CreateAuthenticatedClientAsync("gorevli", "Gorevli123!");
+
+        var books1984 = await staff.GetBooksAsync(q: "1984");
+        var book1984 = Assert.Single(books1984.Items, b => b.Baslik == "1984");
+        Assert.Equal(1949, book1984.YayinYili);
+        Assert.Equal(2023, book1984.BaskiYili);
+        Assert.Equal(4, book1984.ToplamNusha);
+        Assert.Equal(3, book1984.RaftakiNusha);
+
+        var summary = await staff.GetDashboardSummaryAsync();
+        Assert.Equal(50, summary.TotalBooks);
+        Assert.True(summary.TotalCopies > 100);
+        Assert.Equal(8, summary.ActiveLoans);
+        Assert.True(summary.OverdueLoans >= 2);
+        Assert.Equal(1, summary.LostCopies);
+        Assert.Equal(3000, summary.UnpaidDebtTotalKurus);
+        Assert.Equal(2, summary.ActiveWarnings);
+
+        var created = await staff.CreateBookAsync(new CreateBookRequest(
+            "Test Baskı Kitabı", null, "4. Baskı", 1960, 2024, "Deneme", [1]));
+        Assert.Equal(1960, created.YayinYili);
+        Assert.Equal(2024, created.BaskiYili);
+
+        var updated = await staff.UpdateBookAsync(created.KitapId, new UpdateBookRequest(
+            "Test Baskı Kitabı", null, "5. Baskı", 1960, 2025, "Deneme", true, [1]));
+        Assert.Equal(2025, updated.BaskiYili);
+    }
+
+    [Fact]
+    public async Task TwoFactor_Totp_Setup_Login_RecoveryCode_And_Disable_Work()
+    {
+        using var fx = new IsolatedServerFixture();
+        using var member = await fx.CreateAuthenticatedClientAsync("uye1", "Uye123!");
+
+        var status0 = await member.GetTwoFactorStatusAsync();
+        Assert.False(status0.Enabled);
+
+        var setup = await member.SetupTwoFactorAsync();
+        Assert.False(string.IsNullOrWhiteSpace(setup.SharedKey));
+        Assert.Contains("otpauth://totp/", setup.AuthenticatorUri);
+
+        // Invalid code rejected
+        var badEnable = await Assert.ThrowsAsync<RafDefteriApiException>(() => member.EnableTwoFactorAsync("000000"));
+        Assert.Equal(400, badEnable.StatusCode);
+        Assert.Equal(ErrorCodes.InvalidTwoFactorCode, badEnable.ErrorCode);
+
+        // Valid RFC 6238 TOTP code enables 2FA and returns 8 recovery codes
+        var totpCode = ComputeTotp(setup.SharedKey);
+        var enabled = await member.EnableTwoFactorAsync(totpCode);
+        Assert.Equal(8, enabled.RecoveryCodes.Count);
+
+        var status1 = await member.GetTwoFactorStatusAsync();
+        Assert.True(status1.Enabled);
+        Assert.Equal(8, status1.RecoveryCodesLeft);
+
+        // Login without 2FA code MUST fail with TWO_FACTOR_REQUIRED
+        using var freshClient = fx.CreateSdkClient();
+        var req2fa = await Assert.ThrowsAsync<RafDefteriApiException>(() => freshClient.LoginAsync("uye1", "Uye123!"));
+        Assert.Equal(401, req2fa.StatusCode);
+        Assert.Equal(ErrorCodes.TwoFactorRequired, req2fa.ErrorCode);
+
+        // Login with valid TOTP succeeds
+        var loginTotp = await freshClient.LoginAsync("uye1", "Uye123!", twoFactorCode: ComputeTotp(setup.SharedKey));
+        Assert.False(string.IsNullOrEmpty(loginTotp.AccessToken));
+
+        // Login with one-time recovery code succeeds and burns that code
+        var firstRecovery = enabled.RecoveryCodes[0];
+        using var recoveryClient = fx.CreateSdkClient();
+        var loginRec = await recoveryClient.LoginAsync("uye1", "Uye123!", twoFactorCode: null, recoveryCode: firstRecovery);
+        Assert.False(string.IsNullOrEmpty(loginRec.AccessToken));
+
+        var status2 = await recoveryClient.GetTwoFactorStatusAsync();
+        Assert.Equal(7, status2.RecoveryCodesLeft);
+
+        // Reusing the same recovery code fails
+        using var replayClient = fx.CreateSdkClient();
+        var replayEx = await Assert.ThrowsAsync<RafDefteriApiException>(() =>
+            replayClient.LoginAsync("uye1", "Uye123!", twoFactorCode: null, recoveryCode: firstRecovery));
+        Assert.Equal(401, replayEx.StatusCode);
+        Assert.Equal(ErrorCodes.InvalidTwoFactorCode, replayEx.ErrorCode);
+
+        // Disable 2FA and confirm normal password-only login works again
+        await recoveryClient.DisableTwoFactorAsync("Uye123!");
+        var status3 = await recoveryClient.GetTwoFactorStatusAsync();
+        Assert.False(status3.Enabled);
+
+        using var normalClient = fx.CreateSdkClient();
+        var loginNormal = await normalClient.LoginAsync("uye1", "Uye123!");
+        Assert.False(string.IsNullOrEmpty(loginNormal.AccessToken));
+    }
+
+    [Fact]
+    public async Task Defensive_Input_Parameterization_And_Path_Guards_Work()
+    {
+        using var fx = new IsolatedServerFixture();
+        using var staff = await fx.CreateAuthenticatedClientAsync("gorevli", "Gorevli123!");
+        using var admin = await fx.CreateAuthenticatedClientAsync("admin", "Admin123!");
+
+        // Special SQL metacharacters in search inputs must be treated as plain text literals
+        var specialInput = "' OR 1=1; --";
+        var books = await staff.GetBooksAsync(q: specialInput);
+        Assert.Empty(books.Items);
+
+        var authors = await staff.GetAuthorsAsync(q: specialInput);
+        Assert.Empty(authors.Items);
+
+        var members = await staff.GetMembersAsync(q: specialInput);
+        Assert.Empty(members.Items);
+
+        // Catalog must remain completely intact (all 50 books still present)
+        var allBooks = await staff.GetBooksAsync(page: 1, pageSize: 10);
+        Assert.Equal(50, allBooks.TotalCount);
+
+        // Non-admin role cannot list or restore backups
+        var staffBackupEx = await Assert.ThrowsAsync<RafDefteriApiException>(() => staff.GetBackupsAsync());
+        Assert.Equal(403, staffBackupEx.StatusCode);
+
+        // Path traversal / invalid backup filenames must be rejected cleanly
+        var badRestore1 = await Assert.ThrowsAsync<RafDefteriApiException>(() => admin.RestoreBackupAsync("..kutuphane.db"));
+        Assert.Equal(400, badRestore1.StatusCode);
+
+        var badRestore2 = await Assert.ThrowsAsync<RafDefteriApiException>(() => admin.RestoreBackupAsync("notes.txt"));
+        Assert.Equal(400, badRestore2.StatusCode);
+
+        var missingRestore = await Assert.ThrowsAsync<RafDefteriApiException>(() => admin.RestoreBackupAsync("nonexistent.db"));
+        Assert.Equal(404, missingRestore.StatusCode);
+    }
+
+    private static string ComputeTotp(string base32Secret)
+    {
+        var key = Base32Decode(base32Secret);
+        var counter = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30;
+        var counterBytes = BitConverter.GetBytes(counter);
+        if (BitConverter.IsLittleEndian)
+            Array.Reverse(counterBytes);
+
+        using var hmac = new HMACSHA1(key);
+        var hash = hmac.ComputeHash(counterBytes);
+        var offset = hash[^1] & 0x0F;
+        var binary =
+            ((hash[offset] & 0x7F) << 24) |
+            ((hash[offset + 1] & 0xFF) << 16) |
+            ((hash[offset + 2] & 0xFF) << 8) |
+            (hash[offset + 3] & 0xFF);
+        return (binary % 1_000_000).ToString("D6");
+    }
+
+    private static byte[] Base32Decode(string input)
+    {
+        const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+        var cleaned = input.Trim().Replace(" ", string.Empty).Replace("-", string.Empty).ToUpperInvariant();
+        var output = new List<byte>();
+        int buffer = 0, bitsLeft = 0;
+        foreach (var ch in cleaned)
+        {
+            if (ch == '=') break;
+            var val = alphabet.IndexOf(ch);
+            if (val < 0) continue;
+            buffer = (buffer << 5) | val;
+            bitsLeft += 5;
+            if (bitsLeft >= 8)
+            {
+                bitsLeft -= 8;
+                output.Add((byte)((buffer >> bitsLeft) & 0xFF));
+            }
+        }
+        return output.ToArray();
     }
 }

@@ -1,0 +1,53 @@
+using Microsoft.AspNetCore.Mvc;
+
+namespace RafDefteri.Web.Controllers;
+
+public sealed class CatalogController(LibraryApi library) : Controller
+{
+    [HttpGet("/")]
+    public async Task<IActionResult> Home(CancellationToken ct)
+    {
+        using var client = library.Open();
+        return View((await client.GetBooksAsync(aktif: true, pageSize: 4, ct: ct)).Items);
+    }
+
+    [HttpGet("/books")]
+    public async Task<IActionResult> Books(string? q, int page = 1, CancellationToken ct = default)
+    {
+        using var client = library.Open();
+        return View(new BooksPage(await client.GetBooksAsync(q, aktif: true, page: page, pageSize: 12, ct: ct), q));
+    }
+
+    [HttpGet("/books/{id:long}")]
+    public async Task<IActionResult> Book(long id, CancellationToken ct)
+    {
+        using var client = library.Open();
+        var book = await client.GetBookAsync(id, ct);
+        if (!book.Aktif)
+            return NotFound();
+        return View(new BookPage(book, await client.GetBookCopiesAsync(id, ct)));
+    }
+
+    [HttpGet("/authors")]
+    public async Task<IActionResult> Authors(string? q, int page = 1, CancellationToken ct = default)
+    {
+        using var client = library.Open();
+        var result = await client.GetAuthorsAsync(q, aktif: true, page: page, ct: ct);
+        return View("~/Views/Shared/Screen.cshtml", new Screen("Authors",
+            [new(["FullName", "Books"], result.Items.Select(a => Table.With(new("Details", "/authors/" + a.YazarId), a.AdSoyad, a.KitapSayisi)))],
+            [], "/authors", q, new(result.Page, result.TotalPages, p => Url.Action(nameof(Authors), new { q, page = p })!),
+            SearchSuggest: "/suggest/authors"));
+    }
+
+    [HttpGet("/authors/{id:long}")]
+    public async Task<IActionResult> Author(long id, CancellationToken ct)
+    {
+        using var client = library.Open();
+        var author = await client.GetAuthorAsync(id, ct);
+        if (!author.Aktif)
+            return NotFound();
+        return View("~/Views/Shared/Screen.cshtml", new Screen(author.AdSoyad,
+            [new(["Title", "BaskiYili", "YayinYili", "Subject"], author.Kitaplar.Where(b => b.Aktif).Select(b => Table.With(new("Details", "/books/" + b.KitapId), b.Baslik, b.BaskiYili, b.YayinYili, b.Konu)))],
+            [new("Authors", "/authors")]));
+    }
+}

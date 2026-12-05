@@ -1,0 +1,44 @@
+@model RafDefteri.Web.Controllers.CirculationPage
+@{ ViewData["Title"] = T["Lend"]; }
+<section class="form-page">
+    <div class="page-heading">
+        <h1>@T["Lend"]</h1>
+    </div>
+    <div class="actions">
+        <a class="button" href="/staff/lend">@T["Lend"]</a>
+        <a class="button secondary" href="/staff/return">@T["Return"]</a>
+    </div>
+
+    @if (Model.Copy != null)
+    {
+        @await Html.PartialAsync("_Table", new Table(["Book", "Barcode", "Status", "Borrower", "Due"],
+            [Table.Line(Model.Copy.KitapBaslik, Model.Copy.Nusha.Barkod, Model.Copy.Nusha.Durum, Model.Copy.AcikOdunc?.UyeAdSoyad, Model.Copy.AcikOdunc?.SonTeslim)]))
+    }
+    @if (Model.Member != null)
+    {
+        @await Html.PartialAsync("_Table", new Table(["Member", "CardNumber", "Status", "OpenLoans"],
+            [Table.Line(Model.Member.AdSoyad, Model.Member.KartNo, Model.Member.Durum, Model.Member.AktifOduncSayisi)]))
+    }
+
+    <div class="desk-panel">
+        <form action="/staff/circulation/loan" method="post" class="editor">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="RequestId" value="@Model.LoanKey" />
+            <label>
+                @T["MemberOrCard"]
+                <input name="CardNumber" value="@Model.CardNumber" placeholder="@T["MemberSearchHint"]"
+                       autocomplete="off" required
+                       data-suggest="/staff/suggest/members?onlyActive=true"
+                       data-suggest-on-focus="true" />
+            </label>
+            <label>
+                @T["BarcodeOrBook"]
+                <input name="Barcode" value="@Model.Barcode" placeholder="@T["AvailableCopyHint"]"
+                       autocomplete="off" required
+                       data-suggest="/staff/suggest/available-copies"
+                       data-suggest-on-focus="true" />
+            </label>
+            <button>@T["Lend"]</button>
+        </form>
+    </div>
+</section>

@@ -10,5 +10,6 @@ server.lock
 .instance-meta.json
 /data/
 !src/RafDefteri.Server/Data/
+.web-state/
 test-run-*/
 TestResults/

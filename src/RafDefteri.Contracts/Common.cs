@@ -71,6 +71,8 @@ public static class ErrorCodes
     public const string LastAdminRequired = "LAST_ADMIN_REQUIRED";
     public const string DuplicateValue = "DUPLICATE_VALUE";
     public const string DatabaseBusy = "DATABASE_BUSY";
+    public const string TwoFactorRequired = "TWO_FACTOR_REQUIRED";
+    public const string InvalidTwoFactorCode = "INVALID_TWO_FACTOR_CODE";
 }
 
 public static class ApiHeaders
@@ -120,3 +122,8 @@ public sealed record BackupResultDto(
     string FileName,
     long SizeBytes,
     long CreatedAtUnix);
+
+public sealed record BackupRestoreResultDto(
+    string RestoredFileName,
+    string SafetyBackupFileName,
+    long RestoredAtUnix);

@@ -1,0 +1,5 @@
+@model ResultPage
+@{ ViewData["Title"] = T[Model.Title]; }
+<h1>@T[Model.Title]</h1>
+<partial name="_Table" model="Model.Data" />
+<a class="button" href="@Model.Back">@T["Back"]</a>

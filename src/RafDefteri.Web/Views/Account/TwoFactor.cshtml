@@ -1,0 +1,76 @@
+@model TwoFactorPage
+@{ ViewData["Title"] = T["TwoFactorAuth"]; }
+<a class="back" href="/account">@T["Account"]</a>
+<section class="form-page">
+    <h1>@T["TwoFactorAuth"]</h1>
+    @if (Model.Notice is string notice) { <p role="status" class="notice">@T[notice]</p> }
+    @if (Model.Error is string error) { <p role="alert" class="notice">@T[error]</p> }
+
+    <dl class="facts">
+        <dt>@T["Status"]</dt><dd>@T[Model.Status.Enabled ? "Enabled" : "Disabled"]</dd>
+        @if (Model.Status.Enabled)
+        {
+            <dt>@T["RecoveryCodesLeft"]</dt><dd>@Model.Status.RecoveryCodesLeft</dd>
+        }
+    </dl>
+
+    @if (Model.RecoveryCodes is { Count: > 0 } codes)
+    {
+        <div class="account-section">
+            <p class="notice">@T["RecoveryCodesWarning"]</p>
+            <ul class="recovery-codes">
+                @foreach (var code in codes)
+                {
+                    <li>@code</li>
+                }
+            </ul>
+        </div>
+    }
+
+    @if (!Model.Status.Enabled)
+    {
+        <div class="account-section">
+            @if (Model.Setup is { } setup)
+            {
+                <p class="hint">@T["TwoFactorSetupHint"]</p>
+                @if (!string.IsNullOrEmpty(Model.QrSvg))
+                {
+                    <div class="qr-box" aria-label="@T["TwoFactorQr"]">@Html.Raw(Model.QrSvg)</div>
+                }
+                <p class="hint">@T["ManualKeyLabel"]</p>
+                <p><code class="secret-key">@setup.FormattedSharedKey</code></p>
+                <details>
+                    <summary>@T["AuthenticatorUri"]</summary>
+                    <p><code class="secret-key">@setup.AuthenticatorUri</code></p>
+                </details>
+                <form method="post" asp-action="EnableTwoFactor" class="editor">
+                    <label>@T["TwoFactorCode"]<input name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" required /></label>
+                    <button>@T["EnableTwoFactor"]</button>
+                </form>
+            }
+            else
+            {
+                <form method="post" asp-action="SetupTwoFactor">
+                    <button>@T["SetupTwoFactor"]</button>
+                </form>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="account-section">
+            <div class="actions">
+                <form method="post" asp-action="RegenerateRecoveryCodes">
+                    <button class="button secondary">@T["RegenerateRecoveryCodes"]</button>
+                </form>
+            </div>
+            <details>
+                <summary>@T["DisableTwoFactor"]</summary>
+                <form method="post" asp-action="DisableTwoFactor" class="editor">
+                    <label>@T["CurrentPassword"]<input name="currentPassword" type="password" autocomplete="current-password" required /></label>
+                    <button>@T["DisableTwoFactor"]</button>
+                </form>
+            </details>
+        </div>
+    }
+</section>

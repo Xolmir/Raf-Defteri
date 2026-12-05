@@ -1,0 +1,28 @@
+@model AccountSettingsPage
+@{ ViewData["Title"] = T["Account"]; }
+<section class="form-page">
+<h1>@T["Account"]</h1>
+@if (Model.Notice is string notice) { <p role="status" class="notice">@T[notice]</p> }
+<dl class="facts">
+    <dt>@T["UserName"]</dt><dd>@Model.User.UserName</dd>
+    <dt>@T["Email"]</dt><dd>@(Model.User.Email ?? "—")</dd>
+    <dt>@T["TwoFactorAuth"]</dt><dd>@T[Model.TwoFactor.Enabled ? "Enabled" : "Disabled"]</dd>
+    @if (Model.TwoFactor.Enabled)
+    {
+        <dt>@T["RecoveryCodesLeft"]</dt><dd>@Model.TwoFactor.RecoveryCodesLeft</dd>
+    }
+</dl>
+
+<div class="actions">
+    <a class="button secondary" href="/account/2fa">@T["ManageTwoFactor"]</a>
+</div>
+
+<div class="account-section">
+    <h2>@T["ChangePassword"]</h2>
+    <form method="post" asp-action="Password" class="editor">
+        <label>@T["CurrentPassword"]<input name="CurrentPassword" type="password" autocomplete="current-password" required /></label>
+        <label>@T["NewPassword"]<input name="NewPassword" type="password" autocomplete="new-password" required minlength="6" /></label>
+        <button>@T["ChangePassword"]</button>
+    </form>
+</div>
+</section>

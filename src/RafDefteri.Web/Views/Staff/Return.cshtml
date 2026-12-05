@@ -1,0 +1,57 @@
+@model RafDefteri.Web.Controllers.CirculationPage
+@{
+    ViewData["Title"] = T["Return"];
+    var warningTypes = new[] { "hasar", "gecikme", "kayip", "diger" };
+}
+<section class="form-page">
+    <div class="page-heading">
+        <h1>@T["Return"]</h1>
+    </div>
+    <div class="actions">
+        <a class="button secondary" href="/staff/lend">@T["Lend"]</a>
+        <a class="button" href="/staff/return">@T["Return"]</a>
+    </div>
+
+    @if (Model.Copy != null)
+    {
+        @await Html.PartialAsync("_Table", new Table(["Book", "Barcode", "Status", "Borrower", "Due"],
+            [Table.Line(Model.Copy.KitapBaslik, Model.Copy.Nusha.Barkod, Model.Copy.Nusha.Durum, Model.Copy.AcikOdunc?.UyeAdSoyad, Model.Copy.AcikOdunc?.SonTeslim)]))
+    }
+
+    <div class="desk-panel">
+        <form action="/staff/circulation/return" method="post" class="editor">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="idempotencyKey" value="@Model.ReturnKey" />
+            <label>
+                @T["BarcodeOrLoan"]
+                <input name="barcode" value="@Model.Barcode" placeholder="@T["OpenLoanHint"]"
+                       autocomplete="off" required
+                       data-suggest="/staff/suggest/open-loans"
+                       data-suggest-on-focus="true" />
+            </label>
+            <label>
+                @T["Condition"]
+                <select name="fizikselDurum">
+                    <option value="kullanilabilir">@T["kullanilabilir"]</option>
+                    <option value="hasarli">@T["hasarli"]</option>
+                </select>
+            </label>
+            <details>
+                <summary>@T["WarningOnReturn"]</summary>
+                <label>
+                    @T["Type"]
+                    <select name="warningType">
+                        <option value="">—</option>
+                        @foreach (var type in warningTypes)
+                        {
+                            <option value="@type">@T[type]</option>
+                        }
+                    </select>
+                </label>
+                <label>@T["Description"]<textarea name="warningText"></textarea></label>
+                <label class="checkbox"><input name="ban" type="checkbox" value="true" />@T["UyeyiYasakla"]</label>
+            </details>
+            <button>@T["Return"]</button>
+        </form>
+    </div>
+</section>

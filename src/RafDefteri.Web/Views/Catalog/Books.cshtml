@@ -1,0 +1,10 @@
+@model BooksPage
+@{ ViewData["Title"] = T["Catalog"]; }
+<h1>@T["Catalog"]</h1>
+<form action="/books" method="get" class="search">
+    <label for="q">@T["SearchCatalog"]</label>
+    <div><input id="q" name="q" type="search" value="@Model.Query" placeholder="@T["SearchHint"]" autocomplete="off" data-suggest="/suggest/books" /><button>@T["Search"]</button></div>
+</form>
+<p class="count">@Model.Books.TotalCount @T["Results"]</p>
+<partial name="_BookGrid" model="Model.Books.Items" />
+<partial name="_Pagination" model="new PageNavigation(Model.Books.Page, Model.Books.TotalPages, p => Url.Action(nameof(RafDefteri.Web.Controllers.CatalogController.Books), new { q = Model.Query, page = p })!)" />

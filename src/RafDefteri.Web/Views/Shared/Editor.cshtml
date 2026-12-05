@@ -1,0 +1,14 @@
+@model Editor
+@{ ViewData["Title"] = T[Model.Title]; }
+<a class="back" href="@Model.Back">@T["Back"]</a>
+<section class="form-page">
+    <h1>@T[Model.Title]</h1>
+    <form action="@Model.Action" method="post" class="editor">
+        @Html.AntiForgeryToken()
+        @foreach (var field in Model.Fields)
+        {
+            @await Html.PartialAsync("_Field", field)
+        }
+        <button type="submit">@T["Submit"]</button>
+    </form>
+</section>

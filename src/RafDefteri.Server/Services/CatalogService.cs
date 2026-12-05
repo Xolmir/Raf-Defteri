@@ -80,7 +80,7 @@ public sealed class CatalogService
 
             var books = new List<AuthorBookItemDto>();
             await using (var bCmd = conn.CreateSql("""
-                SELECT K.Kitap_Id, K.Baslik, K.Isbn, K.Baski, K.Yayin_Yili, K.Konu, K.Aktif
+                SELECT K.Kitap_Id, K.Baslik, K.Isbn, K.Baski, K.Yayin_Yili, K.Baski_Yili, K.Konu, K.Aktif
                 FROM Kitap K
                 JOIN Kitap_Yazar KY ON KY.Kitap_Id = K.Kitap_Id
                 WHERE KY.Yazar_Id = @id
@@ -95,9 +95,10 @@ public sealed class CatalogService
                         br.GetString(1),
                         br.IsDBNull(2) ? null : br.GetString(2),
                         br.IsDBNull(3) ? null : br.GetString(3),
-                        br.IsDBNull(4) ? null : br.GetInt32(4),
-                        br.IsDBNull(5) ? null : br.GetString(5),
-                        br.GetInt64(6) == 1));
+                        br.IsDBNull(4) ? (int?)null : br.GetInt32(4),
+                        br.IsDBNull(5) ? (int?)null : br.GetInt32(5),
+                        br.IsDBNull(6) ? null : br.GetString(6),
+                        br.GetInt64(7) == 1));
                 }
             }
 
@@ -186,9 +187,9 @@ public sealed class CatalogService
             BindBookFilters(countCmd, q, konu, authorId, aktif);
             var total = Convert.ToInt32(await countCmd.ExecuteScalarAsync(ct));
 
-            var rawBooks = new List<(long Id, string Baslik, string? Isbn, string? Baski, int? YayinYili, string? Konu, bool Aktif, int Toplam, int Rafta)>();
+            var rawBooks = new List<(long Id, string Baslik, string? Isbn, string? Baski, int? YayinYili, int? BaskiYili, string? Konu, bool Aktif, int Toplam, int Rafta)>();
             await using var cmd = conn.CreateSql($"""
-                SELECT K.Kitap_Id, K.Baslik, K.Isbn, K.Baski, K.Yayin_Yili, K.Konu, K.Aktif,
+                SELECT K.Kitap_Id, K.Baslik, K.Isbn, K.Baski, K.Yayin_Yili, K.Baski_Yili, K.Konu, K.Aktif,
                        (SELECT COUNT(1) FROM V_Nusha_Durumu VN WHERE VN.Kitap_Id = K.Kitap_Id) AS ToplamNusha,
                        (SELECT COUNT(1) FROM V_Nusha_Durumu VN WHERE VN.Kitap_Id = K.Kitap_Id AND VN.Durum = 'rafta') AS RaftakiNusha
                 FROM Kitap K
@@ -209,11 +210,12 @@ public sealed class CatalogService
                         r.GetString(1),
                         r.IsDBNull(2) ? null : r.GetString(2),
                         r.IsDBNull(3) ? null : r.GetString(3),
-                        r.IsDBNull(4) ? null : r.GetInt32(4),
-                        r.IsDBNull(5) ? null : r.GetString(5),
-                        r.GetInt64(6) == 1,
-                        r.GetInt32(7),
-                        r.GetInt32(8)));
+                        r.IsDBNull(4) ? (int?)null : r.GetInt32(4),
+                        r.IsDBNull(5) ? (int?)null : r.GetInt32(5),
+                        r.IsDBNull(6) ? null : r.GetString(6),
+                        r.GetInt64(7) == 1,
+                        r.GetInt32(8),
+                        r.GetInt32(9)));
                 }
             }
 
@@ -221,7 +223,7 @@ public sealed class CatalogService
             foreach (var b in rawBooks)
             {
                 var authors = await GetBookAuthorsAsync(conn, b.Id, ct);
-                items.Add(new BookSummaryDto(b.Id, b.Baslik, b.Isbn, b.Baski, b.YayinYili, b.Konu, b.Aktif, authors, b.Toplam, b.Rafta));
+                items.Add(new BookSummaryDto(b.Id, b.Baslik, b.Isbn, b.Baski, b.YayinYili, b.BaskiYili, b.Konu, b.Aktif, authors, b.Toplam, b.Rafta));
             }
 
             return BuildPage(items, page, pageSize, total);
@@ -235,7 +237,7 @@ public sealed class CatalogService
 
     public async Task<BookDetailDto> CreateBookAsync(string accountId, CreateBookRequest request, CancellationToken ct)
     {
-        ValidateBookFields(request.Baslik, request.Isbn, request.Baski, request.YayinYili, request.Konu);
+        ValidateBookFields(request.Baslik, request.Isbn, request.Baski, request.YayinYili, request.BaskiYili, request.Konu);
         var cleanIsbn = string.IsNullOrWhiteSpace(request.Isbn) ? null : request.Isbn.Trim().ToUpperInvariant();
         var authorIds = (request.YazarIds ?? []).Distinct().ToList();
 
@@ -244,13 +246,14 @@ public sealed class CatalogService
             await EnsureAuthorsExistAsync(conn, authorIds, ct);
 
             await using var ins = conn.CreateSql("""
-                INSERT INTO Kitap (Baslik, Isbn, Baski, Yayin_Yili, Konu, Aktif)
-                VALUES (@baslik, @isbn, @baski, @yil, @konu, 1);
+                INSERT INTO Kitap (Baslik, Isbn, Baski, Yayin_Yili, Baski_Yili, Konu, Aktif)
+                VALUES (@baslik, @isbn, @baski, @yil, @baskiYil, @konu, 1);
                 """)
                 .Param("@baslik", request.Baslik.Trim())
                 .Param("@isbn", cleanIsbn)
                 .Param("@baski", string.IsNullOrWhiteSpace(request.Baski) ? null : request.Baski.Trim())
                 .Param("@yil", request.YayinYili)
+                .Param("@baskiYil", request.BaskiYili)
                 .Param("@konu", string.IsNullOrWhiteSpace(request.Konu) ? null : request.Konu.Trim());
             await ins.ExecuteNonQueryAsync(ct);
             var bookId = await conn.LastInsertRowIdAsync();
@@ -272,7 +275,7 @@ public sealed class CatalogService
 
     public async Task<BookDetailDto> UpdateBookAsync(string accountId, long bookId, UpdateBookRequest request, CancellationToken ct)
     {
-        ValidateBookFields(request.Baslik, request.Isbn, request.Baski, request.YayinYili, request.Konu);
+        ValidateBookFields(request.Baslik, request.Isbn, request.Baski, request.YayinYili, request.BaskiYili, request.Konu);
         var cleanIsbn = string.IsNullOrWhiteSpace(request.Isbn) ? null : request.Isbn.Trim().ToUpperInvariant();
         var authorIds = (request.YazarIds ?? []).Distinct().ToList();
 
@@ -282,13 +285,14 @@ public sealed class CatalogService
 
             await using var upd = conn.CreateSql("""
                 UPDATE Kitap
-                SET Baslik = @baslik, Isbn = @isbn, Baski = @baski, Yayin_Yili = @yil, Konu = @konu, Aktif = @aktif
+                SET Baslik = @baslik, Isbn = @isbn, Baski = @baski, Yayin_Yili = @yil, Baski_Yili = @baskiYil, Konu = @konu, Aktif = @aktif
                 WHERE Kitap_Id = @id;
                 """)
                 .Param("@baslik", request.Baslik.Trim())
                 .Param("@isbn", cleanIsbn)
                 .Param("@baski", string.IsNullOrWhiteSpace(request.Baski) ? null : request.Baski.Trim())
                 .Param("@yil", request.YayinYili)
+                .Param("@baskiYil", request.BaskiYili)
                 .Param("@konu", string.IsNullOrWhiteSpace(request.Konu) ? null : request.Konu.Trim())
                 .Param("@aktif", request.Aktif ? 1 : 0)
                 .Param("@id", bookId);
@@ -472,7 +476,7 @@ public sealed class CatalogService
 
     // ==================== HELPERS ====================
 
-    private static void ValidateBookFields(string? baslik, string? isbn, string? baski, int? yayinYili, string? konu)
+    private static void ValidateBookFields(string? baslik, string? isbn, string? baski, int? yayinYili, int? baskiYili, string? konu)
     {
         var errors = new Dictionary<string, string[]>();
         var title = baslik?.Trim() ?? string.Empty;
@@ -490,6 +494,8 @@ public sealed class CatalogService
             errors["baski"] = ["Baskı en fazla 80 karakter olabilir."];
         if (yayinYili.HasValue && yayinYili.Value is < 1 or > 9999)
             errors["yayinYili"] = ["Yayın yılı 1 ile 9999 arasında olmalıdır."];
+        if (baskiYili.HasValue && baskiYili.Value is < 1 or > 9999)
+            errors["baskiYili"] = ["Baskı yılı 1 ile 9999 arasında olmalıdır."];
         if (konu is not null && konu.Trim().Length > 100)
             errors["konu"] = ["Konu en fazla 100 karakter olabilir."];
 
@@ -526,7 +532,7 @@ public sealed class CatalogService
     private static async Task<BookDetailDto> ReadBookDetailAsync(SqliteConnection conn, long bookId, CancellationToken ct)
     {
         await using var cmd = conn.CreateSql("""
-            SELECT K.Kitap_Id, K.Baslik, K.Isbn, K.Baski, K.Yayin_Yili, K.Konu, K.Aktif,
+            SELECT K.Kitap_Id, K.Baslik, K.Isbn, K.Baski, K.Yayin_Yili, K.Baski_Yili, K.Konu, K.Aktif,
                    (SELECT COUNT(1) FROM V_Nusha_Durumu VN WHERE VN.Kitap_Id = K.Kitap_Id) AS ToplamNusha,
                    (SELECT COUNT(1) FROM V_Nusha_Durumu VN WHERE VN.Kitap_Id = K.Kitap_Id AND VN.Durum = 'rafta') AS RaftakiNusha
             FROM Kitap K
@@ -541,14 +547,15 @@ public sealed class CatalogService
         var isbn = r.IsDBNull(2) ? null : r.GetString(2);
         var baski = r.IsDBNull(3) ? null : r.GetString(3);
         var yil = r.IsDBNull(4) ? (int?)null : r.GetInt32(4);
-        var konu = r.IsDBNull(5) ? null : r.GetString(5);
-        var aktif = r.GetInt64(6) == 1;
-        var toplam = r.GetInt32(7);
-        var rafta = r.GetInt32(8);
+        var baskiYil = r.IsDBNull(5) ? (int?)null : r.GetInt32(5);
+        var konu = r.IsDBNull(6) ? null : r.GetString(6);
+        var aktif = r.GetInt64(7) == 1;
+        var toplam = r.GetInt32(8);
+        var rafta = r.GetInt32(9);
         await r.CloseAsync();
 
         var authors = await GetBookAuthorsAsync(conn, id, ct);
-        return new BookDetailDto(id, baslik, isbn, baski, yil, konu, aktif, authors, toplam, rafta);
+        return new BookDetailDto(id, baslik, isbn, baski, yil, baskiYil, konu, aktif, authors, toplam, rafta);
     }
 
     private static async Task<CopyStatusDto> ReadCopyStatusByIdAsync(SqliteConnection conn, long copyId, CancellationToken ct)

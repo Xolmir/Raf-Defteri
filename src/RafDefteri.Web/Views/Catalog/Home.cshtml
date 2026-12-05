@@ -1,0 +1,18 @@
+@model IReadOnlyList<BookSummaryDto>
+@{ ViewData["Title"] = T["Home"]; }
+<section class="hero">
+    <div class="hero-copy">
+        <p class="eyebrow">@T["LibraryCatalog"]</p>
+        <h1>@T["HeroTitle"]</h1>
+        <p>@T["HeroText"]</p>
+        <form action="/books" method="get" class="search">
+            <label for="q">@T["SearchCatalog"]</label>
+            <div><input id="q" name="q" type="search" placeholder="@T["SearchHint"]" autocomplete="off" data-suggest="/suggest/books" /><button>@T["Search"]</button></div>
+        </form>
+    </div>
+    <div class="catalog-drawer" aria-hidden="true"><div class="drawer-tab"></div><div class="drawer-lines"><span></span><span></span><span></span><span></span></div><div class="drawer-handle"></div></div>
+</section>
+<section>
+    <div class="section-heading"><h2>@T["FromCatalog"]</h2><a href="/books">@T["AllBooks"]</a></div>
+    <partial name="_BookGrid" model="Model" />
+</section>
