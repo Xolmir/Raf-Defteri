@@ -32,11 +32,10 @@ trap cleanup INT TERM EXIT
 dotnet "$ROOT/server/RafDefteri.Server.dll" \
   --Server:Host="$BIND_HOST" \
   --Server:Port="$API_PORT" \
-  --Server:Environment=Testing \
+  --Server:Environment=Development \
   --Server:InstanceName=portable-demo \
   --Storage:DataDir="$DATA_ROOT/server" \
-  --Bootstrap:SeedDemoData=true \
-  --Testing:AllowClockOverride=true &
+  --Bootstrap:SeedDemoData=true &
 SERVER_PID=$!
 
 sleep 2

@@ -47,11 +47,10 @@ echo "[Raf Defteri] API sunucusu baslatiliyor (http://${BIND_HOST}:${API_PORT}).
 dotnet run --no-build --project "$REPO_ROOT/src/RafDefteri.Server" --no-launch-profile -- \
   --Server:Host="$BIND_HOST" \
   --Server:Port="$API_PORT" \
-  --Server:Environment=Testing \
+  --Server:Environment=Development \
   --Server:InstanceName=sunum-demo \
   --Storage:DataDir="$SERVER_DATA" \
-  --Bootstrap:SeedDemoData=true \
-  --Testing:AllowClockOverride=true &
+  --Bootstrap:SeedDemoData=true &
 SERVER_PID=$!
 
 sleep 2

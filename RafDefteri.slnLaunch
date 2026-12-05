@@ -15,17 +15,12 @@
     ]
   },
   {
-    "Name": "Demo Sunucu + TestGui",
+    "Name": "TestGui (İzole Sunucu ile)",
     "Projects": [
-      {
-        "Path": "src\\RafDefteri.Server\\RafDefteri.Server.csproj",
-        "Action": "Start",
-        "DebugTarget": "Demo (:5180)"
-      },
       {
         "Path": "src\\RafDefteri.TestGui\\RafDefteri.TestGui.csproj",
         "Action": "Start",
-        "DebugTarget": "RafDefteri.TestGui"
+        "DebugTarget": "TestGui (İzole Sunucu ile)"
       }
     ]
   },
@@ -40,7 +35,7 @@
     ]
   },
   {
-    "Name": "Tam Paket (Sunucu + Web + TestGui)",
+    "Name": "Tam Paket (Demo + Web + İzole TestGui)",
     "Projects": [
       {
         "Path": "src\\RafDefteri.Server\\RafDefteri.Server.csproj",
@@ -55,7 +50,7 @@
       {
         "Path": "src\\RafDefteri.TestGui\\RafDefteri.TestGui.csproj",
         "Action": "Start",
-        "DebugTarget": "RafDefteri.TestGui"
+        "DebugTarget": "TestGui (İzole Sunucu ile)"
       }
     ]
   }

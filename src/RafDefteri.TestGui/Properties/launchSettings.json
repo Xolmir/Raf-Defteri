@@ -1,6 +1,10 @@
 {
   "profiles": {
-    "RafDefteri.TestGui": {
+    "TestGui (İzole Sunucu ile)": {
+      "commandName": "Project",
+      "commandLineArgs": "--auto-sandbox"
+    },
+    "TestGui (Sunucusuz)": {
       "commandName": "Project"
     }
   }

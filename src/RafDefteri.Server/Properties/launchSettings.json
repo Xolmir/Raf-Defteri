@@ -6,7 +6,7 @@
       "dotnetRunMessages": true,
       "launchBrowser": false,
       "applicationUrl": "http://127.0.0.1:5180",
-      "commandLineArgs": "--Server:Host=127.0.0.1 --Server:Port=5180 --Server:Environment=Testing --Server:InstanceName=vs-demo --Storage:DataDir=../../demo-data/server --Bootstrap:SeedDemoData=true --Testing:AllowClockOverride=true"
+      "commandLineArgs": "--Server:Host=127.0.0.1 --Server:Port=5180 --Server:Environment=Development --Server:InstanceName=vs-demo --Storage:DataDir=../../demo-data/server --Bootstrap:SeedDemoData=true"
     },
     "Dev Temiz (:5000)": {
       "commandName": "Project",

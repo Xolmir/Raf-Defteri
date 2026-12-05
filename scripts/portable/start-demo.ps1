@@ -24,11 +24,10 @@ $serverArgs = @(
     $ServerDll,
     "--Server:Host=$BindHost",
     "--Server:Port=$ApiPort",
-    "--Server:Environment=Testing",
+    "--Server:Environment=Development",
     "--Server:InstanceName=portable-demo",
     "--Storage:DataDir=$(Join-Path $DataRoot 'server')",
-    "--Bootstrap:SeedDemoData=true",
-    "--Testing:AllowClockOverride=true"
+    "--Bootstrap:SeedDemoData=true"
 )
 $webArgs = @(
     $WebDll,

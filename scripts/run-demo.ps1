@@ -28,11 +28,10 @@ $serverArgs = @(
     "run", "--no-build", "--project", (Join-Path $RepoRoot "src\RafDefteri.Server"), "--no-launch-profile", "--",
     "--Server:Host=$BindHost",
     "--Server:Port=$ApiPort",
-    "--Server:Environment=Testing",
+    "--Server:Environment=Development",
     "--Server:InstanceName=sunum-demo",
     "--Storage:DataDir=$DemoDataDir",
-    "--Bootstrap:SeedDemoData=true",
-    "--Testing:AllowClockOverride=true"
+    "--Bootstrap:SeedDemoData=true"
 )
 
 $webArgs = @(

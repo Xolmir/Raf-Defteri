@@ -73,7 +73,13 @@ public partial class MainWindow : Window
         RebuildGroupsSidebar();
         RebuildVarsPanel();
 
-        Opened += async (_, _) => await ScanPortsAsync();
+        Opened += async (_, _) =>
+        {
+            if (Program.AutoStartSandbox)
+                await StartSandboxAsync();
+            else
+                await ScanPortsAsync();
+        };
         Closing += (_, _) => ShutdownCleanup();
     }
 
@@ -281,24 +287,31 @@ public partial class MainWindow : Window
         if (_sandbox.IsRunning)
         {
             _sandbox.Stop();
-            ToggleSandboxBtn.Content = "▶ İzole Sunucu";
-            FooterStatusText.Text = "İzole test sunucusu durduruldu.";
+            ToggleSandboxBtn.Content = _loc.T("StartSandbox");
+            FooterStatusText.Text = _loc.T("StatusSandboxStopped");
             await ScanPortsAsync();
             return;
         }
 
+        await StartSandboxAsync();
+    }
+
+    private async Task StartSandboxAsync()
+    {
+        if (_sandbox.IsRunning) return;
+
         ToggleSandboxBtn.IsEnabled = false;
-        ToggleSandboxBtn.Content = "Başlatılıyor...";
+        ToggleSandboxBtn.Content = _loc.T("StartingSandbox");
         try
         {
             var (url, _) = await _sandbox.StartIsolatedTestServerAsync();
-            ToggleSandboxBtn.Content = "■ Durdur";
+            ToggleSandboxBtn.Content = _loc.T("StopSandbox");
             await ScanPortsAsync(preferUrl: url);
-            FooterStatusText.Text = $"İzole test sunucusu hazır: {url}";
+            FooterStatusText.Text = string.Format(_loc.T("StatusSandboxReady"), url);
         }
         catch (Exception ex)
         {
-            ToggleSandboxBtn.Content = "▶ İzole Sunucu";
+            ToggleSandboxBtn.Content = _loc.T("StartSandbox");
             FooterStatusText.Text = $"Hata: {ex.Message}";
         }
         finally

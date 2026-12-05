@@ -47,10 +47,10 @@ Hazır olduğunda tarayıcıda **`http://127.0.0.1:5181`** adresini açın.
 
 `RafDefteri.sln` dosyasını Visual Studio'da açtığınızda `RafDefteri.slnLaunch` sayesinde üstteki **Başlat (F5)** profil listesinden doğrudan istediğinizi seçebilirsiniz:
 
-- **`Demo Sunucu + Web`** — API (`:5180`, 50 kitap demo verisi) + Web (`:5181`) birlikte başlar ve tarayıcı açılır.
-- **`Demo Sunucu + TestGui`** — Demo API (`:5180`) + Avalonia TestGui birlikte başlar.
+- **`Demo Sunucu + Web`** — API (`:5180`, `Development`, 50 kitap demo verisi) + Web (`:5181`) birlikte başlar ve tarayıcı açılır.
+- **`TestGui (İzole Sunucu ile)`** — Avalonia TestGui kendi izole `Testing` sunucusuyla (`--auto-sandbox`) açılır; pencere kapatılınca sunucu da otomatik durur.
 - **`Demo Sunucu`** — Yalnızca demo API sunucusunu başlatır.
-- **`Tam Paket (Sunucu + Web + TestGui)`** — Sunucu, Web ve TestGui üçü birden başlar.
+- **`Tam Paket (Demo + Web + İzole TestGui)`** — Demo API + Web ile birlikte TestGui kendi izole `Testing` sunucusunda açılır (TestGui yalnızca `Testing` sunucularını görür, Demo/Development/Production veritabanına dokunmaz).
 
 ## Taşınabilir (`publish/`) Klasörü — `.sln` Olmadan Çalıştırma
 

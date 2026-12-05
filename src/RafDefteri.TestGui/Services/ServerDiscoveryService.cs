@@ -54,8 +54,12 @@ public sealed class ServerDiscoveryService
             if (!resp.IsSuccessStatusCode)
                 return null;
             var health = await resp.Content.ReadFromJsonAsync<HealthDto>(JsonOpts, ct);
-            if (health is null || !string.Equals(health.Status, "ok", StringComparison.OrdinalIgnoreCase))
+            if (health is null ||
+                !string.Equals(health.Status, "ok", StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(health.Environment, "Testing", StringComparison.OrdinalIgnoreCase))
+            {
                 return null;
+            }
 
             return new DiscoveredServer(
                 uri.ToString().TrimEnd('/'),
@@ -81,8 +85,12 @@ public sealed class ServerDiscoveryService
                 return null;
 
             var health = await resp.Content.ReadFromJsonAsync<HealthDto>(JsonOpts, ct);
-            if (health is null || !string.Equals(health.Status, "ok", StringComparison.OrdinalIgnoreCase))
+            if (health is null ||
+                !string.Equals(health.Status, "ok", StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(health.Environment, "Testing", StringComparison.OrdinalIgnoreCase))
+            {
                 return null;
+            }
 
             var isManaged = !string.IsNullOrWhiteSpace(managedBaseUrl) &&
                             string.Equals(managedBaseUrl.TrimEnd('/'), baseUrl, StringComparison.OrdinalIgnoreCase);
