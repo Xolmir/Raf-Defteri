@@ -25,6 +25,12 @@ public sealed class RafDefteriIntegrationTests
         Assert.Equal(HttpStatusCode.OK, openApi.StatusCode);
         var openApiText = await openApi.Content.ReadAsStringAsync();
         Assert.Contains("/api/v1/loans", openApiText);
+
+        // Verify Testing DB reset recreates AspNetUsers + domain tables + demo seed cleanly
+        var resetResp = await raw.PostAsync("/api/v1/testing/reset", null);
+        Assert.Equal(HttpStatusCode.OK, resetResp.StatusCode);
+        var loginAfterReset = await sdk.LoginAsync("gorevli", "Gorevli123!");
+        Assert.False(string.IsNullOrEmpty(loginAfterReset.AccessToken));
     }
 
     [Fact]
@@ -33,9 +39,12 @@ public sealed class RafDefteriIntegrationTests
         using var fx = new IsolatedServerFixture();
         using var staff = await fx.CreateAuthenticatedClientAsync("gorevli", "Gorevli123!");
 
-        // "İnce Memed 1" with lowercase "ince"
-        var books = await staff.GetBooksAsync(q: "ince");
-        Assert.Contains(books.Items, b => b.Baslik == "İnce Memed 1");
+        // "İki Şehrin Hikâyesi" with lowercase "iki şehrin" and "Hayvan Çiftliği" with "çiftliği"
+        var books1 = await staff.GetBooksAsync(q: "iki şehrin");
+        Assert.Contains(books1.Items, b => b.Baslik == "İki Şehrin Hikâyesi");
+
+        var books2 = await staff.GetBooksAsync(q: "çiftliği");
+        Assert.Contains(books2.Items, b => b.Baslik == "Hayvan Çiftliği");
 
         // "İsmail Yılmaz" with uppercase "İSMAİL" and "Şeyma Çelik" with "şeyma"
         var m1 = await staff.GetMembersAsync(q: "İSMAİL");
@@ -44,9 +53,9 @@ public sealed class RafDefteriIntegrationTests
         var m2 = await staff.GetMembersAsync(q: "şeyma");
         Assert.Contains(m2.Items, m => m.KartNo == "U-002");
 
-        // "Yaşar Kemal" via author search with "yaşar"
-        var authors = await staff.GetAuthorsAsync(q: "yaşar");
-        Assert.Contains(authors.Items, a => a.AdSoyad == "Yaşar Kemal");
+        // "Oğuz Atay" via author search with "oğuz"
+        var authors = await staff.GetAuthorsAsync(q: "oğuz");
+        Assert.Contains(authors.Items, a => a.AdSoyad == "Oğuz Atay");
     }
 
     [Fact]

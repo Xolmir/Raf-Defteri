@@ -1,0 +1,30 @@
+{
+  "name": "Raf Defteri Dark (Default)",
+  "colors": {
+    "BgWindow": "#141518",
+    "BgSidebar": "#181A1F",
+    "BgSurface": "#1E2027",
+    "BgInput": "#121317",
+    "BgHover": "#272A33",
+    "BgSelected": "#2B303C",
+    "BorderSubtle": "#2B2E38",
+    "BorderStrong": "#3B404E",
+    "TextPrimary": "#ECEFF4",
+    "TextSecondary": "#A6AEBE",
+    "TextMuted": "#6E7687",
+    "Accent": "#D99B26",
+    "AccentHover": "#E6AC39",
+    "AccentText": "#E5B24C",
+    "AccentForeground": "#141518",
+    "MethodGet": "#4EC978",
+    "MethodPost": "#E5A93B",
+    "MethodPut": "#58A6FF",
+    "Status2xx": "#3FB950",
+    "Status4xx": "#E3B341",
+    "Status5xx": "#F85149",
+    "EnvTestBg": "#163322",
+    "EnvTestFg": "#4EC978",
+    "EnvProdBg": "#3D181A",
+    "EnvProdFg": "#FF6B6B"
+  }
+}

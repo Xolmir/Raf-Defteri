@@ -1,3 +1,5 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using RafDefteri.Contracts;
 
@@ -63,11 +65,16 @@ public static class ProblemDetailsHelper
             ErrorCode: errorCode,
             Errors: status == StatusCodes.Status400BadRequest ? errors : null);
 
+    private static readonly JsonSerializerOptions ProblemJsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
+
     public static async Task WriteProblemAsync(HttpContext ctx, ApiProblemDetails problem)
     {
         ctx.Response.StatusCode = problem.Status;
         ctx.Response.ContentType = "application/problem+json; charset=utf-8";
-        await ctx.Response.WriteAsJsonAsync(problem);
+        await ctx.Response.WriteAsJsonAsync(problem, ProblemJsonOptions);
     }
 
     public static ApiException TranslateSqliteException(SqliteException ex)

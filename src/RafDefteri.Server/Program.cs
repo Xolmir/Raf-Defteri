@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
@@ -14,7 +16,7 @@ using RafDefteri.Server.Infrastructure;
 using RafDefteri.Server.Security;
 using RafDefteri.Server.Services;
 
-var (configFilePath, filteredArgs) = ExtractConfigArg(args);
+var (configFilePath, parentPid, filteredArgs) = ExtractCustomArgs(args);
 
 var builder = WebApplication.CreateBuilder(filteredArgs);
 
@@ -127,6 +129,11 @@ builder.Services.AddScoped<CirculationService>();
 builder.Services.AddScoped<DebtWarningAdminService>();
 builder.Services.AddHostedService<LostBookMonitorService>();
 
+builder.Services.ConfigureHttpJsonOptions(opt =>
+{
+    opt.SerializerOptions.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
+});
+
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
@@ -218,11 +225,43 @@ if (serverSettings.PrintStartupInfoJson)
     });
 }
 
+// If launched as an isolated child server (--parent-pid <pid>), shut down automatically if the parent exits or crashes.
+if (parentPid.HasValue && parentPid.Value > 0)
+{
+    var watchedPid = parentPid.Value;
+    app.Lifetime.ApplicationStarted.Register(() =>
+    {
+        _ = Task.Run(async () =>
+        {
+            while (!app.Lifetime.ApplicationStopping.IsCancellationRequested)
+            {
+                try
+                {
+                    using var parent = Process.GetProcessById(watchedPid);
+                    if (parent.HasExited)
+                    {
+                        app.Lifetime.StopApplication();
+                        return;
+                    }
+                }
+                catch
+                {
+                    app.Lifetime.StopApplication();
+                    return;
+                }
+
+                await Task.Delay(1000);
+            }
+        });
+    });
+}
+
 app.Run();
 
-static (string? ConfigPath, string[] RemainingArgs) ExtractConfigArg(string[] rawArgs)
+static (string? ConfigPath, int? ParentPid, string[] RemainingArgs) ExtractCustomArgs(string[] rawArgs)
 {
     string? configPath = null;
+    int? parentPid = null;
     var remaining = new List<string>(rawArgs.Length);
 
     for (var i = 0; i < rawArgs.Length; i++)
@@ -236,6 +275,17 @@ static (string? ConfigPath, string[] RemainingArgs) ExtractConfigArg(string[] ra
         {
             configPath = arg["--config=".Length..];
         }
+        else if (string.Equals(arg, "--parent-pid", StringComparison.OrdinalIgnoreCase) && i + 1 < rawArgs.Length &&
+                 int.TryParse(rawArgs[i + 1], out var parsedPid))
+        {
+            parentPid = parsedPid;
+            i++;
+        }
+        else if (arg.StartsWith("--parent-pid=", StringComparison.OrdinalIgnoreCase) &&
+                 int.TryParse(arg["--parent-pid=".Length..], out var eqPid))
+        {
+            parentPid = eqPid;
+        }
         else if (string.Equals(arg, "--print-startup-info", StringComparison.OrdinalIgnoreCase))
         {
             remaining.Add("--Server:PrintStartupInfoJson=true");
@@ -246,7 +296,7 @@ static (string? ConfigPath, string[] RemainingArgs) ExtractConfigArg(string[] ra
         }
     }
 
-    return (configPath, remaining.ToArray());
+    return (configPath, parentPid, remaining.ToArray());
 }
 
 public partial class Program;

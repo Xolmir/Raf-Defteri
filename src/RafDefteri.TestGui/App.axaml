@@ -1,0 +1,186 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="RafDefteri.TestGui.App"
+             RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <!-- Default fallback brushes; overridden live from theme.json by ThemeManager -->
+    <SolidColorBrush x:Key="BgWindow" Color="#141518" />
+    <SolidColorBrush x:Key="BgSidebar" Color="#181A1F" />
+    <SolidColorBrush x:Key="BgSurface" Color="#1E2027" />
+    <SolidColorBrush x:Key="BgInput" Color="#121317" />
+    <SolidColorBrush x:Key="BgHover" Color="#272A33" />
+    <SolidColorBrush x:Key="BgSelected" Color="#2B303C" />
+    <SolidColorBrush x:Key="BorderSubtle" Color="#2B2E38" />
+    <SolidColorBrush x:Key="BorderStrong" Color="#3B404E" />
+    <SolidColorBrush x:Key="TextPrimary" Color="#ECEFF4" />
+    <SolidColorBrush x:Key="TextSecondary" Color="#A6AEBE" />
+    <SolidColorBrush x:Key="TextMuted" Color="#6E7687" />
+    <SolidColorBrush x:Key="Accent" Color="#D99B26" />
+    <SolidColorBrush x:Key="AccentHover" Color="#E6AC39" />
+    <SolidColorBrush x:Key="AccentPressed" Color="#BF861E" />
+    <SolidColorBrush x:Key="AccentText" Color="#D99B26" />
+    <SolidColorBrush x:Key="AccentForeground" Color="#141518" />
+    <SolidColorBrush x:Key="FocusBorder" Color="#D99B26" />
+    <SolidColorBrush x:Key="MethodGet" Color="#4EC978" />
+    <SolidColorBrush x:Key="MethodPost" Color="#E5A93B" />
+    <SolidColorBrush x:Key="MethodPut" Color="#58A6FF" />
+    <SolidColorBrush x:Key="Status2xx" Color="#3FB950" />
+    <SolidColorBrush x:Key="Status4xx" Color="#E3B341" />
+    <SolidColorBrush x:Key="Status5xx" Color="#F85149" />
+    <SolidColorBrush x:Key="EnvTestBg" Color="#163322" />
+    <SolidColorBrush x:Key="EnvTestFg" Color="#4EC978" />
+    <SolidColorBrush x:Key="EnvProdBg" Color="#3D181A" />
+    <SolidColorBrush x:Key="EnvProdFg" Color="#FF6B6B" />
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+
+    <!-- Subtle Button (Normal / Hover / Pressed / Disabled) -->
+    <Style Selector="Button.subtle">
+      <Setter Property="Background" Value="{DynamicResource BgSurface}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Padding" Value="10,5" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="Button.subtle:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BgHover}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
+    </Style>
+    <Style Selector="Button.subtle:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BgSelected}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource FocusBorder}" />
+    </Style>
+    <Style Selector="Button.subtle:disabled /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BgInput}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
+      <Setter Property="Opacity" Value="0.55" />
+    </Style>
+
+    <!-- Primary Send Button (avoids FluentTheme built-in Button.accent override!) -->
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="{DynamicResource Accent}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentForeground}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Padding" Value="14,6" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentHover}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentForeground}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentHover}" />
+    </Style>
+    <Style Selector="Button.primary:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentPressed}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentForeground}" />
+    </Style>
+    <Style Selector="Button.primary:disabled /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BgHover}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
+      <Setter Property="Opacity" Value="0.6" />
+    </Style>
+
+    <!-- TextBox (Normal / Hover / Focus / Disabled) -->
+    <Style Selector="TextBox.code">
+      <Setter Property="Background" Value="{DynamicResource BgInput}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+      <Setter Property="CaretBrush" Value="{DynamicResource Accent}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="FontFamily" Value="Cascadia Code, Consolas, JetBrains Mono, monospace" />
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="CornerRadius" Value="5" />
+    </Style>
+    <Style Selector="TextBox.input">
+      <Setter Property="Background" Value="{DynamicResource BgInput}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+      <Setter Property="CaretBrush" Value="{DynamicResource Accent}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="CornerRadius" Value="5" />
+    </Style>
+    <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="{DynamicResource BgInput}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
+    </Style>
+    <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="{DynamicResource BgInput}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource FocusBorder}" />
+      <Setter Property="BorderThickness" Value="1.5" />
+    </Style>
+
+    <!-- ComboBox (Normal / Hover / Pressed / Focus / Dropdown) -->
+    <Style Selector="ComboBox">
+      <Setter Property="Background" Value="{DynamicResource BgInput}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="5" />
+    </Style>
+    <Style Selector="ComboBox:pointerover /template/ Border#Background">
+      <Setter Property="Background" Value="{DynamicResource BgHover}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
+    </Style>
+    <Style Selector="ComboBox:focus /template/ Border#Background">
+      <Setter Property="BorderBrush" Value="{DynamicResource FocusBorder}" />
+    </Style>
+    <Style Selector="ComboBox:dropdownopen /template/ Border#Background">
+      <Setter Property="Background" Value="{DynamicResource BgSelected}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource FocusBorder}" />
+    </Style>
+    <Style Selector="ComboBoxItem">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+    <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BgHover}" />
+    </Style>
+    <Style Selector="ComboBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BgSelected}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
+    </Style>
+
+    <!-- CheckBox (Checked / Hover / Pressed) -->
+    <Style Selector="CheckBox:checked /template/ Border#NormalRectangle">
+      <Setter Property="Background" Value="{DynamicResource Accent}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="CheckBox:checked:pointerover /template/ Border#NormalRectangle">
+      <Setter Property="Background" Value="{DynamicResource AccentHover}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentHover}" />
+    </Style>
+    <Style Selector="CheckBox:checked /template/ Path#CheckGlyph">
+      <Setter Property="Fill" Value="{DynamicResource AccentForeground}" />
+    </Style>
+    <Style Selector="CheckBox:unchecked /template/ Border#NormalRectangle">
+      <Setter Property="Background" Value="{DynamicResource BgInput}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
+    </Style>
+    <Style Selector="CheckBox:unchecked:pointerover /template/ Border#NormalRectangle">
+      <Setter Property="BorderBrush" Value="{DynamicResource FocusBorder}" />
+    </Style>
+
+    <!-- TabItem (Active Underline + Text) -->
+    <Style Selector="TabItem">
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="MinHeight" Value="32" />
+      <Setter Property="Padding" Value="10,4" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style Selector="TabItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+    <Style Selector="TabItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+    <Style Selector="TabItem:selected /template/ Border#PART_SelectedPipe">
+      <Setter Property="Background" Value="{DynamicResource Accent}" />
+    </Style>
+  </Application.Styles>
+</Application>

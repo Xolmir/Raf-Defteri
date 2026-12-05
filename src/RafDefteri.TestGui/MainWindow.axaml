@@ -1,0 +1,308 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RafDefteri.TestGui.MainWindow"
+        Title="Raf Defteri — Test GUI"
+        Width="1400" Height="850"
+        MinWidth="1020" MinHeight="640"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BgWindow}"
+        Foreground="{DynamicResource TextPrimary}">
+
+  <Grid RowDefinitions="Auto,*,Auto">
+
+    <!-- ==================== TOP BAR ==================== -->
+    <Border Grid.Row="0"
+            Background="{DynamicResource BgSidebar}"
+            BorderBrush="{DynamicResource BorderSubtle}"
+            BorderThickness="0,0,0,1"
+            Padding="12,8">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <TextBlock Text="RAF DEFTERİ" FontWeight="Bold" FontSize="13.5" Foreground="{DynamicResource AccentText}" VerticalAlignment="Center" />
+          <Border x:Name="EnvBadgeBorder"
+                  Background="{DynamicResource EnvTestBg}"
+                  CornerRadius="4"
+                  Padding="8,3"
+                  VerticalAlignment="Center">
+            <TextBlock x:Name="EnvBadgeText"
+                       Text="BAĞLI DEĞİL"
+                       FontSize="11"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource EnvTestFg}" />
+          </Border>
+        </StackPanel>
+
+        <!-- Server selector + port scan + sandbox + DB reset -->
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="14,0" VerticalAlignment="Center">
+          <ComboBox x:Name="ServerCombo"
+                    Width="260"
+                    FontSize="12"
+                    PlaceholderText="Sunucu seç..."
+                    SelectionChanged="OnServerSelectionChanged" />
+          <Button x:Name="ScanPortsBtn" Classes="subtle" Content="Port Tara" Click="OnScanPortsClick" />
+          <Button x:Name="ToggleSandboxBtn" Classes="subtle" Content="▶ İzole Sunucu" Click="OnToggleSandboxClick" />
+          <Button x:Name="ResetDbBtn" Classes="subtle" Content="DB Sıfırla" IsEnabled="False" Click="OnResetDbClick" />
+          <CheckBox x:Name="AutoResetDbCheck"
+                    Content="Temiz DB"
+                    IsChecked="True"
+                    FontSize="11.5"
+                    Foreground="{DynamicResource TextSecondary}"
+                    VerticalAlignment="Center"
+                    Margin="4,0,0,0" />
+        </StackPanel>
+
+        <!-- Mode & Theme -->
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <ComboBox x:Name="ModeCombo" Width="105" FontSize="12" SelectedIndex="0" SelectionChanged="OnModeChanged">
+            <ComboBoxItem Content="Raw HTTP" />
+            <ComboBoxItem Content="SDK" />
+          </ComboBox>
+          <Button x:Name="LangBtn" Classes="subtle" Content="TR" Click="OnToggleLanguageClick" />
+          <Button x:Name="ReloadThemeBtn" Classes="subtle" Content="Tema" Click="OnReloadThemeClick" />
+          <Button Classes="subtle" Content="theme.json" Click="OnOpenThemeFileClick" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <Grid Grid.Row="1" ColumnDefinitions="340,4,*">
+
+      <!-- LEFT SIDEBAR -->
+      <Border Grid.Column="0"
+              Background="{DynamicResource BgSidebar}"
+              BorderBrush="{DynamicResource BorderSubtle}"
+              BorderThickness="0,0,1,0">
+        <Grid RowDefinitions="Auto,*">
+          <StackPanel Grid.Row="0" Spacing="6" Margin="10,10,10,8">
+            <TextBox x:Name="SearchBox"
+                     Classes="input"
+                     Watermark="Ara..."
+                     TextChanged="OnSearchTextChanged" />
+            <Grid ColumnDefinitions="*,*,Auto">
+              <Button x:Name="AddRequestBtn" Grid.Column="0" Classes="subtle" Content="+ İstek" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,0,4,0" Click="OnAddCustomRequestClick" />
+              <Button x:Name="AddGroupBtn" Grid.Column="1" Classes="subtle" Content="+ Grup" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,0,4,0" Click="OnAddCustomGroupClick" />
+              <Button x:Name="ResetGroupsBtn" Grid.Column="2" Classes="subtle" Content="Sıfırla" Click="OnResetCollectionsClick" />
+            </Grid>
+          </StackPanel>
+
+          <ScrollViewer Grid.Row="1" Padding="8,0,8,10">
+            <StackPanel x:Name="GroupsContainer" Spacing="6" />
+          </ScrollViewer>
+        </Grid>
+      </Border>
+
+      <GridSplitter Grid.Column="1" Background="{DynamicResource BorderSubtle}" ResizeDirection="Columns" />
+
+      <!-- RIGHT WORKSPACE -->
+      <Grid Grid.Column="2" RowDefinitions="Auto,Auto,*" Margin="10">
+
+        <!-- REQUEST TITLE + ROLE + EXPECTED STATUS ROW -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,6">
+          <TextBox x:Name="RequestNameBox"
+                   Grid.Column="0"
+                   Classes="input"
+                   FontWeight="SemiBold"
+                   Watermark="İstek adı"
+                   TextChanged="OnRequestFieldChanged" />
+
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="8,0,0,0" VerticalAlignment="Center">
+            <TextBlock x:Name="RoleLabel" Text="Rol:" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+            <ComboBox x:Name="RoleCombo" Width="116" FontSize="12" SelectedIndex="2" SelectionChanged="OnRequestFieldChanged">
+              <ComboBoxItem x:Name="RoleItemNone" Content="Yok" />
+              <ComboBoxItem x:Name="RoleItemUye" Content="Üye" />
+              <ComboBoxItem x:Name="RoleItemGorevli" Content="Görevli" />
+              <ComboBoxItem x:Name="RoleItemYonetici" Content="Yönetici" />
+              <ComboBoxItem x:Name="RoleItemManual" Content="Manuel" />
+            </ComboBox>
+          </StackPanel>
+
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="8,0,0,0" VerticalAlignment="Center">
+            <TextBlock x:Name="ExpectedLabel" Text="Beklenen:" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+            <TextBox x:Name="ExpectedStatusBox"
+                     Width="58"
+                     Classes="code"
+                     HorizontalContentAlignment="Center"
+                     Watermark="200"
+                     TextChanged="OnRequestFieldChanged" />
+          </StackPanel>
+        </Grid>
+
+        <!-- METHOD + URL + SEND ROW -->
+        <Grid Grid.Row="1" ColumnDefinitions="86,*,Auto" Margin="0,0,0,10">
+          <ComboBox x:Name="MethodCombo" Grid.Column="0" FontWeight="SemiBold" SelectedIndex="0" SelectionChanged="OnRequestFieldChanged">
+            <ComboBoxItem Content="GET" />
+            <ComboBoxItem Content="POST" />
+            <ComboBoxItem Content="PUT" />
+          </ComboBox>
+
+          <TextBox x:Name="UrlBox"
+                   Grid.Column="1"
+                   Classes="code"
+                   Margin="6,0"
+                   VerticalContentAlignment="Center"
+                   TextChanged="OnUrlBoxTextChanged" />
+
+          <Button x:Name="SendBtn"
+                  Grid.Column="2"
+                  Classes="primary"
+                  Content="Send →"
+                  Click="OnSendClick" />
+        </Grid>
+
+        <!-- SPLIT: REQUEST (LEFT) / RESPONSE (RIGHT) -->
+        <Grid Grid.Row="2" ColumnDefinitions="*,6,*">
+
+          <!-- REQUEST TABS -->
+          <Border Grid.Column="0"
+                  Background="{DynamicResource BgSurface}"
+                  BorderBrush="{DynamicResource BorderSubtle}"
+                  BorderThickness="1"
+                  CornerRadius="6"
+                  Padding="8">
+            <TabControl x:Name="RequestTabs">
+
+              <TabItem x:Name="TabParams" Header="Parametreler">
+                <Grid RowDefinitions="Auto,*" Margin="0,6,0,0">
+                  <Button x:Name="AddParamBtn" Grid.Row="0" Classes="subtle" Content="+ Parametre" HorizontalAlignment="Left" Margin="0,0,0,6" Click="OnAddParamClick" />
+                  <ScrollViewer Grid.Row="1">
+                    <StackPanel x:Name="ParamsRowsPanel" Spacing="5" />
+                  </ScrollViewer>
+                </Grid>
+              </TabItem>
+
+              <TabItem x:Name="TabBody" Header="Gövde">
+                <Grid RowDefinitions="Auto,*" Margin="0,6,0,0">
+                  <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6" Margin="0,0,0,6">
+                    <Button x:Name="FormatBodyBtn" Classes="subtle" Content="Biçimlendir" Click="OnFormatBodyClick" />
+                    <Button Classes="subtle" Content="{}{{uuid}}" Click="OnInsertUuidClick" />
+                    <Button Classes="subtle" Content="{}{{lastLoanId}}" Click="OnInsertLastLoanClick" />
+                    <Button Classes="subtle" Content="{}{{lastBookId}}" Click="OnInsertLastBookClick" />
+                  </StackPanel>
+                  <TextBox x:Name="BodyBox"
+                           Grid.Row="1"
+                           Classes="code"
+                           AcceptsReturn="True"
+                           AcceptsTab="True"
+                           TextWrapping="Wrap"
+                           VerticalContentAlignment="Top"
+                           TextChanged="OnRequestFieldChanged" />
+                </Grid>
+              </TabItem>
+
+              <TabItem x:Name="TabAuth" Header="Yetki">
+                <StackPanel Spacing="10" Margin="2,8,2,0">
+                  <TextBlock x:Name="ManualTokenLabel" Text="El ile Bearer Anahtarı (Rol = Manuel iken kullanılır)" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" />
+                  <TextBox x:Name="BearerTokenBox" Classes="code" TextChanged="OnRequestFieldChanged" />
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Button Classes="subtle" Content="{}{{accessToken}}" Click="OnUseCapturedTokenClick" />
+                    <Button x:Name="CorruptTokenBtn" Classes="subtle" Content="Bozuk Anahtar" Click="OnCorruptTokenClick" />
+                  </StackPanel>
+                </StackPanel>
+              </TabItem>
+
+              <TabItem x:Name="TabHeaders" Header="Başlıklar">
+                <Grid RowDefinitions="Auto,*" Margin="0,6,0,0">
+                  <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6" Margin="0,0,0,6">
+                    <Button x:Name="AddHeaderBtn" Classes="subtle" Content="+ Başlık" Click="OnAddHeaderClick" />
+                    <Button x:Name="AddIdemHeaderBtn" Classes="subtle" Content="+ İdempotans Anahtarı" Click="OnAddIdempotencyHeaderClick" />
+                  </StackPanel>
+                  <ScrollViewer Grid.Row="1">
+                    <StackPanel x:Name="HeadersRowsPanel" Spacing="5" />
+                  </ScrollViewer>
+                </Grid>
+              </TabItem>
+
+              <TabItem x:Name="TabVars" Header="Değişkenler">
+                <Grid RowDefinitions="Auto,*" Margin="0,6,0,0">
+                  <Button x:Name="AddVarBtn" Grid.Row="0" Classes="subtle" Content="+ Değişken" HorizontalAlignment="Left" Margin="0,0,0,6" Click="OnAddVarClick" />
+                  <ScrollViewer Grid.Row="1">
+                    <StackPanel x:Name="VarsRowsPanel" Spacing="5" />
+                  </ScrollViewer>
+                </Grid>
+              </TabItem>
+
+            </TabControl>
+          </Border>
+
+          <GridSplitter Grid.Column="1" Background="Transparent" ResizeDirection="Columns" />
+
+          <!-- RESPONSE TABS -->
+          <Border Grid.Column="2"
+                  Background="{DynamicResource BgSurface}"
+                  BorderBrush="{DynamicResource BorderSubtle}"
+                  BorderThickness="1"
+                  CornerRadius="6"
+                  Padding="8">
+            <Grid RowDefinitions="Auto,*">
+              <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="2,0,2,6">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                  <Border x:Name="StatusPillBorder" Background="{DynamicResource BgHover}" CornerRadius="4" Padding="8,3">
+                    <TextBlock x:Name="StatusPillText" Text="—" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" />
+                  </Border>
+                  <Border x:Name="VerdictBadgeBorder" Background="{DynamicResource EnvTestBg}" CornerRadius="4" Padding="6,3" IsVisible="False">
+                    <TextBlock x:Name="VerdictBadgeText" Text="PASS" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource EnvTestFg}" />
+                  </Border>
+                  <Border x:Name="ReplayBadge" Background="{DynamicResource Accent}" CornerRadius="4" Padding="6,2" IsVisible="False">
+                    <TextBlock x:Name="ReplayBadgeText" Text="TEKRAR" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentForeground}" />
+                  </Border>
+                  <TextBlock x:Name="DurationText" Text="" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+                  <TextBlock x:Name="SizeText" Text="" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+                </StackPanel>
+                <Button x:Name="CopyResponseBtn" Grid.Column="1" Classes="subtle" Content="Kopyala" Click="OnCopyResponseClick" />
+              </Grid>
+
+              <TabControl Grid.Row="1" x:Name="ResponseTabs">
+                <TabItem x:Name="TabResponse" Header="Yanıt">
+                  <TextBox x:Name="ResponseBodyBox"
+                           Margin="0,6,0,0"
+                           Classes="code"
+                           IsReadOnly="True"
+                           AcceptsReturn="True"
+                           TextWrapping="Wrap"
+                           VerticalContentAlignment="Top" />
+                </TabItem>
+
+                <TabItem x:Name="ResponseHeadersTab" Header="Başlıklar">
+                  <ScrollViewer Margin="0,6,0,0">
+                    <StackPanel x:Name="ResponseHeadersPanel" Spacing="4" />
+                  </ScrollViewer>
+                </TabItem>
+
+                <TabItem x:Name="HistoryTab" Header="Geçmiş">
+                  <Grid RowDefinitions="Auto,*" Margin="0,6,0,0">
+                    <Button x:Name="ClearHistoryBtn" Grid.Row="0" Classes="subtle" Content="Temizle" HorizontalAlignment="Left" Margin="0,0,0,6" Click="OnClearHistoryClick" />
+                    <ScrollViewer Grid.Row="1">
+                      <StackPanel x:Name="HistoryPanel" Spacing="4" />
+                    </ScrollViewer>
+                  </Grid>
+                </TabItem>
+              </TabControl>
+            </Grid>
+          </Border>
+
+        </Grid>
+      </Grid>
+    </Grid>
+
+    <!-- ==================== FOOTER ==================== -->
+    <Border Grid.Row="2"
+            Background="{DynamicResource BgSidebar}"
+            BorderBrush="{DynamicResource BorderSubtle}"
+            BorderThickness="0,1,0,0"
+            Padding="12,5">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock x:Name="FooterStatusText"
+                   Grid.Column="0"
+                   Text="Hazır"
+                   FontSize="11.5"
+                   Foreground="{DynamicResource TextSecondary}" />
+        <TextBlock x:Name="FooterThemeText"
+                   Grid.Column="1"
+                   Text=""
+                   FontSize="11.5"
+                   Foreground="{DynamicResource TextMuted}" />
+      </Grid>
+    </Border>
+
+  </Grid>
+</Window>

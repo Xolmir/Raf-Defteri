@@ -255,5 +255,15 @@ public static class ApiEndpoints
             var backup = await svc.CreateBackupAsync(user.RequireAccountId(), ct);
             return Results.Created($"/api/v1/admin/backup/{backup.FileName}", backup);
         }).RequireAuthorization(PolicyYonetici).WithTags("Admin");
+
+        // Testing-only DB reset endpoint (strictly disabled outside Testing environment)
+        api.MapPost("/testing/reset", async (IServiceProvider sp, ServerSettings server) =>
+        {
+            if (!string.Equals(server.Environment, "Testing", StringComparison.OrdinalIgnoreCase))
+                throw ApiException.Forbidden("Bu uç yalnızca Testing ortamında etkindir.");
+
+            await RafDefteri.Server.Data.DatabaseBootstrapper.ResetForTestingAsync(sp);
+            return Results.Ok(new { status = "reset", instance = server.InstanceName });
+        }).WithTags("Testing");
     }
 }
