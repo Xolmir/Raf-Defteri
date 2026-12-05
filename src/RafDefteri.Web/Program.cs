@@ -10,7 +10,14 @@ using Microsoft.AspNetCore.RateLimiting;
 using RafDefteri.Contracts;
 using RafDefteri.Web;
 
-var builder = WebApplication.CreateBuilder(args);
+var cwd = Directory.GetCurrentDirectory();
+var baseDir = AppContext.BaseDirectory;
+var useBaseAsRoot = !File.Exists(Path.Combine(cwd, "Localization", "ui.json")) &&
+                    File.Exists(Path.Combine(baseDir, "Localization", "ui.json")) &&
+                    Directory.Exists(Path.Combine(baseDir, "wwwroot"));
+var builder = useBaseAsRoot
+    ? WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, ContentRootPath = baseDir })
+    : WebApplication.CreateBuilder(args);
 var api = builder.Configuration.GetSection("Api").Get<ApiOptions>() ?? new();
 if (api.Scheme is not ("http" or "https") || Uri.CheckHostName(api.Host) == UriHostNameType.Unknown || api.Port is < 1 or > 65535)
     throw new InvalidOperationException("Api:Scheme, Api:Host, Api:Port");
