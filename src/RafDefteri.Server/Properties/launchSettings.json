@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "Demo (:5180)": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "http://127.0.0.1:5180",
+      "commandLineArgs": "--Server:Host=127.0.0.1 --Server:Port=5180 --Server:Environment=Testing --Server:InstanceName=vs-demo --Storage:DataDir=../../demo-data/server --Bootstrap:SeedDemoData=true --Testing:AllowClockOverride=true"
+    },
+    "Dev Temiz (:5000)": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "http://127.0.0.1:5000",
+      "commandLineArgs": "--Server:Host=127.0.0.1 --Server:Port=5000 --Server:Environment=Development --Server:InstanceName=vs-dev --Storage:DataDir=../../data --Bootstrap:SeedDemoData=false"
+    }
+  }
+}

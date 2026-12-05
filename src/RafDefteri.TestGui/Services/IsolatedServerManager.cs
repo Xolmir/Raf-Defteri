@@ -141,6 +141,7 @@ public sealed class IsolatedServerManager : IDisposable
         var dllCandidates = new[]
         {
             Path.Combine(AppContext.BaseDirectory, "RafDefteri.Server.dll"),
+            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "server", "RafDefteri.Server.dll")),
             Path.Combine(solutionRoot, "src", "RafDefteri.Server", "bin", "Debug", "net10.0", "RafDefteri.Server.dll"),
             Path.Combine(solutionRoot, "src", "RafDefteri.Server", "bin", "Release", "net10.0", "RafDefteri.Server.dll")
         };

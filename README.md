@@ -43,6 +43,22 @@ chmod +x scripts/*.sh
 
 Hazır olduğunda tarayıcıda **`http://127.0.0.1:5181`** adresini açın.
 
+## Visual Studio ile Tek Tıkla (F5) Başlatma
+
+`RafDefteri.sln` dosyasını Visual Studio'da açtığınızda `RafDefteri.slnLaunch` sayesinde üstteki **Başlat (F5)** profil listesinden doğrudan istediğinizi seçebilirsiniz:
+
+- **`Demo (Sunucu + Web)`** — API (`:5180`, 50 kitap demo verisi) + Web (`:5181`) birlikte başlar ve tarayıcı açılır.
+- **`Tam Paket (Sunucu + Web + TestGui)`** — Sunucu, Web ve Avalonia TestGui aynı anda başlar.
+- **`Sadece Sunucu (Demo)`** — Yalnızca demo API sunucusunu başlatır.
+- **`Sadece TestGui`** — Yalnızca Avalonia test aracını başlatır.
+
+## Taşınabilir (`publish/`) Klasörü — `.sln` Olmadan Çalıştırma
+
+`scripts/build-all.ps1` (veya `./scripts/build-all.sh`) çalıştırıldıktan sonra oluşan **`publish/`** klasörü tamamen bağımsızdır. Bu klasörü `.sln` ve kaynak kod olmadan başka bir dizine veya bilgisayara kopyalayıp doğrudan çalıştırabilirsiniz:
+
+- **Windows:** `.\start-demo.ps1` (veya tek tek `server\RafDefteri.Server.exe`, `web\RafDefteri.Web.exe`, `testgui\RafDefteri.TestGui.exe`)
+- **Linux:** `./start-demo.sh` (`--lan` ile ağa açık, `--reset` ile sıfırlayarak)
+
 ### Demo Hesapları (`Development` / `Testing`)
 
 | Rol | Kullanıcı Adı | Parola | Not |

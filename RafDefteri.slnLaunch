@@ -1,0 +1,57 @@
+[
+  {
+    "Name": "Demo (Sunucu + Web)",
+    "Projects": [
+      {
+        "Path": "src\\RafDefteri.Server\\RafDefteri.Server.csproj",
+        "Action": "Start",
+        "DebugTarget": "Demo (:5180)"
+      },
+      {
+        "Path": "src\\RafDefteri.Web\\RafDefteri.Web.csproj",
+        "Action": "Start",
+        "DebugTarget": "Web Demo (:5181 -> :5180)"
+      }
+    ]
+  },
+  {
+    "Name": "Tam Paket (Sunucu + Web + TestGui)",
+    "Projects": [
+      {
+        "Path": "src\\RafDefteri.Server\\RafDefteri.Server.csproj",
+        "Action": "Start",
+        "DebugTarget": "Demo (:5180)"
+      },
+      {
+        "Path": "src\\RafDefteri.Web\\RafDefteri.Web.csproj",
+        "Action": "Start",
+        "DebugTarget": "Web Demo (:5181 -> :5180)"
+      },
+      {
+        "Path": "src\\RafDefteri.TestGui\\RafDefteri.TestGui.csproj",
+        "Action": "Start",
+        "DebugTarget": "RafDefteri.TestGui"
+      }
+    ]
+  },
+  {
+    "Name": "Sadece Sunucu (Demo)",
+    "Projects": [
+      {
+        "Path": "src\\RafDefteri.Server\\RafDefteri.Server.csproj",
+        "Action": "Start",
+        "DebugTarget": "Demo (:5180)"
+      }
+    ]
+  },
+  {
+    "Name": "Sadece TestGui",
+    "Projects": [
+      {
+        "Path": "src\\RafDefteri.TestGui\\RafDefteri.TestGui.csproj",
+        "Action": "Start",
+        "DebugTarget": "RafDefteri.TestGui"
+      }
+    ]
+  }
+]

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "Web Demo (:5181 -> :5180)": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": true,
+      "applicationUrl": "http://127.0.0.1:5181",
+      "commandLineArgs": "--urls http://127.0.0.1:5181 --Api:Host=127.0.0.1 --Api:Port=5180 --Web:StateDir=../../demo-data/web-state"
+    },
+    "Web Dev (:5181 -> :5000)": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": true,
+      "applicationUrl": "http://127.0.0.1:5181",
+      "commandLineArgs": "--urls http://127.0.0.1:5181 --Api:Host=127.0.0.1 --Api:Port=5000"
+    }
+  }
+}

@@ -29,8 +29,12 @@ Write-Host "[5/5] RafDefteri.TestGui yayimlaniyor -> publish\testgui" -Foregroun
 & dotnet publish (Join-Path $RepoRoot "src\RafDefteri.TestGui\RafDefteri.TestGui.csproj") -c $Configuration --no-self-contained -o (Join-Path $PublishRoot "testgui") --nologo
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+Copy-Item (Join-Path $PSScriptRoot "portable\start-demo.ps1") (Join-Path $PublishRoot "start-demo.ps1") -Force
+Copy-Item (Join-Path $PSScriptRoot "portable\start-demo.sh") (Join-Path $PublishRoot "start-demo.sh") -Force
+
 Write-Host ""
-Write-Host "Tamamlandi! Hazir ciktilar:" -ForegroundColor Cyan
-Write-Host "  - publish\server\RafDefteri.Server.exe  (veya: dotnet publish\server\RafDefteri.Server.dll)"
-Write-Host "  - publish\web\RafDefteri.Web.exe        (veya: dotnet publish\web\RafDefteri.Web.dll)"
+Write-Host "Tamamlandi! Hazir tasinabilir klasor: publish\" -ForegroundColor Cyan
+Write-Host "  - publish\start-demo.ps1  (veya Linux'ta: ./publish/start-demo.sh)"
+Write-Host "  - publish\server\RafDefteri.Server.exe"
+Write-Host "  - publish\web\RafDefteri.Web.exe"
 Write-Host "  - publish\testgui\RafDefteri.TestGui.exe"

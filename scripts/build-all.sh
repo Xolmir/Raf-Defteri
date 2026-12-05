@@ -21,8 +21,13 @@ dotnet publish "$REPO_ROOT/src/RafDefteri.Web/RafDefteri.Web.csproj" -c "$CONFIG
 echo "[5/5] RafDefteri.TestGui yayimlaniyor -> publish/testgui"
 dotnet publish "$REPO_ROOT/src/RafDefteri.TestGui/RafDefteri.TestGui.csproj" -c "$CONFIGURATION" --no-self-contained -o "$PUBLISH_ROOT/testgui" --nologo
 
+cp "$SCRIPT_DIR/portable/start-demo.sh" "$PUBLISH_ROOT/start-demo.sh"
+cp "$SCRIPT_DIR/portable/start-demo.ps1" "$PUBLISH_ROOT/start-demo.ps1"
+chmod +x "$PUBLISH_ROOT/start-demo.sh"
+
 echo ""
-echo "Tamamlandi! Hazir ciktilar:"
+echo "Tamamlandi! Hazir tasinabilir klasor: publish/"
+echo "  - ./publish/start-demo.sh   (veya Windows'ta: .\\publish\\start-demo.ps1)"
 echo "  - dotnet publish/server/RafDefteri.Server.dll"
 echo "  - dotnet publish/web/RafDefteri.Web.dll"
 echo "  - dotnet publish/testgui/RafDefteri.TestGui.dll"
