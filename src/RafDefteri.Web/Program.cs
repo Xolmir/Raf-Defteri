@@ -16,7 +16,7 @@ var useBaseAsRoot = !File.Exists(Path.Combine(cwd, "Localization", "ui.json")) &
                     File.Exists(Path.Combine(baseDir, "Localization", "ui.json")) &&
                     Directory.Exists(Path.Combine(baseDir, "wwwroot"));
 var builder = useBaseAsRoot
-    ? WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, ContentRootPath = baseDir })
+    ? WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, ContentRootPath = baseDir, WebRootPath = Path.Combine(baseDir, "wwwroot") })
     : WebApplication.CreateBuilder(args);
 var api = builder.Configuration.GetSection("Api").Get<ApiOptions>() ?? new();
 if (api.Scheme is not ("http" or "https") || Uri.CheckHostName(api.Host) == UriHostNameType.Unknown || api.Port is < 1 or > 65535)
