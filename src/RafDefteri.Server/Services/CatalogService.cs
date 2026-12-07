@@ -276,6 +276,25 @@ public sealed class CatalogService
         }, ct);
     }
 
+    public Task SetAvailabilityAsync(string accountId, long bookId, SetBookAvailabilityRequest request, CancellationToken ct) =>
+        _db.ExecuteWriteAsync(async (conn, _) =>
+        {
+            await using var command = conn.CreateSql("""
+                UPDATE Kitap SET Aktif = @active WHERE Kitap_Id = @id AND Aktif <> @active;
+                """).Param("@active", request.Aktif ? 1 : 0).Param("@id", bookId);
+            if (await command.ExecuteNonQueryAsync(ct) == 0)
+            {
+                await using var exists = conn.CreateSql("SELECT 1 FROM Kitap WHERE Kitap_Id = @id;").Param("@id", bookId);
+                if (await exists.ExecuteScalarAsync(ct) is null)
+                    throw ApiException.NotFound($"Kitap bulunamadı (#{bookId}).");
+                return false;
+            }
+
+            await DatabaseBootstrapper.WriteAuditAsync(conn, accountId, "Kitap", bookId.ToString(), "Guncelle", _clock.UtcNowUnix,
+                new { aktif = request.Aktif });
+            return true;
+        }, ct);
+
     public async Task<BookDetailDto> UpdateBookAsync(string accountId, long bookId, UpdateBookRequest request, CancellationToken ct)
     {
         ValidateBookFields(request.Baslik, request.Isbn, request.Baski, request.YayinYili, request.BaskiYili, request.Konu);
@@ -520,7 +539,7 @@ public sealed class CatalogService
     {
         var list = new List<AuthorRefDto>();
         await using var cmd = conn.CreateSql("""
-            SELECT Y.Yazar_Id, Y.Ad_Soyad
+            SELECT Y.Yazar_Id, Y.Ad_Soyad, Y.Aktif
             FROM Yazar Y
             JOIN Kitap_Yazar KY ON KY.Yazar_Id = Y.Yazar_Id
             WHERE KY.Kitap_Id = @id
@@ -528,7 +547,7 @@ public sealed class CatalogService
             """).Param("@id", bookId);
         await using var r = await cmd.ExecuteReaderAsync(ct);
         while (await r.ReadAsync(ct))
-            list.Add(new AuthorRefDto(r.GetInt64(0), r.GetString(1)));
+            list.Add(new AuthorRefDto(r.GetInt64(0), r.GetString(1)) { Aktif = r.GetInt64(2) == 1 });
         return list;
     }
 

@@ -89,6 +89,12 @@ public static class ApiEndpoints
         books.MapPut("/{bookId:long}", async (ClaimsPrincipal user, long bookId, UpdateBookRequest req, CatalogService svc, CancellationToken ct) =>
             Results.Ok(await svc.UpdateBookAsync(user.RequireAccountId(), bookId, req, ct)))
             .RequireAuthorization(PolicyGorevli);
+        books.MapPut("/{bookId:long}/availability", async (ClaimsPrincipal user, long bookId, SetBookAvailabilityRequest req,
+            CatalogService svc, CancellationToken ct) =>
+        {
+            await svc.SetAvailabilityAsync(user.RequireAccountId(), bookId, req, ct);
+            return Results.NoContent();
+        }).RequireAuthorization(PolicyGorevli);
         books.MapGet("/{bookId:long}/copies", async (long bookId, CatalogService svc, CancellationToken ct) =>
             Results.Ok(await svc.GetBookCopiesAsync(bookId, ct)));
         books.MapPost("/{bookId:long}/copies", async (ClaimsPrincipal user, long bookId, CreateCopyRequest req, CatalogService svc, CancellationToken ct) =>
@@ -164,9 +170,15 @@ public static class ApiEndpoints
         // ==================== 7.6 CIRCULATION / LOANS (5) ====================
         var loans = api.MapGroup("/loans").RequireAuthorization(PolicyGorevli).WithTags("Loans");
         loans.MapGet("", async (
-            [FromQuery] string? status, [FromQuery] string? cardNumber, [FromQuery] string? barcode, [FromQuery] long? memberId,
+            [FromQuery] string? status, [FromQuery] string? cardNumber, [FromQuery] string? barcode, [FromQuery] long? memberId, [FromQuery] string? q,
             [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CirculationService svc = default!, CancellationToken ct = default) =>
-            Results.Ok(await svc.GetLoansAsync(status, cardNumber, barcode, memberId, page, pageSize, ct)));
+            Results.Ok(await svc.GetLoansAsync(status, cardNumber, barcode, memberId, page, pageSize, ct, q)));
+        loans.MapGet("/{loanId:long}", async (long loanId, CirculationService svc, CancellationToken ct) =>
+            Results.Ok(await svc.GetLoanAsync(loanId, ct)));
+        loans.MapGet("/lost-candidates", async (CirculationService svc, CancellationToken ct) =>
+            Results.Ok(await svc.GetLostCandidatesAsync(ct)));
+        loans.MapPost("/mark-lost", async (ClaimsPrincipal user, MarkLostRequest req, CirculationService svc, CancellationToken ct) =>
+            Results.Ok(await svc.MarkSelectedLostAsync(user.RequireAccountId(), req, ct)));
         loans.MapPost("", async (HttpContext http, ClaimsPrincipal user, CreateLoanRequest req, CirculationService svc, CancellationToken ct) =>
         {
             var (loan, isReplay) = await svc.CreateLoanAsync(user.RequireAccountId(), req, ct);
@@ -202,6 +214,8 @@ public static class ApiEndpoints
             [FromQuery] long? memberId, [FromQuery] string? cardNumber, [FromQuery] bool onlyUnpaid = true,
             [FromQuery] int page = 1, [FromQuery] int pageSize = 20, DebtWarningAdminService svc = default!, CancellationToken ct = default) =>
             Results.Ok(await svc.GetDebtsAsync(memberId, cardNumber, onlyUnpaid, page, pageSize, ct)));
+        debts.MapGet("/{debtId:long}", async (long debtId, DebtWarningAdminService svc, CancellationToken ct) =>
+            Results.Ok(await svc.GetDebtAsync(debtId, ct)));
         debts.MapPost("/{debtId:long}/payments", async (HttpContext http, ClaimsPrincipal user, long debtId, CreateDebtPaymentRequest req, DebtWarningAdminService svc, CancellationToken ct) =>
         {
             var (res, isReplay) = await svc.CreatePaymentAsync(user.RequireAccountId(), debtId, req, ct);
@@ -219,6 +233,8 @@ public static class ApiEndpoints
             [FromQuery] long? memberId, [FromQuery] string? tur, [FromQuery] bool onlyActive = true,
             [FromQuery] int page = 1, [FromQuery] int pageSize = 20, DebtWarningAdminService svc = default!, CancellationToken ct = default) =>
             Results.Ok(await svc.GetWarningsAsync(memberId, tur, onlyActive, page, pageSize, ct)));
+        warnings.MapGet("/{warningId:long}", async (long warningId, DebtWarningAdminService svc, CancellationToken ct) =>
+            Results.Ok(await svc.GetWarningAsync(warningId, ct)));
         warnings.MapPost("", async (ClaimsPrincipal user, CreateWarningRequest req, DebtWarningAdminService svc, CancellationToken ct) =>
         {
             var created = await svc.CreateWarningAsync(user.RequireAccountId(), req, ct);
@@ -261,10 +277,10 @@ public static class ApiEndpoints
 
         api.MapGet("/audit-logs", async (
             [FromQuery] string? varlik, [FromQuery] string? varlikId, [FromQuery] string? islem,
-            [FromQuery] long? fromUnix, [FromQuery] long? toUnix,
+            [FromQuery] long? fromUnix, [FromQuery] long? toUnix, [FromQuery] string? search,
             [FromQuery] int page = 1, [FromQuery] int pageSize = 20,
             DebtWarningAdminService svc = default!, CancellationToken ct = default) =>
-            Results.Ok(await svc.GetAuditLogsAsync(varlik, varlikId, islem, fromUnix, toUnix, page, pageSize, ct)))
+            Results.Ok(await svc.GetAuditLogsAsync(varlik, varlikId, islem, fromUnix, toUnix, page, pageSize, ct, search)))
             .RequireAuthorization(PolicyYonetici)
             .WithTags("Admin");
 

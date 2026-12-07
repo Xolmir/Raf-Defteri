@@ -12,7 +12,13 @@
 <article class="book-detail">
     <p class="eyebrow">@(Model.Book.Konu ?? T["Book"])</p>
     <h1>@Model.Book.Baslik</h1>
-    <p class="byline">@foreach (var author in Model.Book.Yazarlar) { <a href="/authors/@author.YazarId">@author.AdSoyad</a> }</p>
+    <p class="byline">
+        @foreach (var author in Model.Book.Yazarlar)
+        {
+            if (author.Aktif) { <a href="/authors/@author.YazarId">@author.AdSoyad</a> }
+            else { <span>@author.AdSoyad</span> }
+        }
+    </p>
     <dl class="facts"><dt>ISBN</dt><dd>@(Model.Book.Isbn ?? "—")</dd><dt>@T["Edition"]</dt><dd>@(Model.Book.Baski ?? "—")</dd><dt>@T["BaskiYili"]</dt><dd>@(Model.Book.BaskiYili?.ToString() ?? "—")</dd><dt>@T["YayinYili"]</dt><dd>@(Model.Book.YayinYili?.ToString() ?? "—")</dd></dl>
     @if (isStaff)
     {
@@ -30,7 +36,7 @@
     {
         if (c.Durum == CopyStatuses.Rafta)
             links.Add(new("Lend", $"/staff/lend?barcode={Uri.EscapeDataString(c.Barkod)}"));
-        else if (c.Durum == CopyStatuses.Oduncte)
+        else if (c.SonTeslim is not null)
             links.Add(new("Return", $"/staff/return?barcode={Uri.EscapeDataString(c.Barkod)}"));
     }
     return new Row([c.Barkod, c.RafNo, c.Durum, c.SonTeslim], links);

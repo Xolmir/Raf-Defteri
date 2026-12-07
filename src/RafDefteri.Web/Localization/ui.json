@@ -651,10 +651,6 @@
     "Belge numarası",
     "Receipt number"
   ],
-  "TutarKurus": [
-    "Tutar (kuruş)",
-    "Amount (kuruş)"
-  ],
   "UyeId": [
     "Üye numarası",
     "Member ID"
@@ -694,14 +690,6 @@
   "SureGun": [
     "Ödünç süresi (gün)",
     "Loan period (days)"
-  ],
-  "GunlukCezaKurus": [
-    "Günlük ceza (kuruş)",
-    "Daily fee (kuruş)"
-  ],
-  "BorcSiniriKurus": [
-    "Borç sınırı (kuruş)",
-    "Debt limit (kuruş)"
   ],
   "KayipEsikGun": [
     "Kayıp eşiği (gün)",
@@ -1394,5 +1382,270 @@
   "OpenLoanHint": [
     "Barkod, kitap adı veya ödünç alan üyeyi yazın...",
     "Type a barcode, book title or borrower name..."
+  ]
+,
+  "Select": [
+    "Seç",
+    "Select"
+  ],
+  "SelectAll": [
+    "Tümünü seç",
+    "Select all"
+  ],
+  "ShowLoan": [
+    "Ödüncü göster",
+    "Show loan"
+  ],
+  "LoanDetails": [
+    "Ödünç kaydı",
+    "Loan details"
+  ],
+  "LoanGivenBy": [
+    "Ödünç veren görevli",
+    "Checked out by"
+  ],
+  "ReturnReceivedBy": [
+    "İadeyi alan görevli",
+    "Checked in by"
+  ],
+  "ReturnCondition": [
+    "İade anındaki durum",
+    "Condition at check-in"
+  ],
+  "ConfirmedFee": [
+    "Kesinleşen ceza",
+    "Confirmed fine"
+  ],
+  "ReturnLoanNotFound": [
+    "Bu barkoda ait açık ödünç bulunamadı.",
+    "No open loan was found for this barcode."
+  ],
+  "StaleReturn": [
+    "Bu ödünç artık açık değil. Barkodu yeniden sorgulayarak güncel kaydı kontrol edin.",
+    "This loan is no longer open. Look up the barcode again to review the current loan."
+  ],
+  "ReturnWarningRequired": [
+    "İhtar eklemek için türü seçin ve 1–500 karakterlik bir açıklama girin.",
+    "To add a warning, select a type and enter a description of 1–500 characters."
+  ],
+  "BanOutcome": [
+    "Yasak sonucu",
+    "Borrowing restriction"
+  ],
+  "BanApplied": [
+    "Yeni yasak uygulandı",
+    "Borrowing suspended"
+  ],
+  "BanAlreadyActive": [
+    "Önceden yasaklı",
+    "Already suspended"
+  ],
+  "BanActive": [
+    "Yasaklı",
+    "Suspended"
+  ],
+  "NoBanApplied": [
+    "Yasak uygulanmadı",
+    "No suspension applied"
+  ],
+  "BanWillApply": [
+    "Yasak uygulanacak",
+    "Borrowing will be suspended"
+  ],
+  "NoBanWillApply": [
+    "Yasak uygulanmayacak",
+    "No suspension will apply"
+  ],
+  "LostRecorded": [
+    "Kayıp işlemi tamamlandı",
+    "Lost copies recorded"
+  ],
+  "MarkedCopies": [
+    "Kayıp işaretlenen nüshalar",
+    "Copies marked lost"
+  ],
+  "NewlyBannedMembers": [
+    "Yeni yasaklanan üyeler",
+    "Members newly suspended"
+  ],
+  "SelectLostLoans": [
+    "En az bir ödünç kaydı seçin.",
+    "Select at least one loan."
+  ],
+  "SkippedLostLoans": [
+    "Artık uygun olmadığı için atlanan kayıt sayısı",
+    "Records skipped because they are no longer eligible"
+  ],
+  "NoLostCandidates": [
+    "İşleme uygun gecikmiş nüsha yok.",
+    "There are no eligible overdue copies."
+  ],
+  "LostPolicy": [
+    "Son teslimi geçen nüshaları seçin. Elle işaretleme otomatik kayıp eşiğini beklemez. Kayıp işaretlenen ödünç, nüsha bulunursa iade alınabilmesi için açık kalır.",
+    "Select copies past their due date. Manual marking does not wait for the automatic threshold. The loan remains open so a recovered copy can be checked in."
+  ],
+  "MarkSelectedLost": [
+    "Seçilenleri kayıp işaretle",
+    "Mark selected copies lost"
+  ],
+  "PaymentReceivedBy": [
+    "Ödemeyi alan görevli",
+    "Payment recorded by"
+  ],
+  "NoRemainingDebt": [
+    "Bu borç kapandı",
+    "This debt is settled"
+  ],
+  "WarningWrittenBy": [
+    "İhtarı yazan görevli",
+    "Warning issued by"
+  ],
+  "WarningRecorded": [
+    "İhtar kaydedildi",
+    "Warning recorded"
+  ],
+  "WarningDeactivated": [
+    "İhtar pasife alındı",
+    "Warning deactivated"
+  ],
+  "DeactivateWarningNote": [
+    "İhtar pasife alınır. Varsa üyeye uygulanan yasak açık kalır.",
+    "The warning will be deactivated. Any existing borrowing suspension remains in place."
+  ],
+  "Inactive": [
+    "Pasif",
+    "Inactive"
+  ],
+  "RemoveFromShelfNote": [
+    "Kitap ziyaretçi kataloğundan çıkarılır. Mevcut ödünçlerin iadesi yapılabilir.",
+    "The book will be hidden from the public catalogue. Existing loans can still be checked in."
+  ],
+  "StaffAccessNote": [
+    "Rol değişikliği veya personeli pasife alma, açık oturumu sonlandırır. Sistemde en az bir aktif yönetici kalmalıdır.",
+    "Changing a role or deactivating staff ends their current session. At least one administrator must remain active."
+  ],
+  "RuleChangeNote": [
+    "Yeni ihtar sınırına ulaşmış aktif üyelerin ödünç yetkisi, kural kaydedildiğinde askıya alınır.",
+    "Saving this rule suspends borrowing for active members who have reached the new warning limit."
+  ],
+  "RuleRecorded": [
+    "Kural kaydedildi",
+    "Rule saved"
+  ],
+  "NoNewBans": [
+    "Bu değişiklikle yeni üye yasaklanmadı.",
+    "This change did not suspend any additional members."
+  ],
+  "BackupNote": [
+    "Mevcut veritabanının SQLite yedeği sunucuda oluşturulur.",
+    "A SQLite backup of the current database will be saved on the server."
+  ],
+  "RestoreBackupNote": [
+    "Seçilen dosya mevcut veritabanının yerini alır. Sunucu önce mevcut verilerin güvenlik yedeğini oluşturur.",
+    "The selected backup replaces the current database. The server first creates a safety backup of the current data."
+  ],
+  "Audit.Action.ElleKayip": [
+    "Elle kayıp işaretlendi",
+    "Manually marked lost"
+  ]
+,
+  "AuditSearch": [
+    "Barkod, kart veya kullanıcı",
+    "Barcode, card or user"
+  ],
+  "FromDate": [
+    "Başlangıç tarihi",
+    "Start date"
+  ],
+  "ToDate": [
+    "Bitiş tarihi",
+    "End date"
+  ],
+  "ClearFilters": [
+    "Filtreleri temizle",
+    "Clear filters"
+  ],
+  "SystemActor": [
+    "Sistem",
+    "System"
+  ],
+  "Audit.Field.oncekiMaxIhtar": [
+    "Önceki ihtar sınırı",
+    "Previous warning limit"
+  ]
+,
+  "MemberDetails": [
+    "Üye ayrıntısı",
+    "Member details"
+  ]
+,
+  "BanReason": [
+    "Yasak nedeni",
+    "Suspension reason"
+  ],
+  "BanDate": [
+    "Yasak tarihi",
+    "Suspended on"
+  ],
+  "BanAppliedBy": [
+    "İşlemi yapan",
+    "Recorded by"
+  ],
+  "BanLoan": [
+    "Yasağa bağlı ödünç",
+    "Related loan"
+  ],
+  "KayipIhtari": [
+    "Kayıp ihtarı",
+    "Lost-copy warning"
+  ],
+  "MaxIhtarAsildi": [
+    "İhtar sınırına ulaşıldı",
+    "Warning limit reached"
+  ]
+,
+  "TutarTl": [
+    "Tutar (TL)",
+    "Amount (TRY)"
+  ],
+  "GunlukCezaTl": [
+    "Günlük ceza (TL)",
+    "Daily fine (TRY)"
+  ],
+  "BorcSiniriTl": [
+    "Borç sınırı (TL)",
+    "Debt limit (TRY)"
+  ],
+  "LiraExample": [
+    "Örn. 12,50",
+    "e.g. 12.50"
+  ],
+  "InvalidPaymentLira": [
+    "Tutarı sıfırdan büyük ve en fazla iki ondalık basamakla TL olarak girin. Örnek 12,50.",
+    "Enter a positive amount in TRY with up to two decimal places. Example 12.50."
+  ],
+  "PaymentReceiptRequired": [
+    "Belge numarasını girin.",
+    "Enter the receipt number."
+  ],
+  "PaymentExceedsBalance": [
+    "Ödeme tutarı yukarıdaki kalan borcu aşamaz.",
+    "The payment cannot exceed the remaining balance shown above."
+  ],
+  "InvalidRuleLira": [
+    "Günlük ceza ve borç sınırını TL olarak, en fazla iki ondalık basamakla girin. Örnek 12,50.",
+    "Enter the daily fine and debt limit in TRY with up to two decimal places. Example 12.50."
+  ],
+  "InvalidRuleLiraLimit": [
+    "Günlük ceza veya borç sınırı desteklenen TL aralığının dışında.",
+    "The daily fine or debt limit is outside the supported TRY range."
+  ],
+  "InvalidRuleValues": [
+    "Ödünç sınırı, süre, kayıp eşiği ve ihtar sınırını kontrol edin.",
+    "Check the loan limit, loan period, lost threshold and warning limit."
+  ],
+  "Audit.Field.borcSiniriKurus": [
+    "Borç sınırı",
+    "Debt limit"
   ]
 }

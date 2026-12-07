@@ -54,15 +54,20 @@
 }
 @if (staffPage)
 {
+    var links = adminPage
+        ? new UiLink[] { new("Administration", "/admin"), new("Personnel", "/admin/staff"), new("Rules", "/admin/rules"), new("Audit", "/admin/audit"), new("Server", "/admin/server") }
+        : new UiLink[] { new("Dashboard", "/staff"), new("Lend", "/staff/lend"), new("Return", "/staff/return"),
+            new("Loans", "/staff/loans"), new("Books", "/staff/books"), new("Authors", "/staff/authors"), new("Members", "/staff/members"),
+            new("Debts", "/staff/debts"), new("Warnings", "/staff/warnings") };
+    var section = Context.Request.Path == "/staff/circulation/loan" ? new PathString("/staff/lend")
+        : Context.Request.Path == "/staff/circulation/return" ? new PathString("/staff/return") : Context.Request.Path;
     <nav class="subnav" aria-label="@T[deskLabel]">
-      @if (adminPage)
-      {
-        <a href="/admin">@T["Administration"]</a><a href="/admin/staff">@T["Personnel"]</a><a href="/admin/rules">@T["Rules"]</a><a href="/admin/audit">@T["Audit"]</a><a href="/admin/server">@T["Server"]</a>
-      }
-      else
-      {
-        <a href="/staff">@T["Dashboard"]</a><a href="/staff/lend">@T["Lend"]</a><a href="/staff/return">@T["Return"]</a><a href="/staff/loans">@T["Loans"]</a><a href="/staff/books">@T["Books"]</a><a href="/staff/authors">@T["Authors"]</a><a href="/staff/members">@T["Members"]</a><a href="/staff/debts">@T["Debts"]</a><a href="/staff/warnings">@T["Warnings"]</a>
-      }
+        @for (var i = 0; i < links.Length; i++)
+        {
+            var link = links[i];
+            var current = i == 0 ? section == link.Url : section.StartsWithSegments(link.Url);
+            <a href="@link.Url" aria-current="@(current ? "page" : null)">@T[link.Label]</a>
+        }
     </nav>
 }
 <main id="main" class="container">

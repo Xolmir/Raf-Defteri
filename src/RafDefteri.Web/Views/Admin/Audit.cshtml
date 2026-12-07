@@ -1,0 +1,37 @@
+@*
+   SPDX-FileCopyrightText: 2026 Xolmir
+   SPDX-License-Identifier: MIT
+*@
+
+@model RafDefteri.Web.Controllers.AuditPage
+@{ ViewData["Title"] = T["Audit"]; }
+
+<h1>@T["Audit"]</h1>
+<form class="audit-filters" action="/admin/audit" method="get">
+    <label>@T["AuditSearch"]
+        <input name="q" type="search" value="@Model.Query" />
+    </label>
+    <label>@T["Entity"]
+        <select name="entity">
+            <option value="">@T["All"]</option>
+            @foreach (var entity in Model.Entities)
+            {
+                <option value="@entity" selected="@(Model.Entity == entity)">@AuditDetails.Label("Entity", entity, T)</option>
+            }
+        </select>
+    </label>
+    <label>@T["Operation"]
+        <select name="operation">
+            <option value="">@T["All"]</option>
+            @foreach (var operation in Model.Operations)
+            {
+                <option value="@operation" selected="@(Model.Operation == operation)">@AuditDetails.Label("Action", operation, T)</option>
+            }
+        </select>
+    </label>
+    <label>@T["FromDate"]<input name="from" type="date" value="@Model.From?.ToString("yyyy-MM-dd")" /></label>
+    <label>@T["ToDate"]<input name="to" type="date" value="@Model.To?.ToString("yyyy-MM-dd")" /></label>
+    <div class="actions"><button>@T["Search"]</button><a class="button secondary" href="/admin/audit">@T["ClearFilters"]</a></div>
+</form>
+<partial name="_Table" model="Model.Rows" />
+<partial name="_Pagination" model="Model.Pages" />

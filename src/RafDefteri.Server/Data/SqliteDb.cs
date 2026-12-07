@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using System.Globalization;
+using System.Text;
 using Microsoft.Data.Sqlite;
 using RafDefteri.Server.Infrastructure;
 
@@ -24,7 +25,14 @@ public sealed class SqliteDb
     {
         if (string.IsNullOrEmpty(input))
             return string.Empty;
-        return input.Trim().ToLower(TrCulture);
+        var text = input.Trim().ToLower(TrCulture).Normalize(NormalizationForm.FormD);
+        var normalized = new StringBuilder(text.Length);
+        foreach (var rune in text.EnumerateRunes())
+        {
+            if (Rune.GetUnicodeCategory(rune) == UnicodeCategory.NonSpacingMark) continue;
+            normalized.Append(rune.Value == 'ı' ? "i" : rune.ToString());
+        }
+        return normalized.ToString();
     }
 
     public async Task<SqliteConnection> OpenConnectionAsync(CancellationToken ct = default)

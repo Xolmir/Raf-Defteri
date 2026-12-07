@@ -9,6 +9,13 @@
 @if (Model.SearchAction != null)
 {
     <form method="get" action="@Model.SearchAction" class="search">
+        @if (Model.SearchFields is { } fields)
+        {
+            @foreach (var field in fields)
+            {
+                <input type="hidden" name="@field.Key" value="@field.Value" />
+            }
+        }
         <label for="q">@T["Search"]</label>
         <div>
             <input id="q" name="q" type="search" value="@Model.Query" autocomplete="off"
@@ -23,9 +30,13 @@
     <div class="actions">
         @foreach (var link in Model.Links)
         {
-            <a class="button secondary" href="@link.Url">@T[link.Label]</a>
+            <a class="button @(link.Current ? null : "secondary")" href="@link.Url" aria-current="@(link.Current ? "page" : null)">@T[link.Label]</a>
         }
     </div>
+}
+@foreach (var summary in Model.Summaries)
+{
+    <partial name="_Facts" model="summary" />
 }
 @foreach (var table in Model.Tables)
 {

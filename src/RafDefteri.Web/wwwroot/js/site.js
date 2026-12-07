@@ -21,16 +21,29 @@
         });
 
         initAutocomplete();
+        for (const controller of document.querySelectorAll("[data-select-all]")) {
+            const checkboxes = [...controller.form.elements].filter(field => field.name === controller.dataset.selectAll);
+            controller.closest("label").hidden = false;
+            controller.addEventListener("change", () => {
+                for (const checkbox of checkboxes) checkbox.checked = controller.checked;
+            });
+            for (const checkbox of checkboxes) checkbox.addEventListener("change", () => {
+                const selected = checkboxes.filter(item => item.checked).length;
+                controller.checked = selected === checkboxes.length;
+                controller.indeterminate = selected > 0 && selected < checkboxes.length;
+            });
+        }
     });
 
     function initAutocomplete() {
         const inputs = document.querySelectorAll("input[data-suggest]");
-        for (const input of inputs) {
+        for (const [index, input] of [...inputs].entries()) {
             const endpoint = input.getAttribute("data-suggest");
             if (!endpoint) continue;
 
             const openOnFocus = input.getAttribute("data-suggest-on-focus") === "true";
             const autoSubmit = input.getAttribute("data-suggest-submit") === "true";
+            const followSuggestion = input.name === "q" || input.dataset.suggestNavigate === "true";
 
             const wrap = document.createElement("div");
             wrap.className = "suggest-wrap";
@@ -40,8 +53,17 @@
             const list = document.createElement("ul");
             list.className = "suggest-list";
             list.setAttribute("role", "listbox");
+            list.id = `suggestions-${index}`;
+            input.setAttribute("role", "combobox");
+            input.setAttribute("aria-autocomplete", "list");
+            input.setAttribute("aria-controls", list.id);
+            input.setAttribute("aria-expanded", "false");
             list.hidden = true;
             wrap.appendChild(list);
+            const selection = document.createElement("span");
+            selection.className = "suggest-selection";
+            selection.setAttribute("role", "status");
+            wrap.appendChild(selection);
 
             let items = [];
             let activeIndex = -1;
@@ -49,7 +71,11 @@
             let controller = null;
 
             const close = () => {
+                clearTimeout(timer);
+                controller?.abort();
                 list.hidden = true;
+                input.setAttribute("aria-expanded", "false");
+                input.removeAttribute("aria-activedescendant");
                 activeIndex = -1;
             };
 
@@ -57,18 +83,25 @@
                 const nodes = list.children;
                 for (let i = 0; i < nodes.length; i++) {
                     nodes[i].classList.toggle("active", i === activeIndex);
+                    nodes[i].setAttribute("aria-selected", String(i === activeIndex));
+                }
+                if (nodes[activeIndex]) {
+                    input.setAttribute("aria-activedescendant", nodes[activeIndex].id);
+                    nodes[activeIndex].scrollIntoView({ block: "nearest" });
                 }
             };
 
             const selectItem = item => {
                 input.value = item.value ?? "";
                 close();
-                if (item.href && typeof item.href === "string" && item.href.startsWith("/") && !item.href.startsWith("//") && input.name === "q") {
+                if (item.href && typeof item.href === "string" && item.href.startsWith("/") && !item.href.startsWith("//") && followSuggestion) {
                     window.location.assign(item.href);
                     return;
                 }
                 if (autoSubmit && input.form) {
-                    input.form.submit();
+                    input.form.requestSubmit();
+                } else {
+                    selection.textContent = item.label ?? "";
                 }
             };
 
@@ -77,7 +110,7 @@
                 list.textContent = "";
                 activeIndex = -1;
                 if (items.length === 0) {
-                    list.hidden = true;
+                    close();
                     return;
                 }
                 for (let i = 0; i < items.length; i++) {
@@ -85,6 +118,8 @@
                     const li = document.createElement("li");
                     li.className = "suggest-item";
                     li.setAttribute("role", "option");
+                    li.id = `${list.id}-${list.children.length}`;
+                    li.setAttribute("aria-selected", "false");
 
                     const title = document.createElement("span");
                     title.className = "suggest-label";
@@ -98,31 +133,32 @@
                         li.appendChild(meta);
                     }
 
-                    li.addEventListener("mousedown", ev => {
-                        ev.preventDefault();
-                        selectItem(item);
-                    });
+                    li.addEventListener("pointerdown", ev => ev.preventDefault());
+                    li.addEventListener("click", () => selectItem(item));
                     list.appendChild(li);
                 }
                 list.hidden = false;
+                input.setAttribute("aria-expanded", "true");
             };
 
             const fetchSuggestions = async query => {
                 if (controller) controller.abort();
-                controller = new AbortController();
+                const request = new AbortController();
+                controller = request;
                 const sep = endpoint.includes("?") ? "&" : "?";
                 const url = `${endpoint}${sep}q=${encodeURIComponent(query)}`;
                 try {
                     const res = await fetch(url, {
-                        signal: controller.signal,
+                        signal: request.signal,
                         headers: { "Accept": "application/json" }
                     });
+                    if (request.signal.aborted) return;
                     if (!res.ok) {
                         close();
                         return;
                     }
                     const json = await res.json();
-                    render(json);
+                    if (!request.signal.aborted && document.activeElement === input) render(json);
                 } catch {
                     // Ignore aborts / transient network cancellations
                 }
@@ -130,20 +166,24 @@
 
             const schedule = immediate => {
                 const q = input.value.trim();
-                if (!openOnFocus && q.length === 0) {
-                    close();
-                    return;
-                }
-                clearTimeout(timer);
+                close();
+                if (!openOnFocus && q.length === 0) return;
                 timer = setTimeout(() => fetchSuggestions(q), immediate ? 0 : 220);
             };
 
-            input.addEventListener("input", () => schedule(false));
+            input.addEventListener("input", () => {
+                selection.textContent = "";
+                schedule(false);
+            });
             input.addEventListener("focus", () => {
                 if (openOnFocus || input.value.trim().length > 0) schedule(true);
             });
-            input.addEventListener("blur", () => setTimeout(close, 120));
+            input.addEventListener("blur", close);
             input.addEventListener("keydown", ev => {
+                if (ev.key === "Escape") {
+                    close();
+                    return;
+                }
                 if (list.hidden || items.length === 0) return;
                 if (ev.key === "ArrowDown") {
                     ev.preventDefault();
@@ -156,8 +196,6 @@
                 } else if (ev.key === "Enter" && activeIndex >= 0) {
                     ev.preventDefault();
                     selectItem(items[activeIndex]);
-                } else if (ev.key === "Escape") {
-                    close();
                 }
             });
         }

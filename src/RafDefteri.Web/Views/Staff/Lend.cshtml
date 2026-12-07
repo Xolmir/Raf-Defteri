@@ -14,15 +14,21 @@
         <a class="button secondary" href="/staff/return">@T["Return"]</a>
     </div>
 
+    @if (Model.Error is { } error)
+    {
+        <p class="notice" role="alert">@error</p>
+    }
+
     @if (Model.Copy != null)
     {
-        @await Html.PartialAsync("_Table", new Table(["Book", "Barcode", "Status", "Borrower", "Due"],
+        @await Html.PartialAsync("_Facts", new Table(["Book", "Barcode", "Status", "Borrower", "Due"],
             [Table.Line(Model.Copy.KitapBaslik, Model.Copy.Nusha.Barkod, Model.Copy.Nusha.Durum, Model.Copy.AcikOdunc?.UyeAdSoyad, Model.Copy.AcikOdunc?.SonTeslim)]))
     }
     @if (Model.Member != null)
     {
-        @await Html.PartialAsync("_Table", new Table(["Member", "CardNumber", "Status", "OpenLoans"],
-            [Table.Line(Model.Member.AdSoyad, Model.Member.KartNo, Model.Member.Durum, Model.Member.AktifOduncSayisi)]))
+        @await Html.PartialAsync("_Facts", new Table(["Member", "CardNumber", "Status", "OpenLoans", "Balance", "ActiveWarnings", "LoanDays", "LoanLimit"],
+            [Table.Line(Model.Member.AdSoyad, Model.Member.KartNo, Model.Member.Durum, Model.Member.AktifOduncSayisi,
+                Display.Money(Model.Member.KesinKalanBorcKurus), Model.Member.AktifIhtarSayisi, Model.Member.Kural?.SureGun, Model.Member.Kural?.MaxKitap)]))
     }
 
     <div class="desk-panel">

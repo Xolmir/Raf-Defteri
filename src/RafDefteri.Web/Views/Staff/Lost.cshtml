@@ -1,0 +1,67 @@
+@*
+   SPDX-FileCopyrightText: 2026 Xolmir
+   SPDX-License-Identifier: MIT
+*@
+
+@model RafDefteri.Web.Controllers.LostPage
+@{
+    var done = Model.BannedMembers != null;
+    ViewData["Title"] = T[done ? "LostRecorded" : "FindLost"];
+}
+<a class="back" href="/staff/loans">@T["Loans"]</a>
+<h1>@ViewData["Title"]</h1>
+@if (Model.Error is { } error)
+{
+    <p class="notice" role="alert">@T[error]</p>
+}
+@if (done)
+{
+    <p class="notice" role="status">@T["MarkedCopies"] <strong>@Model.Loans.Count</strong> · @T["NewlyBannedMembers"] <strong>@Model.BannedMembers!.Count</strong></p>
+    @if (Model.Skipped > 0)
+    {
+        <p class="hint">@T["SkippedLostLoans"] @Model.Skipped</p>
+    }
+    <partial name="_Table" model='new Table(["Book", "Barcode", "Member", "CardNumber", "LateDays", "BanOutcome"],
+        Model.Loans.Select(loan => Table.With(new("LoanDetails", $"/staff/loans/{loan.OduncId}"), loan.KitapBaslik, loan.Barkod,
+            loan.UyeAdSoyad, loan.KartNo, loan.GecikmeGun, Model.BannedMembers!.Contains(loan.UyeId) ? "BanApplied"
+                : loan.UyeDurumu == MemberStatuses.Yasakli ? "BanAlreadyActive" : "NoBanApplied")), EmptyMessage: "NoLostCandidates")' />
+    <a class="button" href="/staff/loans?status=lost">@T["Lost"]</a>
+}
+else
+{
+    <p class="hint">@T["LostPolicy"]</p>
+    @if (Model.Loans.Count == 0)
+    {
+        <p class="empty">@T["NoLostCandidates"]</p>
+    }
+    else
+    {
+        <form action="/staff/loans/lost" method="post">
+            @Html.AntiForgeryToken()
+            <label class="checkbox check-all" hidden><input type="checkbox" data-select-all="loanIds" checked />@T["SelectAll"]</label>
+            <div class="table-scroll" tabindex="0">
+                <table>
+                    <thead><tr>
+                        @foreach (var label in new[] { "Select", "Book", "Barcode", "Member", "CardNumber", "Due", "LateDays", "BanOutcome" })
+                        {
+                            <th scope="col">@T[label]</th>
+                        }
+                    </tr></thead>
+                    <tbody>
+                        @foreach (var loan in Model.Loans)
+                        {
+                            <tr>
+                                <td><input type="checkbox" name="loanIds" value="@loan.OduncId" aria-label="@loan.Barkod" checked /></td>
+                                <td>@loan.KitapBaslik</td><td>@loan.Barkod</td>
+                                <td><a href="/staff/members/@loan.UyeId">@loan.UyeAdSoyad</a></td><td>@loan.KartNo</td>
+                                <td>@loan.SonTeslim</td><td>@loan.GecikmeGun</td>
+                                <td>@T[loan.UyeDurumu == MemberStatuses.Yasakli ? "BanAlreadyActive" : loan.KayiptaYasakla ? "BanWillApply" : "NoBanWillApply"]</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <button>@T["MarkSelectedLost"]</button>
+        </form>
+    }
+}

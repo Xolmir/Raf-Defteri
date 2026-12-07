@@ -34,7 +34,12 @@ public sealed record UpdateAuthorRequest(
 
 public sealed record AuthorRefDto(
     long YazarId,
-    string AdSoyad);
+    string AdSoyad)
+{
+    public bool Aktif { get; init; } = true;
+}
+
+public sealed record SetBookAvailabilityRequest(bool Aktif);
 
 public sealed record BookSummaryDto(
     long KitapId,

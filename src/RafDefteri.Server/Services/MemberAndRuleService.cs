@@ -102,10 +102,19 @@ public sealed class MemberAndRuleService
             }
 
             long kuralId;
-            await using (var existing = conn.CreateSql("SELECT Kural_Id FROM Kural WHERE Uye_Turu_Id = @id;").Param("@id", memberTypeId))
+            int? previousWarningLimit = null;
+            await using (var existing = conn.CreateSql("SELECT Kural_Id, Max_Ihtar FROM Kural WHERE Uye_Turu_Id = @id;").Param("@id", memberTypeId))
             {
-                var found = await existing.ExecuteScalarAsync(ct);
-                if (found is null)
+                long? found = null;
+                await using (var reader = await existing.ExecuteReaderAsync(ct))
+                {
+                    if (await reader.ReadAsync(ct))
+                    {
+                        found = reader.GetInt64(0);
+                        previousWarningLimit = reader.GetInt32(1);
+                    }
+                }
+                if (!found.HasValue)
                 {
                     await using var ins = conn.CreateSql("""
                         INSERT INTO Kural (Uye_Turu_Id, Max_Kitap, Sure_Gun, Gunluk_Ceza_Kurus, Borc_Siniri_Kurus, Kayip_Esik_Gun, Max_Ihtar, Kayipta_Otomatik_Yasakla, Onayli)
@@ -125,7 +134,7 @@ public sealed class MemberAndRuleService
                 }
                 else
                 {
-                    kuralId = Convert.ToInt64(found);
+                    kuralId = found.Value;
                     await using var upd = conn.CreateSql("""
                         UPDATE Kural
                         SET Max_Kitap = @mk, Sure_Gun = @sg, Gunluk_Ceza_Kurus = @gc, Borc_Siniri_Kurus = @bs,
@@ -146,11 +155,11 @@ public sealed class MemberAndRuleService
             }
 
             // Dynamically re-evaluate affected active members when Max_Ihtar > 0.
-            var autoBanned = new List<long>();
+            var autoBanned = new List<AffectedMemberDto>();
             if (request.MaxIhtar > 0)
             {
                 await using (var find = conn.CreateSql("""
-                    SELECT U.Uye_Id
+                    SELECT U.Uye_Id, U.Kart_No, U.Ad_Soyad
                     FROM Uye U
                     WHERE U.Uye_Turu_Id = @ut
                       AND U.Durum = 'aktif'
@@ -161,11 +170,12 @@ public sealed class MemberAndRuleService
                 await using (var r = await find.ExecuteReaderAsync(ct))
                 {
                     while (await r.ReadAsync(ct))
-                        autoBanned.Add(r.GetInt64(0));
+                        autoBanned.Add(new(r.GetInt64(0), r.GetString(1), r.GetString(2)));
                 }
 
-                foreach (var uyeId in autoBanned)
+                foreach (var member in autoBanned)
                 {
+                    var uyeId = member.UyeId;
                     await using var ban = conn.CreateSql("UPDATE Uye SET Durum = 'yasakli' WHERE Uye_Id = @uid;").Param("@uid", uyeId);
                     await ban.ExecuteNonQueryAsync(ct);
                     await DatabaseBootstrapper.WriteAuditAsync(conn, accountId, "Uye", uyeId.ToString(), "OtomatikYasakla", _clock.UtcNowUnix,
@@ -182,10 +192,11 @@ public sealed class MemberAndRuleService
                     request.GunlukCezaKurus,
                     request.BorcSiniriKurus,
                     request.KayipEsikGun,
+                    oncekiMaxIhtar = previousWarningLimit,
                     request.MaxIhtar,
                     request.KayiptaOtomatikYasakla,
                     request.Onayli,
-                    otomatikYasaklananUyeler = autoBanned
+                    otomatikYasaklananUyeler = autoBanned.Select(member => member.UyeId)
                 });
 
             return new RuleDto(
@@ -198,7 +209,7 @@ public sealed class MemberAndRuleService
                 request.KayipEsikGun,
                 request.MaxIhtar,
                 request.KayiptaOtomatikYasakla,
-                request.Onayli);
+                request.Onayli) { YeniYasaklananUyeler = autoBanned };
         }, ct);
     }
 
@@ -331,6 +342,8 @@ public sealed class MemberAndRuleService
                     throw ApiException.NotFound($"Üye türü bulunamadı (#{request.UyeTuruId}).");
             }
 
+            await using var current = conn.CreateSql("SELECT Durum FROM Uye WHERE Uye_Id = @id;").Param("@id", memberId);
+            var previous = await current.ExecuteScalarAsync(ct) as string;
             await using var upd = conn.CreateSql("UPDATE Uye SET Ad_Soyad = @ad, Uye_Turu_Id = @ut, Durum = @d WHERE Uye_Id = @id;")
                 .Param("@ad", adSoyad)
                 .Param("@ut", request.UyeTuruId)
@@ -340,7 +353,7 @@ public sealed class MemberAndRuleService
                 throw ApiException.NotFound($"Üye bulunamadı (#{memberId}).");
 
             await DatabaseBootstrapper.WriteAuditAsync(conn, accountId, "Uye", memberId.ToString(), "Guncelle", _clock.UtcNowUnix,
-                new { adSoyad, uyeTuruId = request.UyeTuruId, durum });
+                new { adSoyad, uyeTuruId = request.UyeTuruId, oncekiDurum = previous, durum });
 
             return await ReadMemberDetailAsync(conn, "U.Uye_Id = @p", memberId, ct);
         }, ct);
@@ -633,7 +646,37 @@ public sealed class MemberAndRuleService
 
         return new MemberDetailDto(
             uyeId, hesapId, userName, email, kartNo, adSoyad, durum, utId, utAd, rule,
-            aktifOdunc, kalanBorc, openEstimate, aktifIhtar, kayitZamani);
+            aktifOdunc, kalanBorc, openEstimate, aktifIhtar, kayitZamani)
+        {
+            YasakBilgisi = durum == MemberStatuses.Yasakli ? await ReadCurrentBanAsync(conn, uyeId, ct) : null
+        };
+    }
+
+    private static async Task<MemberBanDto?> ReadCurrentBanAsync(SqliteConnection conn, long memberId, CancellationToken ct)
+    {
+        await using var command = conn.CreateSql("""
+            SELECT IK.Zaman, COALESCE(P.Ad_Soyad, AU.UserName),
+                   COALESCE(json_extract(IK.Ayrinti, '$.neden'), 'GorevliKarari'),
+                   json_extract(IK.Ayrinti, '$.oduncId')
+            FROM Islem_Kaydi IK
+            LEFT JOIN Personel P ON P.Hesap_Id = IK.Hesap_Id
+            LEFT JOIN AspNetUsers AU ON AU.Id = IK.Hesap_Id
+            WHERE IK.Varlik = 'Uye' AND IK.Varlik_Id = @member AND (
+                IK.Islem IN ('Yasakla', 'OtomatikYasakla') OR
+                json_extract(IK.Ayrinti, '$.durum') = 'yasakli' AND
+                (IK.Islem = 'Olustur' OR IK.Islem = 'Guncelle' AND json_extract(IK.Ayrinti, '$.oncekiDurum') <> 'yasakli')
+            )
+            AND IK.Islem_Kaydi_Id > COALESCE((
+                SELECT MAX(Clear.Islem_Kaydi_Id) FROM Islem_Kaydi Clear
+                WHERE Clear.Varlik = 'Uye' AND Clear.Varlik_Id = @member AND Clear.Islem = 'Guncelle'
+                  AND json_extract(Clear.Ayrinti, '$.durum') <> 'yasakli'
+            ), 0)
+            ORDER BY IK.Islem_Kaydi_Id DESC LIMIT 1;
+            """).Param("@member", memberId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        if (!await reader.ReadAsync(ct)) return null;
+        return new(reader.GetString(2), reader.GetInt64(0), reader.IsDBNull(1) ? null : reader.GetString(1),
+            reader.IsDBNull(3) ? null : reader.GetInt64(3));
     }
 
     public static async Task<long> RequireMemberIdByAccountAsync(SqliteConnection conn, string accountId, CancellationToken ct)

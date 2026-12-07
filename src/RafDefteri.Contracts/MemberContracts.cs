@@ -13,7 +13,12 @@ public sealed record RuleDto(
     int KayipEsikGun,
     int MaxIhtar,
     bool KayiptaOtomatikYasakla,
-    bool Onayli);
+    bool Onayli)
+{
+    public IReadOnlyList<AffectedMemberDto> YeniYasaklananUyeler { get; init; } = [];
+}
+
+public sealed record AffectedMemberDto(long UyeId, string KartNo, string AdSoyad);
 
 public sealed record UpdateRuleRequest(
     int MaxKitap,
@@ -60,7 +65,12 @@ public sealed record MemberDetailDto(
     long KesinKalanBorcKurus,
     long AcikGecikmeTahminiKurus,
     int AktifIhtarSayisi,
-    long? KayitZamani);
+    long? KayitZamani)
+{
+    public MemberBanDto? YasakBilgisi { get; init; }
+}
+
+public sealed record MemberBanDto(string Neden, long Zaman, string? PersonelAdSoyad, long? OduncId);
 
 public sealed record CreateMemberRequest(
     string KartNo,

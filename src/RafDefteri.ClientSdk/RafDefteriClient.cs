@@ -176,6 +176,9 @@ public sealed class RafDefteriClient : IDisposable
     public Task<BookDetailDto> UpdateBookAsync(long bookId, UpdateBookRequest req, CancellationToken ct = default) =>
         SendAsync<BookDetailDto>(HttpMethod.Put, $"api/v1/books/{bookId}", req, null, true, ct);
 
+    public Task SetBookAvailabilityAsync(long bookId, SetBookAvailabilityRequest req, CancellationToken ct = default) =>
+        SendNoContentAsync(HttpMethod.Put, $"api/v1/books/{bookId}/availability", req, null, true, ct);
+
     public Task<IReadOnlyList<CopyStatusDto>> GetBookCopiesAsync(long bookId, CancellationToken ct = default) =>
         SendAsync<IReadOnlyList<CopyStatusDto>>(HttpMethod.Get, $"api/v1/books/{bookId}/copies", null, null, true, ct);
 
@@ -251,13 +254,22 @@ public sealed class RafDefteriClient : IDisposable
     // ==================== LOANS ====================
 
     public Task<PagedResult<LoanListItemDto>> GetLoansAsync(
-        string? status = null, string? cardNumber = null, string? barcode = null, long? memberId = null, int page = 1, int pageSize = 20, CancellationToken ct = default)
+        string? status = null, string? cardNumber = null, string? barcode = null, long? memberId = null, int page = 1, int pageSize = 20, CancellationToken ct = default, string? q = null)
     {
         var url = BuildQuery("api/v1/loans",
-            ("status", status), ("cardNumber", cardNumber), ("barcode", barcode), ("memberId", memberId?.ToString()),
+            ("status", status), ("cardNumber", cardNumber), ("barcode", barcode), ("memberId", memberId?.ToString()), ("q", q),
             ("page", page.ToString()), ("pageSize", pageSize.ToString()));
         return SendAsync<PagedResult<LoanListItemDto>>(HttpMethod.Get, url, null, null, true, ct);
     }
+
+    public Task<LoanListItemDto> GetLoanAsync(long loanId, CancellationToken ct = default) =>
+        SendAsync<LoanListItemDto>(HttpMethod.Get, $"api/v1/loans/{loanId}", null, null, true, ct);
+
+    public Task<IReadOnlyList<LostLoanDto>> GetLostCandidatesAsync(CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<LostLoanDto>>(HttpMethod.Get, "api/v1/loans/lost-candidates", null, null, true, ct);
+
+    public Task<MarkOverdueLostResultDto> MarkLostAsync(MarkLostRequest req, CancellationToken ct = default) =>
+        SendAsync<MarkOverdueLostResultDto>(HttpMethod.Post, "api/v1/loans/mark-lost", req, null, true, ct);
 
     public Task<IdempotentResponse<LoanCreatedDto>> CreateLoanAsync(CreateLoanRequest req, CancellationToken ct = default) =>
         SendIdempotentAsync<LoanCreatedDto>(HttpMethod.Post, "api/v1/loans", req, null, ct);
@@ -284,6 +296,9 @@ public sealed class RafDefteriClient : IDisposable
         return SendAsync<PagedResult<DebtDetailDto>>(HttpMethod.Get, url, null, null, true, ct);
     }
 
+    public Task<DebtDetailDto> GetDebtAsync(long debtId, CancellationToken ct = default) =>
+        SendAsync<DebtDetailDto>(HttpMethod.Get, $"api/v1/debts/{debtId}", null, null, true, ct);
+
     public Task<IdempotentResponse<DebtPaymentResultDto>> CreateDebtPaymentAsync(
         long debtId, CreateDebtPaymentRequest req, CancellationToken ct = default) =>
         SendIdempotentAsync<DebtPaymentResultDto>(HttpMethod.Post, $"api/v1/debts/{debtId}/payments", req, null, ct);
@@ -296,6 +311,9 @@ public sealed class RafDefteriClient : IDisposable
             ("page", page.ToString()), ("pageSize", pageSize.ToString()));
         return SendAsync<PagedResult<WarningDto>>(HttpMethod.Get, url, null, null, true, ct);
     }
+
+    public Task<WarningDto> GetWarningAsync(long warningId, CancellationToken ct = default) =>
+        SendAsync<WarningDto>(HttpMethod.Get, $"api/v1/warnings/{warningId}", null, null, true, ct);
 
     public Task<WarningCreatedDto> CreateWarningAsync(CreateWarningRequest req, CancellationToken ct = default) =>
         SendAsync<WarningCreatedDto>(HttpMethod.Post, "api/v1/warnings", req, null, true, ct);
@@ -331,11 +349,11 @@ public sealed class RafDefteriClient : IDisposable
 
     public Task<PagedResult<AuditLogDto>> GetAuditLogsAsync(
         string? varlik = null, string? varlikId = null, string? islem = null, long? fromUnix = null, long? toUnix = null,
-        int page = 1, int pageSize = 20, CancellationToken ct = default)
+        int page = 1, int pageSize = 20, CancellationToken ct = default, string? search = null)
     {
         var url = BuildQuery("api/v1/audit-logs",
             ("varlik", varlik), ("varlikId", varlikId), ("islem", islem),
-            ("fromUnix", fromUnix?.ToString()), ("toUnix", toUnix?.ToString()),
+            ("fromUnix", fromUnix?.ToString()), ("toUnix", toUnix?.ToString()), ("search", search),
             ("page", page.ToString()), ("pageSize", pageSize.ToString()));
         return SendAsync<PagedResult<AuditLogDto>>(HttpMethod.Get, url, null, null, true, ct);
     }

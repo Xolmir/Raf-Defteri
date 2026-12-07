@@ -27,7 +27,10 @@ public sealed record WarningCreatedDto(
     WarningDto Ihtar,
     string UyeDurumu,
     int AktifIhtarSayisi,
-    bool OtomatikYasaklandi);
+    bool OtomatikYasaklandi)
+{
+    public bool? YeniYasakUygulandi { get; init; }
+}
 
 public sealed record DeactivateWarningRequest(
     string? Aciklama = null);

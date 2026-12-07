@@ -1,0 +1,19 @@
+@*
+   SPDX-FileCopyrightText: 2026 Xolmir
+   SPDX-License-Identifier: MIT
+*@
+
+@model IReadOnlyList<RafDefteri.Web.Controllers.DeskMetric>
+@{ ViewData["Title"] = T["Dashboard"]; }
+
+<h1>@T["Dashboard"]</h1>
+<div class="actions">
+    <a class="button" href="/staff/lend">@T["Lend"]</a>
+    <a class="button secondary" href="/staff/return">@T["Return"]</a>
+</div>
+<ul class="desk-metrics">
+    @foreach (var metric in Model)
+    {
+        <li><a href="@metric.Url"><span>@T[metric.Label]</span><strong>@Display.Text(metric.Value, T)</strong></a></li>
+    }
+</ul>

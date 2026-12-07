@@ -22,7 +22,8 @@ public sealed class CirculationService
     }
 
     public async Task<PagedResult<LoanListItemDto>> GetLoansAsync(
-        string? status, string? cardNumber, string? barcode, long? memberId, int page, int pageSize, CancellationToken ct)
+        string? status, string? cardNumber, string? barcode, long? memberId, int page, int pageSize, CancellationToken ct,
+        string? q = null, long? loanId = null)
     {
         (page, pageSize) = CatalogService.NormalizePage(page, pageSize);
         var today = _clock.TodayIstanbul;
@@ -39,6 +40,9 @@ public sealed class CirculationService
                 case "overdue":
                     where.Add("O.Iade_Zamani IS NULL AND O.Son_Teslim < @today");
                     break;
+                case "lost":
+                    where.Add("O.Iade_Zamani IS NULL AND N.Fiziksel_Durum = 'kayip'");
+                    break;
                 case "returned":
                     where.Add("O.Iade_Zamani IS NOT NULL");
                     break;
@@ -51,6 +55,13 @@ public sealed class CirculationService
             if (memberId.HasValue)
                 where.Add("O.Uye_Id = @mid");
 
+            if (loanId.HasValue)
+                where.Add("O.Odunc_Id = @loan");
+            if (!string.IsNullOrWhiteSpace(q))
+                where.Add("""
+                    (instr(tr_norm(U.Kart_No), tr_norm(@q)) > 0 OR instr(tr_norm(U.Ad_Soyad), tr_norm(@q)) > 0
+                     OR instr(tr_norm(N.Barkod), tr_norm(@q)) > 0 OR instr(tr_norm(K.Baslik), tr_norm(@q)) > 0)
+                    """);
             var whereSql = string.Join(" AND ", where);
 
             await using var cnt = conn.CreateSql($"""
@@ -58,9 +69,10 @@ public sealed class CirculationService
                 FROM Odunc O
                 JOIN Uye U ON U.Uye_Id = O.Uye_Id
                 JOIN Nusha N ON N.Nusha_Id = O.Nusha_Id
+                JOIN Kitap K ON K.Kitap_Id = N.Kitap_Id
                 WHERE {whereSql};
                 """);
-            BindLoanFilters(cnt, todayIso, cardNumber, barcode, memberId);
+            BindLoanFilters(cnt, todayIso, cardNumber, barcode, memberId, q, loanId);
             var total = Convert.ToInt32(await cnt.ExecuteScalarAsync(ct));
 
             var items = new List<LoanListItemDto>();
@@ -69,7 +81,13 @@ public sealed class CirculationService
                        O.Nusha_Id, N.Barkod, N.Kitap_Id, K.Baslik, N.Fiziksel_Durum,
                        O.Veren_Id, PV.Ad_Soyad, O.Iade_Alan_Id, PI.Ad_Soyad,
                        O.Verilis_Zamani, O.Verilis_Tarihi, O.Son_Teslim, O.Iade_Zamani,
-                       O.Gunluk_Ceza_Kurus, B.Borc_Id, B.Tutar_Kurus
+                       O.Gunluk_Ceza_Kurus, B.Borc_Id, B.Tutar_Kurus,
+                       CASE WHEN O.Iade_Zamani IS NOT NULL THEN (
+                           SELECT json_extract(IK.Ayrinti, '$.yeniFizikselDurum')
+                           FROM Islem_Kaydi IK WHERE IK.Varlik = 'Odunc' AND IK.Islem = 'Iade'
+                               AND IK.Varlik_Id = CAST(O.Odunc_Id AS TEXT)
+                           ORDER BY IK.Islem_Kaydi_Id DESC LIMIT 1
+                       ) END
                 FROM Odunc O
                 JOIN Uye U ON U.Uye_Id = O.Uye_Id
                 JOIN Nusha N ON N.Nusha_Id = O.Nusha_Id
@@ -78,12 +96,12 @@ public sealed class CirculationService
                 LEFT JOIN Personel PI ON PI.Personel_Id = O.Iade_Alan_Id
                 LEFT JOIN Borc B ON B.Odunc_Id = O.Odunc_Id
                 WHERE {whereSql}
-                ORDER BY O.Verilis_Zamani DESC
+                ORDER BY O.Verilis_Zamani DESC, O.Odunc_Id DESC
                 LIMIT @limit OFFSET @offset;
                 """)
                 .Param("@limit", pageSize)
                 .Param("@offset", (page - 1) * pageSize);
-            BindLoanFilters(cmd, todayIso, cardNumber, barcode, memberId);
+            BindLoanFilters(cmd, todayIso, cardNumber, barcode, memberId, q, loanId);
 
             await using var r = await cmd.ExecuteReaderAsync(ct);
             while (await r.ReadAsync(ct))
@@ -129,12 +147,16 @@ public sealed class CirculationService
                     daily,
                     overdueDays,
                     fine,
-                    borcId));
+                    borcId) { IadeFizikselDurum = r.IsDBNull(21) ? null : r.GetString(21) });
             }
 
             return CatalogService.BuildPage(items, page, pageSize, total);
         }, ct);
     }
+
+    public async Task<LoanListItemDto> GetLoanAsync(long loanId, CancellationToken ct) =>
+        (await GetLoansAsync(null, null, null, null, 1, 1, ct, loanId: loanId)).Items.SingleOrDefault()
+        ?? throw ApiException.NotFound($"Ödünç kaydı bulunamadı (#{loanId}).");
 
     public async Task<(LoanCreatedDto Loan, bool IsReplay)> CreateLoanAsync(string staffAccountId, CreateLoanRequest request, CancellationToken ct)
     {
@@ -527,7 +549,10 @@ public sealed class CirculationService
             var result = new LoanReturnResultDto(
                 foundLoanId, nushaId, foundBarcode, uyeId, nowUnix,
                 overdueDays, fineKurus, debtId, targetPhysical,
-                createdWarningId, finalMemberStatus, autoBanned);
+                createdWarningId, finalMemberStatus, autoBanned)
+            {
+                YeniYasakUygulandi = uyeDurum != MemberStatuses.Yasakli && finalMemberStatus == MemberStatuses.Yasakli
+            };
 
             await DatabaseBootstrapper.WriteAuditAsync(conn, staffAccountId, "Odunc", foundLoanId.ToString(), "Iade", nowUnix,
                 new
@@ -542,70 +567,93 @@ public sealed class CirculationService
         }, ct);
     }
 
-    public async Task<MarkOverdueLostResultDto> MarkOverdueLostAsync(string? triggerAccountId, CancellationToken ct)
+    public Task<IReadOnlyList<LostLoanDto>> GetLostCandidatesAsync(CancellationToken ct) =>
+        _db.ExecuteReadAsync(conn => ReadLostCandidatesAsync(conn, _clock.TodayIstanbul, null, false, ct), ct);
+
+    public Task<MarkOverdueLostResultDto> MarkOverdueLostAsync(string? triggerAccountId, CancellationToken ct) =>
+        MarkLostAsync(triggerAccountId, null, ct);
+
+    public Task<MarkOverdueLostResultDto> MarkSelectedLostAsync(string triggerAccountId, MarkLostRequest request, CancellationToken ct)
+    {
+        if (request.LoanIds is not { Count: > 0 } || request.LoanIds.Any(id => id <= 0))
+            throw ApiException.ValidationField("loanIds", "En az bir geçerli ödünç kaydı seçin.");
+
+        return MarkLostAsync(triggerAccountId, request.LoanIds, ct);
+    }
+
+    private Task<MarkOverdueLostResultDto> MarkLostAsync(string? triggerAccountId, IReadOnlyList<long>? loanIds, CancellationToken ct)
     {
         var today = _clock.TodayIstanbul;
-        var todayIso = _clock.TodayIstanbulIso;
         var nowUnix = _clock.UtcNowUnix;
 
-        return await _db.ExecuteWriteAsync(async (conn, _) =>
+        return _db.ExecuteWriteAsync(async (conn, _) =>
         {
-            var candidates = new List<(long OduncId, long NushaId, string Barkod, long UyeId, string UyeDurum, string SonTeslim, int KayipEsikGun, bool KayiptaYasakla)>();
-            await using (var cmd = conn.CreateSql("""
-                SELECT O.Odunc_Id, O.Nusha_Id, N.Barkod, O.Uye_Id, U.Durum, O.Son_Teslim,
-                       K.Kayip_Esik_Gun, K.Kayipta_Otomatik_Yasakla
-                FROM Odunc O
-                JOIN Nusha N ON N.Nusha_Id = O.Nusha_Id
-                JOIN Uye U ON U.Uye_Id = O.Uye_Id
-                JOIN Kural K ON K.Uye_Turu_Id = U.Uye_Turu_Id
-                WHERE O.Iade_Zamani IS NULL
-                  AND N.Fiziksel_Durum = 'kullanilabilir'
-                  AND O.Son_Teslim < @today;
-                """).Param("@today", todayIso))
-            await using (var r = await cmd.ExecuteReaderAsync(ct))
-            {
-                while (await r.ReadAsync(ct))
-                {
-                    var sonTeslim = r.GetString(5);
-                    var threshold = r.GetInt32(6);
-                    if (LibraryClock.CalculateOverdueDays(sonTeslim, today) >= threshold)
-                    {
-                        candidates.Add((
-                            r.GetInt64(0), r.GetInt64(1), r.GetString(2),
-                            r.GetInt64(3), r.GetString(4), sonTeslim,
-                            threshold, r.GetInt64(7) == 1));
-                    }
-                }
-            }
+            if (triggerAccountId is not null)
+                await RequireActiveStaffIdAsync(conn, triggerAccountId, ct);
 
+            var candidates = await ReadLostCandidatesAsync(conn, today, loanIds, loanIds is null, ct);
             var markedBarcodes = new List<string>();
             var autoBannedMembers = new HashSet<long>();
+            var operation = loanIds is null ? "OtomatikKayip" : "ElleKayip";
 
-            foreach (var c in candidates)
+            foreach (var loan in candidates)
             {
-                await using (var upd = conn.CreateSql("UPDATE Nusha SET Fiziksel_Durum = 'kayip' WHERE Nusha_Id = @nid;").Param("@nid", c.NushaId))
+                if (loanIds is null && loan.GecikmeGun < loan.KayipEsikGun)
+                    continue;
+
+                await using (var upd = conn.CreateSql("UPDATE Nusha SET Fiziksel_Durum = 'kayip' WHERE Nusha_Id = @nid;").Param("@nid", loan.NushaId))
                     await upd.ExecuteNonQueryAsync(ct);
 
-                markedBarcodes.Add(c.Barkod);
+                markedBarcodes.Add(loan.Barkod);
+                await DatabaseBootstrapper.WriteAuditAsync(conn, triggerAccountId, "Nusha", loan.NushaId.ToString(), operation, nowUnix,
+                    new { oduncId = loan.OduncId, barkod = loan.Barkod, uyeId = loan.UyeId, kayipEsikGun = loan.KayipEsikGun });
 
-                await DatabaseBootstrapper.WriteAuditAsync(conn, triggerAccountId, "Nusha", c.NushaId.ToString(), "OtomatikKayip", nowUnix,
-                    new { oduncId = c.OduncId, barkod = c.Barkod, uyeId = c.UyeId, kayipEsikGun = c.KayipEsikGun });
-
-                if (c.KayiptaYasakla && c.UyeDurum != MemberStatuses.Yasakli)
+                if (loan.KayiptaYasakla && loan.UyeDurumu != MemberStatuses.Yasakli && autoBannedMembers.Add(loan.UyeId))
                 {
-                    await using (var ban = conn.CreateSql("UPDATE Uye SET Durum = 'yasakli' WHERE Uye_Id = @uid;").Param("@uid", c.UyeId))
-                        await ban.ExecuteNonQueryAsync(ct);
-
-                    if (autoBannedMembers.Add(c.UyeId))
-                    {
-                        await DatabaseBootstrapper.WriteAuditAsync(conn, triggerAccountId, "Uye", c.UyeId.ToString(), "OtomatikYasakla", nowUnix,
-                            new { neden = "KayipKitap", oduncId = c.OduncId, barkod = c.Barkod });
-                    }
+                    await using var ban = conn.CreateSql("UPDATE Uye SET Durum = 'yasakli' WHERE Uye_Id = @uid;").Param("@uid", loan.UyeId);
+                    await ban.ExecuteNonQueryAsync(ct);
+                    await DatabaseBootstrapper.WriteAuditAsync(conn, triggerAccountId, "Uye", loan.UyeId.ToString(), "OtomatikYasakla", nowUnix,
+                        new { neden = "KayipKitap", oduncId = loan.OduncId, barkod = loan.Barkod });
                 }
             }
 
-            return new MarkOverdueLostResultDto(markedBarcodes.Count, markedBarcodes, autoBannedMembers.ToList());
+            return new MarkOverdueLostResultDto(markedBarcodes.Count, markedBarcodes, autoBannedMembers.ToList())
+            {
+                Loans = loanIds is null ? candidates.Where(loan => loan.GecikmeGun >= loan.KayipEsikGun).ToArray() : candidates
+            };
         }, ct);
+    }
+
+    private static async Task<IReadOnlyList<LostLoanDto>> ReadLostCandidatesAsync(
+        SqliteConnection conn, DateOnly today, IReadOnlyList<long>? loanIds, bool automatic, CancellationToken ct)
+    {
+        var candidates = new List<LostLoanDto>();
+        await using var cmd = conn.CreateSql("""
+            SELECT O.Odunc_Id, N.Nusha_Id, N.Barkod, B.Baslik, U.Uye_Id, U.Kart_No, U.Ad_Soyad,
+                   U.Durum, O.Son_Teslim,
+                   COALESCE(K.Kayip_Esik_Gun, Original.Kayip_Esik_Gun), COALESCE(K.Kayipta_Otomatik_Yasakla, Original.Kayipta_Otomatik_Yasakla)
+            FROM Odunc O
+            JOIN Nusha N ON N.Nusha_Id = O.Nusha_Id
+            JOIN Kitap B ON B.Kitap_Id = N.Kitap_Id
+            JOIN Uye U ON U.Uye_Id = O.Uye_Id
+            LEFT JOIN Kural K ON K.Uye_Turu_Id = U.Uye_Turu_Id
+            JOIN Kural Original ON Original.Kural_Id = O.Kural_Id
+            WHERE O.Iade_Zamani IS NULL AND N.Fiziksel_Durum <> 'kayip' AND O.Son_Teslim < @today
+              AND (@auto = 0 OR N.Fiziksel_Durum = 'kullanilabilir' AND K.Kural_Id IS NOT NULL)
+              AND (@loans IS NULL OR O.Odunc_Id IN (SELECT value FROM json_each(@loans)))
+            ORDER BY O.Son_Teslim, O.Odunc_Id;
+            """).Param("@today", today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
+                .Param("@loans", loanIds is null ? null : JsonSerializer.Serialize(loanIds))
+                .Param("@auto", automatic ? 1 : 0);
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+        {
+            var due = reader.GetString(8);
+            candidates.Add(new LostLoanDto(reader.GetInt64(0), reader.GetInt64(1), reader.GetString(2), reader.GetString(3),
+                reader.GetInt64(4), reader.GetString(5), reader.GetString(6), reader.GetString(7), due,
+                LibraryClock.CalculateOverdueDays(due, today), reader.GetInt32(9), reader.GetInt64(10) == 1));
+        }
+        return candidates;
     }
 
     public static async Task<(bool AutoBanned, int ActiveWarningCount)> EvaluateAutoBanAfterWarningAsync(
@@ -666,12 +714,14 @@ public sealed class CirculationService
         return r.GetInt64(0);
     }
 
-    private static void BindLoanFilters(SqliteCommand cmd, string todayIso, string? card, string? barcode, long? memberId)
+    private static void BindLoanFilters(SqliteCommand cmd, string todayIso, string? card, string? barcode, long? memberId, string? q, long? loanId)
     {
         cmd.Param("@today", todayIso);
         if (!string.IsNullOrWhiteSpace(card)) cmd.Param("@card", card);
         if (!string.IsNullOrWhiteSpace(barcode)) cmd.Param("@barcode", barcode);
         if (memberId.HasValue) cmd.Param("@mid", memberId.Value);
+        if (!string.IsNullOrWhiteSpace(q)) cmd.Param("@q", q.Trim());
+        if (loanId.HasValue) cmd.Param("@loan", loanId.Value);
     }
 }
 

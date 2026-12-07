@@ -26,7 +26,7 @@
             <select name="YazarIds" multiple size="7">
                 @foreach (var author in authors)
                 {
-                    <option value="@author.YazarId" selected="@selected.Contains(author.YazarId)">@author.AdSoyad</option>
+                    <option value="@author.YazarId" selected="@selected.Contains(author.YazarId)" disabled="@(!author.Aktif && !selected.Contains(author.YazarId))">@author.AdSoyad @(!author.Aktif ? "(" + T["Inactive"] + ")" : null)</option>
                 }
             </select>
         </label>

@@ -57,6 +57,9 @@ public sealed class RafDefteriIntegrationTests
         var m2 = await staff.GetMembersAsync(q: "şeyma");
         Assert.Contains(m2.Items, m => m.KartNo == "U-002");
 
+        var ascii = await staff.GetBooksAsync(q: "suc ve ceza");
+        Assert.Contains(ascii.Items, book => book.Baslik == "Suç ve Ceza");
+
         // "Oğuz Atay" via author search with "oğuz"
         var authors = await staff.GetAuthorsAsync(q: "oğuz");
         Assert.Contains(authors.Items, a => a.AdSoyad == "Oğuz Atay");
@@ -240,6 +243,53 @@ public sealed class RafDefteriIntegrationTests
         await admin.UpdateRuleAsync(u2.UyeTuruId, new UpdateRuleRequest(3, 15, 500, 5000, 30, MaxIhtar: 2, KayiptaOtomatikYasakla: true, Onayli: true));
         var u2AfterRule = await staff.GetMemberByCardAsync("U-002");
         Assert.Equal(MemberStatuses.Yasakli, u2AfterRule.Durum);
+    }
+
+    [Fact]
+    public async Task Selected_Lost_Loans_Use_Due_Date_And_Report_The_Actual_Member()
+    {
+        using var fx = new IsolatedServerFixture();
+        fx.Clock.SetOverride(new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.FromHours(3)));
+        using var staff = await fx.CreateAuthenticatedClientAsync("gorevli", "Gorevli123!");
+
+        var overdue = (await staff.CreateLoanAsync(new(Guid.NewGuid().ToString(), "U-001", "B-001"))).Data;
+        fx.Clock.SetOverride(new DateTimeOffset(2026, 12, 2, 10, 0, 0, TimeSpan.FromHours(3)));
+        var dueToday = (await staff.CreateLoanAsync(new(Guid.NewGuid().ToString(), "U-002", "B-002"))).Data;
+        fx.Clock.SetOverride(new DateTimeOffset(2026, 12, 17, 10, 0, 0, TimeSpan.FromHours(3)));
+
+        Assert.Equal(0, (await staff.MarkOverdueLostAsync()).MarkedCount);
+        var candidates = await staff.GetLostCandidatesAsync();
+        Assert.Contains(candidates, candidate => candidate.OduncId == overdue.OduncId);
+        Assert.DoesNotContain(candidates, candidate => candidate.OduncId == dueToday.OduncId);
+
+        var result = await staff.MarkLostAsync(new([overdue.OduncId, dueToday.OduncId]));
+        var marked = Assert.Single(result.Loans);
+        Assert.Equal("U-001", marked.KartNo);
+        Assert.Equal(overdue.UyeId, Assert.Single(result.AutoBannedMemberIds));
+        var banned = await staff.GetMemberByCardAsync("U-001");
+        Assert.Equal("KayipKitap", banned.YasakBilgisi?.Neden);
+        Assert.Equal(overdue.OduncId, banned.YasakBilgisi?.OduncId);
+        Assert.Equal(0, (await staff.MarkLostAsync(new([overdue.OduncId]))).MarkedCount);
+        Assert.Equal(PhysicalStates.Kullanilabilir, (await staff.GetLoanAsync(dueToday.OduncId)).FizikselDurum);
+    }
+
+    [Fact]
+    public async Task Returning_An_Old_Loan_By_Id_Cannot_Close_A_New_Loan_Of_The_Copy()
+    {
+        using var fx = new IsolatedServerFixture();
+        using var staff = await fx.CreateAuthenticatedClientAsync("gorevli", "Gorevli123!");
+        var first = (await staff.CreateLoanAsync(new(Guid.NewGuid().ToString(), "U-001", "B-001"))).Data;
+        await staff.ReturnLoanAsync(first.OduncId);
+        var next = (await staff.CreateLoanAsync(new(Guid.NewGuid().ToString(), "U-002", "B-001"))).Data;
+
+        var error = await Assert.ThrowsAsync<RafDefteriApiException>(() => staff.ReturnLoanAsync(first.OduncId));
+        Assert.Equal(ErrorCodes.LoanAlreadyReturned, error.ErrorCode);
+        var receipt = await staff.GetLoanAsync(first.OduncId);
+        Assert.Equal(first.KitapBaslik, receipt.KitapBaslik);
+        Assert.Equal("U-001", receipt.KartNo);
+        Assert.NotNull(receipt.IadeAlanAdSoyad);
+        Assert.Equal(PhysicalStates.Kullanilabilir, receipt.IadeFizikselDurum);
+        Assert.Null((await staff.GetLoanAsync(next.OduncId)).IadeZamani);
     }
 
     [Fact]

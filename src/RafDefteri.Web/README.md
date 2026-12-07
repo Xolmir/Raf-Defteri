@@ -34,7 +34,7 @@ Yayın klasöründen `dotnet RafDefteri.Web.dll` komutunu çalıştırın. Web o
 
 Arayüz metinleri `Localization/ui.json` dosyasında Türkçe ve İngilizce olarak tutulur. Tasarım değişkenleri `wwwroot/css/theme.css` dosyasındadır. Yerleşim ve bileşenler ayrı CSS dosyalarındadır.
 
-Haricî ödeme ekranı belge numarası ve kuruş cinsinden tutarla bir ödeme kaydı oluşturur. Yönetici yedeği dosyayı API sunucusunda oluşturur ve dönüşte dosya bilgilerini gösterir. Sunucunun OpenAPI sözleşmesi bu işlemler için geçerli yetenekleri tanımlar.
+Haricî ödeme ekranı belge numarası ve TL cinsinden tutarla bir ödeme kaydı oluşturur. Web, tutarı API’ye göndermeden önce tam kuruşa dönüştürür. Yönetici yedeği dosyayı API sunucusunda oluşturur ve dönüşte dosya bilgilerini gösterir. Sunucunun OpenAPI sözleşmesi bu işlemler için geçerli yetenekleri tanımlar.
 
 ## Test
 

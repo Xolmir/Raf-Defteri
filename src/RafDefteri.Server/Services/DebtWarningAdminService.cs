@@ -24,7 +24,7 @@ public sealed class DebtWarningAdminService
 
     // ==================== DEBTS & PAYMENTS ====================
 
-    public async Task<PagedResult<DebtDetailDto>> GetDebtsAsync(long? memberId, string? cardNumber, bool onlyUnpaid, int page, int pageSize, CancellationToken ct)
+    public async Task<PagedResult<DebtDetailDto>> GetDebtsAsync(long? memberId, string? cardNumber, bool onlyUnpaid, int page, int pageSize, CancellationToken ct, long? debtId = null)
     {
         (page, pageSize) = CatalogService.NormalizePage(page, pageSize);
         return await _db.ExecuteReadAsync(async conn =>
@@ -33,6 +33,7 @@ public sealed class DebtWarningAdminService
             if (memberId.HasValue) where.Add("VB.Uye_Id = @mid");
             if (!string.IsNullOrWhiteSpace(cardNumber)) where.Add("instr(tr_norm(U.Kart_No), tr_norm(@card)) > 0");
             if (onlyUnpaid) where.Add("VB.Kalan_Kurus > 0");
+            if (debtId.HasValue) where.Add("VB.Borc_Id = @debt");
             var whereSql = string.Join(" AND ", where);
 
             await using var cnt = conn.CreateSql($"""
@@ -43,6 +44,7 @@ public sealed class DebtWarningAdminService
                 """);
             if (memberId.HasValue) cnt.Param("@mid", memberId.Value);
             if (!string.IsNullOrWhiteSpace(cardNumber)) cnt.Param("@card", cardNumber);
+            if (debtId.HasValue) cnt.Param("@debt", debtId.Value);
             var total = Convert.ToInt32(await cnt.ExecuteScalarAsync(ct));
 
             var raw = new List<(long BorcId, long UyeId, string KartNo, string UyeAd, long OduncId, string Barkod, string Baslik, long Tutar, long Odenen, long Kalan, long Kesinlesme)>();
@@ -64,6 +66,7 @@ public sealed class DebtWarningAdminService
             {
                 if (memberId.HasValue) cmd.Param("@mid", memberId.Value);
                 if (!string.IsNullOrWhiteSpace(cardNumber)) cmd.Param("@card", cardNumber);
+                if (debtId.HasValue) cmd.Param("@debt", debtId.Value);
                 await using var r = await cmd.ExecuteReaderAsync(ct);
                 while (await r.ReadAsync(ct))
                 {
@@ -85,6 +88,10 @@ public sealed class DebtWarningAdminService
             return CatalogService.BuildPage(items, page, pageSize, total);
         }, ct);
     }
+
+    public async Task<DebtDetailDto> GetDebtAsync(long debtId, CancellationToken ct) =>
+        (await GetDebtsAsync(null, null, false, 1, 1, ct, debtId)).Items.SingleOrDefault()
+        ?? throw ApiException.NotFound($"Borç kaydı bulunamadı (#{debtId}).");
 
     public async Task<(DebtPaymentResultDto Result, bool IsReplay)> CreatePaymentAsync(
         string staffAccountId, long debtId, CreateDebtPaymentRequest request, CancellationToken ct)
@@ -204,6 +211,9 @@ public sealed class DebtWarningAdminService
         }, ct);
     }
 
+    public Task<WarningDto> GetWarningAsync(long warningId, CancellationToken ct) =>
+        _db.ExecuteReadAsync(conn => ReadWarningByIdAsync(conn, warningId, ct), ct);
+
     public async Task<WarningCreatedDto> CreateWarningAsync(string staffAccountId, CreateWarningRequest request, CancellationToken ct)
     {
         var tur = request.Tur?.Trim() ?? string.Empty;
@@ -261,7 +271,10 @@ public sealed class DebtWarningAdminService
                 new { uyeId = request.UyeId, oduncId = request.OduncId, tur, aciklama, otomatikYasaklandi = autoBanned });
 
             var dto = await ReadWarningByIdAsync(conn, warningId, ct);
-            return new WarningCreatedDto(dto, finalStatus, activeCount, autoBanned);
+            return new WarningCreatedDto(dto, finalStatus, activeCount, autoBanned)
+            {
+                YeniYasakUygulandi = uyeDurum != MemberStatuses.Yasakli && finalStatus == MemberStatuses.Yasakli
+            };
         }, ct);
     }
 
@@ -460,7 +473,7 @@ public sealed class DebtWarningAdminService
     // ==================== AUDIT LOGS, DASHBOARD, BACKUP ====================
 
     public async Task<PagedResult<AuditLogDto>> GetAuditLogsAsync(
-        string? varlik, string? varlikId, string? islem, long? fromUnix, long? toUnix, int page, int pageSize, CancellationToken ct)
+        string? varlik, string? varlikId, string? islem, long? fromUnix, long? toUnix, int page, int pageSize, CancellationToken ct, string? search = null)
     {
         (page, pageSize) = CatalogService.NormalizePage(page, pageSize);
         return await _db.ExecuteReadAsync(async conn =>
@@ -471,24 +484,44 @@ public sealed class DebtWarningAdminService
             if (!string.IsNullOrWhiteSpace(islem)) where.Add("IK.Islem = @i");
             if (fromUnix.HasValue) where.Add("IK.Zaman >= @from");
             if (toUnix.HasValue) where.Add("IK.Zaman <= @to");
+            if (!string.IsNullOrWhiteSpace(search))
+                where.Add("""
+                    (instr(tr_norm(IK.Varlik_Id), tr_norm(@search)) > 0
+                     OR instr(tr_norm(COALESCE(AU.UserName, '')), tr_norm(@search)) > 0
+                     OR instr(tr_norm(COALESCE(P.Ad_Soyad, '')), tr_norm(@search)) > 0
+                     OR instr(tr_norm(COALESCE(N.Barkod, json_extract(IK.Ayrinti, '$.barkod'), json_extract(IK.Ayrinti, '$.returnResult.Barkod'), '')), tr_norm(@search)) > 0
+                     OR instr(tr_norm(COALESCE(json_extract(IK.Ayrinti, '$.kartNo'), '')), tr_norm(@search)) > 0
+                     OR instr(tr_norm(COALESCE(U.Kart_No, '')), tr_norm(@search)) > 0
+                     OR instr(tr_norm(COALESCE(U.Ad_Soyad, '')), tr_norm(@search)) > 0)
+                    """);
             var whereSql = string.Join(" AND ", where);
+            const string sources = """
+                FROM Islem_Kaydi IK
+                LEFT JOIN AspNetUsers AU ON AU.Id = IK.Hesap_Id
+                LEFT JOIN Personel P ON P.Hesap_Id = IK.Hesap_Id
+                LEFT JOIN Odunc O ON IK.Varlik = 'Odunc' AND O.Odunc_Id = CAST(IK.Varlik_Id AS INTEGER)
+                LEFT JOIN Nusha N ON N.Nusha_Id = O.Nusha_Id
+                LEFT JOIN Uye U ON U.Uye_Id = COALESCE(O.Uye_Id,
+                    CASE WHEN IK.Varlik = 'Uye' THEN CAST(IK.Varlik_Id AS INTEGER) END,
+                    json_extract(IK.Ayrinti, '$.uyeId'), json_extract(IK.Ayrinti, '$.returnResult.UyeId'))
+                """;
 
-            await using var cnt = conn.CreateSql($"SELECT COUNT(1) FROM Islem_Kaydi IK WHERE {whereSql};");
-            BindAuditFilters(cnt, varlik, varlikId, islem, fromUnix, toUnix);
+
+            await using var cnt = conn.CreateSql($"SELECT COUNT(1) {sources} WHERE {whereSql};");
+            BindAuditFilters(cnt, varlik, varlikId, islem, fromUnix, toUnix, search);
             var total = Convert.ToInt32(await cnt.ExecuteScalarAsync(ct));
 
             var items = new List<AuditLogDto>();
             await using var cmd = conn.CreateSql($"""
                 SELECT IK.Islem_Kaydi_Id, IK.Hesap_Id, AU.UserName, IK.Varlik, IK.Varlik_Id, IK.Islem, IK.Zaman, IK.Ayrinti
-                FROM Islem_Kaydi IK
-                LEFT JOIN AspNetUsers AU ON AU.Id = IK.Hesap_Id
+                {sources}
                 WHERE {whereSql}
                 ORDER BY IK.Zaman DESC, IK.Islem_Kaydi_Id DESC
                 LIMIT @limit OFFSET @offset;
                 """)
                 .Param("@limit", pageSize)
                 .Param("@offset", (page - 1) * pageSize);
-            BindAuditFilters(cmd, varlik, varlikId, islem, fromUnix, toUnix);
+            BindAuditFilters(cmd, varlik, varlikId, islem, fromUnix, toUnix, search);
 
             await using var r = await cmd.ExecuteReaderAsync(ct);
             while (await r.ReadAsync(ct))
@@ -663,12 +696,13 @@ public sealed class DebtWarningAdminService
             r.GetInt64(5), r.GetString(6),
             r.GetString(7), r.GetString(8), r.GetInt64(9), r.GetInt64(10) == 1);
 
-    private static void BindAuditFilters(SqliteCommand cmd, string? varlik, string? varlikId, string? islem, long? fromUnix, long? toUnix)
+    private static void BindAuditFilters(SqliteCommand cmd, string? varlik, string? varlikId, string? islem, long? fromUnix, long? toUnix, string? search)
     {
         if (!string.IsNullOrWhiteSpace(varlik)) cmd.Param("@v", varlik);
         if (!string.IsNullOrWhiteSpace(varlikId)) cmd.Param("@vid", varlikId);
         if (!string.IsNullOrWhiteSpace(islem)) cmd.Param("@i", islem);
         if (fromUnix.HasValue) cmd.Param("@from", fromUnix.Value);
         if (toUnix.HasValue) cmd.Param("@to", toUnix.Value);
+        if (!string.IsNullOrWhiteSpace(search)) cmd.Param("@search", search.Trim());
     }
 }

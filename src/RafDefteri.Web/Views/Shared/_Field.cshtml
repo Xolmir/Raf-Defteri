@@ -32,7 +32,7 @@ else
         else
         {
             <input name="@Model.Name" type="@Model.Type" value="@value" required="@Model.Required"
-                   autocomplete="@autocomplete" spellcheck="false"
+                   autocomplete="@autocomplete" spellcheck="false" inputmode="@Model.InputMode"
                    placeholder="@(Model.Placeholder is string p ? T[p] : null)"
                    data-suggest="@Model.Suggest"
                    data-suggest-on-focus="@(Model.Suggest != null ? "true" : null)" />

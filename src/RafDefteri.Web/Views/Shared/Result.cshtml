@@ -5,6 +5,17 @@
 
 @model ResultPage
 @{ ViewData["Title"] = T[Model.Title]; }
-<h1>@T[Model.Title]</h1>
-<partial name="_Table" model="Model.Data" />
-<a class="button" href="@Model.Back">@T["Back"]</a>
+<section class="record-result">
+    <h1>@T[Model.Title]</h1>
+    <partial name="_Facts" model="Model.Data" />
+    <div class="actions">
+        @if (Model.Links is { } links)
+        {
+            @foreach (var link in links)
+            {
+                <a class="button secondary" href="@link.Url">@T[link.Label]</a>
+            }
+        }
+        <a class="button" href="@Model.Back">@T["Back"]</a>
+    </div>
+</section>

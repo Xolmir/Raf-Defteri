@@ -64,6 +64,15 @@ public sealed class SuggestController(LibraryApi library, LibrarySessions sessio
     }
 
     [Authorize(Policy = "Staff")]
+    [HttpGet("/staff/suggest/authors")]
+    public async Task<IActionResult> StaffAuthors(string? q, CancellationToken ct)
+    {
+        var authors = await sessions.Require(User).GetAuthorsAsync(q: CleanQuery(q), pageSize: MaxResults, ct: ct);
+        return Ok(authors.Items.Select(a => new SuggestItem(a.AdSoyad, a.AdSoyad,
+            $"{a.KitapSayisi} {text["Books"]} · {text[a.Aktif ? "Active" : "Inactive"]}", $"/staff/authors/{a.YazarId}")));
+    }
+
+    [Authorize(Policy = "Staff")]
     [HttpGet("/staff/suggest/members")]
     public async Task<IActionResult> StaffMembers(string? q, bool onlyActive = true, string valueMode = "card", CancellationToken ct = default)
     {
@@ -132,6 +141,7 @@ public sealed class SuggestController(LibraryApi library, LibrarySessions sessio
                 if (!string.IsNullOrEmpty(term) &&
                     !ContainsTr(copy.Barkod, term) &&
                     !ContainsTr(book.Baslik, term) &&
+                    !ContainsTr(book.Isbn, term) &&
                     !book.Yazarlar.Any(a => ContainsTr(a.AdSoyad, term)))
                 {
                     continue;
@@ -153,21 +163,12 @@ public sealed class SuggestController(LibraryApi library, LibrarySessions sessio
     {
         var term = CleanQuery(q);
         var api = sessions.Require(User);
-        var loans = await api.GetLoansAsync(status: "open", page: 1, pageSize: 50, ct: ct);
-
-        var filtered = loans.Items
-            .Where(l => string.IsNullOrEmpty(term) ||
-                        ContainsTr(l.Barkod, term) ||
-                        ContainsTr(l.KitapBaslik, term) ||
-                        ContainsTr(l.UyeAdSoyad, term) ||
-                        ContainsTr(l.KartNo, term))
-            .Take(MaxResults)
-            .Select(l => new SuggestItem(
-                l.Barkod,
-                $"{l.Barkod} — {l.KitapBaslik}",
-                $"{l.UyeAdSoyad} ({l.KartNo}) · {text["Due"]}: {l.SonTeslim}"))
-            .ToList();
-
+        var loans = await api.GetLoansAsync(status: "open", pageSize: MaxResults, ct: ct, q: term);
+        var filtered = loans.Items.Select(l => new SuggestItem(
+            l.Barkod,
+            $"{l.Barkod} — {l.KitapBaslik}",
+            $"{l.UyeAdSoyad} ({l.KartNo}) · {text["Due"]}: {l.SonTeslim}",
+            $"/staff/return?barcode={Uri.EscapeDataString(l.Barkod)}"));
         return Ok(filtered);
     }
 

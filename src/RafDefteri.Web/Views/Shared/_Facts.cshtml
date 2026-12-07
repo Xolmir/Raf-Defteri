@@ -1,0 +1,15 @@
+@*
+   SPDX-FileCopyrightText: 2026 Xolmir
+   SPDX-License-Identifier: MIT
+*@
+
+@model Table
+@foreach (var row in Model.Rows)
+{
+    <dl class="record-facts">
+        @for (var i = 0; i < Model.Columns.Length; i++)
+        {
+            <div><dt>@T[Model.Columns[i]]</dt><dd>@Display.Text(row.Cells[i], T)</dd></div>
+        }
+    </dl>
+}

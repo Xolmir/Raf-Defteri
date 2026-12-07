@@ -12,24 +12,45 @@ namespace RafDefteri.Web.Controllers;
 public sealed class StaffMembersController(LibrarySessions sessions) : WorkController(sessions)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Members(string? q, int page = 1, CancellationToken ct = default)
+    public async Task<IActionResult> Members(string? q, int page = 1, string? status = null, CancellationToken ct = default)
     {
-        var data = await Api.GetMembersAsync(q, page: page, ct: ct);
+        var data = await Api.GetMembersAsync(q, durum: status, page: page, ct: ct);
+        UiLink Filter(string label, string? value) =>
+            new(label, Url.Action(nameof(Members), new { q, status = value })!, status == value);
         return Screen(new("Members", [new(["FullName", "CardNumber", "MemberType", "Status", "OpenLoans", "Balance"],
             data.Items.Select(m => With(Link("Manage", "/staff/members/", m.UyeId), m.AdSoyad, m.KartNo, m.UyeTuruAd,
                 m.Durum, m.AktifOduncSayisi, Display.Money(m.KalanBorcKurus))))],
-            [new("NewMember", "/staff/members/new")], "/staff/members", q, new(data.Page, data.TotalPages, p => Url.Action(nameof(Members), new { q, page = p })!),
-            SearchSuggest: "/staff/suggest/members?onlyActive=false"));
+            [new("NewMember", "/staff/members/new"), Filter("All", null), Filter("BannedMembers", MemberStatuses.Yasakli)],
+            "/staff/members", q, new(data.Page, data.TotalPages, p => Url.Action(nameof(Members), new { q, status, page = p })!),
+            SearchFields: status is null ? null : new Dictionary<string, string?> { ["status"] = status }));
     }
 
     [HttpGet("{id:long}")]
     public async Task<IActionResult> Member(long id, CancellationToken ct)
     {
         var data = await Api.GetMemberAsync(id, ct);
-        var actions = new List<UiLink> { new("Edit", $"/staff/members/{id}/edit"), new("NewWarning", $"/staff/warnings/new?memberId={id}") };
+        var card = Uri.EscapeDataString(data.KartNo);
+        var actions = new List<UiLink>
+        {
+            new("Edit", $"/staff/members/{id}/edit"), new("NewWarning", $"/staff/warnings/new?memberId={id}"),
+            new("Loans", $"/staff/loans?q={card}"), new("Debts", $"/staff/debts?q={card}&onlyUnpaid=false"),
+            new("Warnings", $"/staff/warnings?memberId={id}&onlyActive=false")
+        };
         actions.Add(data.HesapId is null ? new("LinkAccount", $"/staff/members/{id}/link") : new("ResetPassword", $"/staff/members/{id}/password"));
-        return Screen(new(data.AdSoyad, [new(["CardNumber", "MemberType", "Status", "UserName", "OpenLoans", "Balance", "ActiveWarnings"],
-            [Line(data.KartNo, data.UyeTuruAd, data.Durum, data.UserName, data.AktifOduncSayisi, Display.Money(data.KesinKalanBorcKurus), data.AktifIhtarSayisi)])], actions));
+        var summaries = new List<Table>
+        {
+            new(["CardNumber", "MemberType", "Status", "UserName", "Email", "OpenLoans", "Balance", "EstimatedFee", "ActiveWarnings"],
+                [Line(data.KartNo, data.UyeTuruAd, data.Durum, data.UserName, data.Email, data.AktifOduncSayisi,
+                    Display.Money(data.KesinKalanBorcKurus), Display.Money(data.AcikGecikmeTahminiKurus), data.AktifIhtarSayisi)])
+        };
+        if (data.YasakBilgisi is { } ban)
+        {
+            summaries.Add(new(["BanReason", "BanDate", "BanAppliedBy"],
+                [Line(ban.Neden, Display.Date(ban.Zaman), ban.PersonelAdSoyad ?? "SystemActor")]));
+            if (ban.OduncId is long loanId)
+                actions.Add(new("BanLoan", $"/staff/loans/{loanId}"));
+        }
+        return Screen(new Screen(data.AdSoyad, [], actions) { Summaries = summaries });
     }
 
     [HttpGet("new")]
@@ -74,8 +95,12 @@ public sealed class StaffMembersController(LibrarySessions sessions) : WorkContr
     }
 
     [HttpGet("{id:long}/password")]
-    public IActionResult PasswordReset(long id) =>
-        Editor("ResetPassword", $"/staff/members/{id}/password", $"/staff/members/{id}", Password("NewPassword"));
+    public async Task<IActionResult> PasswordReset(long id, CancellationToken ct)
+    {
+        var member = await Api.GetMemberAsync(id, ct);
+        return EditWithContext("ResetPassword", $"/staff/members/{id}/password", $"/staff/members/{id}",
+            new(["Member", "CardNumber", "UserName"], [Line(member.AdSoyad, member.KartNo, member.UserName)]), [Password("NewPassword")]);
+    }
 
     [HttpPost("{id:long}/password")]
     public async Task<IActionResult> PasswordReset(long id, ResetPasswordRequest request, CancellationToken ct)

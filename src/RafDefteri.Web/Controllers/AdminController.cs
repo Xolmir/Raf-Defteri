@@ -4,6 +4,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RafDefteri.Contracts;
+using RafDefteri.ClientSdk;
 
 namespace RafDefteri.Web.Controllers;
 
@@ -20,10 +21,7 @@ public sealed class AdminController(LibrarySessions sessions, UiText text) : Wor
         var types = await Api.GetMemberTypesAsync(ct);
         var recent = await Api.GetAuditLogsAsync(page: 1, pageSize: 5, ct: ct);
 
-        return Screen(new("Administration", [
-            new(["Instance", "Environment", "Date", "StaffCount", "MemberTypeCount", "OpenLoans", "Balance"],
-                [Line(health.Instance, health.Environment, health.TodayIstanbul, staff.Count(s => s.Aktif), types.Count, summary.ActiveLoans, Display.Money(summary.UnpaidDebtTotalKurus))],
-                Heading: "Dashboard"),
+        return Screen(new Screen("Administration", [
             new(["Date", "UserName", "Entity", "Operation", "Details"],
                 recent.Items.Select(e => Line(Display.Date(e.Zaman), e.UserName,
                     AuditDetails.Label("Entity", e.Varlik, text), AuditDetails.Label("Action", e.Islem, text),
@@ -33,8 +31,15 @@ public sealed class AdminController(LibrarySessions sessions, UiText text) : Wor
             new("NewStaff", "/admin/staff/new"),
             new("NewMemberType", "/admin/rules/new"),
             new("Backup", "/admin/server/backup"),
-            new("Audit", "/admin/audit")
-        ]));
+            new("Audit", "/admin/audit"), new("Overdue", "/staff/loans?status=overdue"),
+            new("Lost", "/staff/loans?status=lost"), new("BannedMembers", "/staff/members?status=yasakli")
+        ])
+        {
+            Summaries = [new(["Instance", "Environment", "Date", "StaffCount", "MemberTypeCount", "OpenLoans", "Overdue", "Lost", "BannedMembers", "ActiveWarnings", "Balance"],
+                [Line(health.Instance, health.Environment, health.TodayIstanbul, staff.Count(s => s.Aktif), types.Count,
+                    summary.ActiveLoans, summary.OverdueLoans, summary.LostCopies, summary.BannedMembers, summary.ActiveWarnings,
+                    Display.Money(summary.UnpaidDebtTotalKurus))])]
+        });
     }
 
     [HttpGet("staff")]
@@ -63,8 +68,8 @@ public sealed class AdminController(LibrarySessions sessions, UiText text) : Wor
     public async Task<IActionResult> Staff(long id, CancellationToken ct)
     {
         var staff = (await Api.GetStaffAsync(ct: ct)).FirstOrDefault(s => s.PersonelId == id);
-        return staff is null ? NotFound() : Editor("EditStaff", $"/admin/staff/{id}", "/admin/staff",
-            Text("AdSoyad", staff.AdSoyad), Toggle("Aktif", staff.Aktif), Role(staff.Rol));
+        return staff is null ? NotFound() : EditWithContext("EditStaff", $"/admin/staff/{id}", "/admin/staff",
+            StaffContext(staff), [Text("AdSoyad", staff.AdSoyad), Toggle("Aktif", staff.Aktif), Role(staff.Rol)], "StaffAccessNote");
     }
 
     [HttpPost("staff/{id:long}")]
@@ -76,8 +81,15 @@ public sealed class AdminController(LibrarySessions sessions, UiText text) : Wor
     }
 
     [HttpGet("staff/{id:long}/password")]
-    public IActionResult ResetPassword(long id) =>
-        Editor("ResetPassword", $"/admin/staff/{id}/password", "/admin/staff", Password("NewPassword"));
+    public async Task<IActionResult> ResetPassword(long id, CancellationToken ct)
+    {
+        var staff = (await Api.GetStaffAsync(ct: ct)).FirstOrDefault(item => item.PersonelId == id);
+        return staff is null ? NotFound() : EditWithContext("ResetPassword", $"/admin/staff/{id}/password", "/admin/staff",
+            StaffContext(staff), [Password("NewPassword")], submitLabel: "ResetPassword");
+    }
+
+    private static Table StaffContext(StaffDto staff) =>
+        new(["FullName", "UserName", "Email", "Role"], [Line(staff.AdSoyad, staff.UserName, staff.Email, staff.Rol)]);
 
     [HttpPost("staff/{id:long}/password")]
     public async Task<IActionResult> ResetPassword(long id, ResetPasswordRequest request, CancellationToken ct)
@@ -91,10 +103,11 @@ public sealed class AdminController(LibrarySessions sessions, UiText text) : Wor
     public async Task<IActionResult> Rules(CancellationToken ct)
     {
         var data = await Api.GetMemberTypesAsync(ct);
-        return Screen(new("Rules", [new(["MemberType", "LoanLimit", "LoanDays", "DailyFee", "DebtLimit", "WarningLimit", "Approved"],
+        return Screen(new("Rules", [new(["MemberType", "LoanLimit", "LoanDays", "DailyFee", "DebtLimit", "WarningLimit", "KayipEsikGun", "KayiptaOtomatikYasakla", "Approved"],
             data.Select(t => With(Link("EditRule", "/admin/rules/", t.UyeTuruId), t.Ad, t.Kural?.MaxKitap, t.Kural?.SureGun,
                 t.Kural is { } rule ? Display.Money(rule.GunlukCezaKurus) : null,
-                t.Kural is { } limits ? Display.Money(limits.BorcSiniriKurus) : null, t.Kural?.MaxIhtar, t.Kural?.Onayli)))],
+                t.Kural is { } limits ? Display.Money(limits.BorcSiniriKurus) : null, t.Kural?.MaxIhtar,
+                t.Kural?.KayipEsikGun, t.Kural?.KayiptaOtomatikYasakla, t.Kural?.Onayli)))],
             [new("NewMemberType", "/admin/rules/new")]));
     }
 
@@ -115,30 +128,102 @@ public sealed class AdminController(LibrarySessions sessions, UiText text) : Wor
         var type = (await Api.GetMemberTypesAsync(ct)).FirstOrDefault(t => t.UyeTuruId == id);
         if (type is null) return NotFound();
         var rule = type.Kural;
-        return Editor("EditRule", $"/admin/rules/{id}", "/admin/rules", Number("MaxKitap", rule?.MaxKitap),
-            Number("SureGun", rule?.SureGun), Number("GunlukCezaKurus", rule?.GunlukCezaKurus),
-            Number("BorcSiniriKurus", rule?.BorcSiniriKurus), Number("KayipEsikGun", rule?.KayipEsikGun),
-            Number("MaxIhtar", rule?.MaxIhtar), Toggle("KayiptaOtomatikYasakla", rule?.KayiptaOtomatikYasakla ?? false),
-            Toggle("Onayli", rule?.Onayli ?? false));
+        var form = rule is null ? new RuleEditorForm() : new RuleEditorForm
+        {
+            MaxKitap = rule.MaxKitap, SureGun = rule.SureGun,
+            GunlukCezaTl = LiraAmount.Format(rule.GunlukCezaKurus), BorcSiniriTl = LiraAmount.Format(rule.BorcSiniriKurus),
+            KayipEsikGun = rule.KayipEsikGun, MaxIhtar = rule.MaxIhtar,
+            KayiptaOtomatikYasakla = rule.KayiptaOtomatikYasakla, Onayli = rule.Onayli
+        };
+        return RuleEditor(type, form);
     }
 
+    private IActionResult RuleEditor(MemberTypeWithRuleDto type, RuleEditorForm form, string? error = null) =>
+        EditWithContext("EditRule", $"/admin/rules/{type.UyeTuruId}", "/admin/rules",
+            new(["MemberType", "WarningLimit", "KayipEsikGun"], [Line(type.Ad, type.Kural?.MaxIhtar, type.Kural?.KayipEsikGun)]),
+            [Number("MaxKitap", form.MaxKitap), Number("SureGun", form.SureGun), Lira("GunlukCezaTl", form.GunlukCezaTl),
+             Lira("BorcSiniriTl", form.BorcSiniriTl), Number("KayipEsikGun", form.KayipEsikGun),
+             Number("MaxIhtar", form.MaxIhtar), Toggle("KayiptaOtomatikYasakla", form.KayiptaOtomatikYasakla),
+             Toggle("Onayli", form.Onayli)], "RuleChangeNote", error: error);
+
     [HttpPost("rules/{id:long}")]
-    public async Task<IActionResult> Rule(long id, UpdateRuleRequest request, CancellationToken ct)
+    public async Task<IActionResult> Rule(long id, RuleEditorForm form, CancellationToken ct)
     {
-        if (!ModelState.IsValid) return Invalid();
-        await Api.UpdateRuleAsync(id, request, ct);
-        return Saved("/admin/rules");
+        var type = (await Api.GetMemberTypesAsync(ct)).FirstOrDefault(item => item.UyeTuruId == id);
+        if (type is null) return NotFound();
+        if (!LiraAmount.TryParse(form.GunlukCezaTl, out var dailyFee) || !LiraAmount.TryParse(form.BorcSiniriTl, out var debtLimit))
+        {
+            Response.StatusCode = 400;
+            return RuleEditor(type, form, "InvalidRuleLira");
+        }
+        if (!ModelState.IsValid || form.MaxKitap is null || form.SureGun is null || form.KayipEsikGun is null || form.MaxIhtar is null)
+        {
+            Response.StatusCode = 400;
+            return RuleEditor(type, form, "InvalidRuleValues");
+        }
+
+        var request = new UpdateRuleRequest(form.MaxKitap.Value, form.SureGun.Value, dailyFee, debtLimit,
+            form.KayipEsikGun.Value, form.MaxIhtar.Value, form.KayiptaOtomatikYasakla, form.Onayli);
+        RuleDto result;
+        try { result = await Api.UpdateRuleAsync(id, request, ct); }
+        catch (RafDefteriApiException ex) when (ex.StatusCode == 400)
+        {
+            Response.StatusCode = 400;
+            var errors = ex.Problem?.Errors;
+            var invalidLimit = errors?.ContainsKey("gunlukCezaKurus") == true || errors?.ContainsKey("borcSiniriKurus") == true;
+            return RuleEditor(type, form, invalidLimit ? "InvalidRuleLiraLimit" : "InvalidRuleValues");
+        }
+        return Screen(new Screen("RuleRecorded", [new(["FullName", "CardNumber"],
+            result.YeniYasaklananUyeler.Select(member => With(new("Members", $"/staff/members/{member.UyeId}"), member.AdSoyad, member.KartNo)),
+            Heading: "NewlyBannedMembers", EmptyMessage: "NoNewBans")], [new("Rules", "/admin/rules")])
+        {
+            Summaries = [new(["MemberType", "DailyFee", "DebtLimit", "WarningLimit", "KayipEsikGun"],
+                [Line(type.Ad, Display.Money(result.GunlukCezaKurus), Display.Money(result.BorcSiniriKurus),
+                    result.MaxIhtar, result.KayipEsikGun)])]
+        });
     }
 
     [HttpGet("audit")]
-    public async Task<IActionResult> Audit(string? q, int page = 1, CancellationToken ct = default)
+    public async Task<IActionResult> Audit(string? q, string? entity, string? operation, DateOnly? from, DateOnly? to,
+        int page = 1, CancellationToken ct = default)
     {
-        var data = await Api.GetAuditLogsAsync(varlik: q, page: page, ct: ct);
-        return Screen(new("Audit", [new(["Date", "UserName", "Entity", "EntityId", "Operation", "Details"],
-            data.Items.Select(e => Line(Display.Date(e.Zaman), e.UserName,
-                AuditDetails.Label("Entity", e.Varlik, text), e.VarlikId, AuditDetails.Label("Action", e.Islem, text),
-                AuditDetails.Parse(e.AyrintiJson, text))))],
-            [], "/admin/audit", q, new(data.Page, data.TotalPages, p => Url.Action(nameof(Audit), new { q, page = p })!)));
+        var operations = new[] { "Iade", "Giris", "Cikis", "OtomatikKayip", "ElleKayip", "OtomatikYasakla", "Yasakla", "Olustur", "Guncelle", "PasifEt", "Yedekle", "YedekGeriYukle" };
+        var entities = new[] { "Odunc", "Nusha", "Uye", "Ihtar", "Borc_Odeme", "Kural", "Kitap", "Yazar", "Personel", "Sistem", "Auth", "Uye_Turu" };
+        var search = q?.Trim();
+        var typedOperation = operations.FirstOrDefault(value =>
+            string.Equals(AuditDetails.Label("Action", value, text), search, StringComparison.CurrentCultureIgnoreCase)
+            || value == "Iade" && string.Equals(search, "İade", StringComparison.CurrentCultureIgnoreCase));
+        var typedEntity = entities.FirstOrDefault(value => string.Equals(value, search, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(AuditDetails.Label("Entity", value, text), search, StringComparison.CurrentCultureIgnoreCase));
+        var data = await Api.GetAuditLogsAsync(varlik: entity ?? typedEntity, islem: operation ?? typedOperation,
+            fromUnix: AuditDate(from, TimeOnly.MinValue), toUnix: AuditDate(to, TimeOnly.MaxValue),
+            page: page, ct: ct, search: typedOperation is null && typedEntity is null ? search : null);
+        var rows = data.Items.Select(e =>
+        {
+            var url = e.Varlik switch
+            {
+                "Odunc" => "/staff/loans/",
+                "Uye" => "/staff/members/",
+                "Kitap" => "/staff/books/",
+                "Personel" => "/admin/staff/",
+                "Yazar" => "/staff/authors/",
+                _ => null
+            };
+            var links = url is not null && long.TryParse(e.VarlikId, out var id) ? new[] { Link("Details", url, id) } : [];
+            return new Row([Display.Date(e.Zaman), e.UserName ?? "SystemActor", AuditDetails.Label("Entity", e.Varlik, text),
+                e.VarlikId, AuditDetails.Label("Action", e.Islem, text), AuditDetails.Parse(e.AyrintiJson, text)], links);
+        });
+        return View("Audit", new AuditPage(q, entity, operation, from, to, entities, operations,
+            new(["Date", "UserName", "Entity", "EntityId", "Operation", "Details"], rows),
+            new(data.Page, data.TotalPages, p => Url.Action(nameof(Audit), new { q, entity, operation, from, to, page = p })!)));
+    }
+
+    private static long? AuditDate(DateOnly? date, TimeOnly time)
+    {
+        if (!date.HasValue || date.Value == DateOnly.MinValue || date.Value == DateOnly.MaxValue) return null;
+        var local = date.Value.ToDateTime(time);
+        var zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul");
+        return new DateTimeOffset(local, zone.GetUtcOffset(local)).ToUnixTimeSeconds();
     }
 
     [HttpGet("server")]
@@ -160,10 +245,16 @@ public sealed class AdminController(LibrarySessions sessions, UiText text) : Wor
     }
 
     [HttpGet("server/backup")]
-    public IActionResult Backup() => Editor("Backup", "/admin/server/backup", "/admin/server");
+    public async Task<IActionResult> Backup(CancellationToken ct)
+    {
+        var health = await Api.GetHealthAsync(ct);
+        return EditWithContext("Backup", "/admin/server/backup", "/admin/server",
+            new(["Instance", "Environment", "Date"], [Line(health.Instance, health.Environment, health.TodayIstanbul)]),
+            [], "BackupNote", "Backup");
+    }
 
     [HttpPost("server/backup")]
-    public async Task<IActionResult> Backup(CancellationToken ct)
+    public async Task<IActionResult> BackupConfirm(CancellationToken ct)
     {
         var backup = await Api.CreateBackupAsync(ct);
         return Result("BackupCreated", "/admin/server", ["FileName", "Size", "Date"], backup.FileName, backup.SizeBytes, Display.Date(backup.CreatedAtUnix));
@@ -178,17 +269,19 @@ public sealed class AdminController(LibrarySessions sessions, UiText text) : Wor
     }
 
     [HttpGet("server/backups/restore")]
-    public IActionResult RestoreBackup(string fileName)
+    public async Task<IActionResult> RestoreBackup(string fileName, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(fileName)) return BadRequest();
-        return Editor("RestoreBackup",
-            $"/admin/server/backups/restore?fileName={Uri.EscapeDataString(fileName)}",
-            "/admin/server",
-            new Field("FileName", "FileName", fileName, Required: true));
+        var backup = (await Api.GetBackupsAsync(ct)).FirstOrDefault(item => item.FileName == fileName);
+        if (backup is null) return NotFound();
+        return EditWithContext("RestoreBackup", $"/admin/server/backups/restore?fileName={Uri.EscapeDataString(backup.FileName)}",
+            "/admin/server", new(["FileName", "Size", "Date"],
+                [Line(backup.FileName, backup.SizeBytes, Display.Date(backup.CreatedAtUnix))]),
+            [], "RestoreBackupNote", "RestoreBackup");
     }
 
     [HttpPost("server/backups/restore")]
-    public async Task<IActionResult> RestoreBackupConfirm(string fileName, CancellationToken ct)
+    public async Task<IActionResult> RestoreBackupConfirm([FromQuery] string fileName, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(fileName)) return Invalid();
         var res = await Api.RestoreBackupAsync(fileName, ct);
@@ -197,4 +290,21 @@ public sealed class AdminController(LibrarySessions sessions, UiText text) : Wor
     }
 
     private static Field Role(string current) => Select("Rol", current, Roles.Gorevli, Roles.Yonetici);
+}
+
+
+public sealed record AuditPage(string? Query, string? Entity, string? Operation, DateOnly? From, DateOnly? To,
+    IReadOnlyList<string> Entities, IReadOnlyList<string> Operations, Table Rows, PageNavigation Pages);
+
+
+public sealed class RuleEditorForm
+{
+    public int? MaxKitap { get; set; }
+    public int? SureGun { get; set; }
+    public string? GunlukCezaTl { get; set; }
+    public string? BorcSiniriTl { get; set; }
+    public int? KayipEsikGun { get; set; }
+    public int? MaxIhtar { get; set; }
+    public bool KayiptaOtomatikYasakla { get; set; }
+    public bool Onayli { get; set; }
 }

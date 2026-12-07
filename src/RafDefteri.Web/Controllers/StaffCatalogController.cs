@@ -12,13 +12,18 @@ namespace RafDefteri.Web.Controllers;
 public sealed class StaffCatalogController(LibrarySessions sessions) : WorkController(sessions)
 {
     [HttpGet("books")]
-    public async Task<IActionResult> Books(string? q, int page = 1, CancellationToken ct = default)
+    public async Task<IActionResult> Books(string? q, int page = 1, bool? active = null, CancellationToken ct = default)
     {
-        var data = await Api.GetBooksAsync(q, page: page, ct: ct);
+        var data = await Api.GetBooksAsync(q, aktif: active, page: page, ct: ct);
         return Screen(new("Books", [new(["Title", "ISBN", "Active", "Copies", "OnShelf"],
             data.Items.Select(b => With(Link("Manage", "/staff/books/", b.KitapId), b.Baslik, b.Isbn, b.Aktif, b.ToplamNusha, b.RaftakiNusha)))],
-            [new("NewBook", "/staff/books/new")], "/staff/books", q, new(data.Page, data.TotalPages, p => Url.Action(nameof(Books), new { q, page = p })!),
-            SearchSuggest: "/staff/suggest/books"));
+            [new("NewBook", "/staff/books/new"),
+             new("All", Url.Action(nameof(Books), new { q })!, active is null),
+             new("Active", Url.Action(nameof(Books), new { q, active = true })!, active == true),
+             new("Inactive", Url.Action(nameof(Books), new { q, active = false })!, active == false)],
+             "/staff/books", q, new(data.Page, data.TotalPages, p => Url.Action(nameof(Books), new { q, active, page = p })!),
+             SearchSuggest: active.HasValue ? null : "/staff/suggest/books",
+             SearchFields: active.HasValue ? new Dictionary<string, string?> { ["active"] = active.Value ? "true" : "false" } : null));
     }
 
     [HttpGet("books/{id:long}")]
@@ -33,7 +38,7 @@ public sealed class StaffCatalogController(LibrarySessions sessions) : WorkContr
                 var links = new List<UiLink>();
                 if (book.Aktif && c.Durum == CopyStatuses.Rafta)
                     links.Add(new("Lend", $"/staff/lend?barcode={Uri.EscapeDataString(c.Barkod)}"));
-                else if (c.Durum == CopyStatuses.Oduncte)
+                else if (c.SonTeslim is not null)
                     links.Add(new("Return", $"/staff/return?barcode={Uri.EscapeDataString(c.Barkod)}"));
                 links.Add(new("Edit", $"/staff/books/{id}/copies/{c.NushaId}"));
                 return new Row([c.Barkod, c.RafNo, c.Durum, c.FizikselDurum, c.SonTeslim], links);
@@ -49,23 +54,17 @@ public sealed class StaffCatalogController(LibrarySessions sessions) : WorkContr
     public async Task<IActionResult> ShelfStatus(long id, CancellationToken ct)
     {
         var book = await Api.GetBookAsync(id, ct);
-        return Editor(book.Aktif ? "RemoveFromShelf" : "RestoreToShelf",
-            $"/staff/books/{id}/shelf-status", $"/staff/books/{id}");
+        var title = book.Aktif ? "RemoveFromShelf" : "RestoreToShelf";
+        return EditWithContext(title, $"/staff/books/{id}/shelf-status", $"/staff/books/{id}",
+            new(["Book", "ISBN", "Copies", "OnShelf"], [Line(book.Baslik, book.Isbn, book.ToplamNusha, book.RaftakiNusha)]),
+            [Hidden("active", book.Aktif ? "false" : "true")], book.Aktif ? "RemoveFromShelfNote" : null, title);
     }
 
     [HttpPost("books/{id:long}/shelf-status")]
-    public async Task<IActionResult> ShelfStatusConfirm(long id, CancellationToken ct)
+    public async Task<IActionResult> ShelfStatusConfirm(long id, bool? active, CancellationToken ct)
     {
-        var book = await Api.GetBookAsync(id, ct);
-        await Api.UpdateBookAsync(id, new UpdateBookRequest(
-            book.Baslik,
-            book.Isbn,
-            book.Baski,
-            book.YayinYili,
-            book.BaskiYili,
-            book.Konu,
-            !book.Aktif,
-            book.Yazarlar.Select(a => a.YazarId).ToList()), ct);
+        if (!active.HasValue || !ModelState.IsValid) return RedirectToAction(nameof(ShelfStatus), new { id });
+        await Api.SetBookAvailabilityAsync(id, new(active.Value), ct);
         return Saved($"/staff/books/{id}");
     }
 
@@ -124,8 +123,11 @@ public sealed class StaffCatalogController(LibrarySessions sessions) : WorkContr
     public async Task<IActionResult> Copy(long id, long copyId, CancellationToken ct)
     {
         var copy = (await Api.GetBookCopiesAsync(id, ct)).FirstOrDefault(c => c.NushaId == copyId);
-        return copy is null ? NotFound() : Editor("EditCopy", $"/staff/books/{id}/copies/{copyId}", $"/staff/books/{id}",
-            Text("RafNo", copy.RafNo), Condition(copy.FizikselDurum));
+        if (copy is null) return NotFound();
+        var book = await Api.GetBookAsync(id, ct);
+        return EditWithContext("EditCopy", $"/staff/books/{id}/copies/{copyId}", $"/staff/books/{id}",
+            new(["Book", "Barcode", "Status", "Due"], [Line(book.Baslik, copy.Barkod, copy.Durum, copy.SonTeslim)]),
+            [Text("RafNo", copy.RafNo), Condition(copy.FizikselDurum)]);
     }
 
     [HttpPost("books/{id:long}/copies/{copyId:long}")]
@@ -144,7 +146,7 @@ public sealed class StaffCatalogController(LibrarySessions sessions) : WorkContr
         return Screen(new("Authors", [new(["FullName", "Active", "Books"],
             data.Items.Select(a => With(Link("Edit", "/staff/authors/", a.YazarId), a.AdSoyad, a.Aktif, a.KitapSayisi)))],
             [new("NewAuthor", "/staff/authors/new")], "/staff/authors", q, new(data.Page, data.TotalPages, p => Url.Action(nameof(Authors), new { q, page = p })!),
-            SearchSuggest: "/suggest/authors"));
+            SearchSuggest: "/staff/suggest/authors"));
     }
 
     [HttpGet("authors/new")]
@@ -162,7 +164,9 @@ public sealed class StaffCatalogController(LibrarySessions sessions) : WorkContr
     public async Task<IActionResult> Author(long id, CancellationToken ct)
     {
         var author = await Api.GetAuthorAsync(id, ct);
-        return Editor("EditAuthor", $"/staff/authors/{id}", "/staff/authors", Text("AdSoyad", author.AdSoyad), Toggle("Aktif", author.Aktif));
+        return EditWithContext("EditAuthor", $"/staff/authors/{id}", "/staff/authors",
+            new(["FullName", "Books"], [Line(author.AdSoyad, author.Kitaplar.Count)]),
+            [Text("AdSoyad", author.AdSoyad), Toggle("Aktif", author.Aktif)]);
     }
 
     [HttpPost("authors/{id:long}")]

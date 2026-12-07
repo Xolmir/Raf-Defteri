@@ -43,7 +43,10 @@ public sealed record LoanListItemDto(
     long GunlukCezaKurus,
     int GecikmeGun,
     long TahminiVeyaKesinCezaKurus,
-    long? BorcId);
+    long? BorcId)
+{
+    public string? IadeFizikselDurum { get; init; }
+}
 
 public sealed record MemberLoanDto(
     long OduncId,
@@ -85,12 +88,24 @@ public sealed record LoanReturnResultDto(
     string YeniFizikselDurum,
     long? OlusturulanIhtarId,
     string UyeDurumu,
-    bool OtomatikYasaklandi);
+    bool OtomatikYasaklandi)
+{
+    public bool? YeniYasakUygulandi { get; init; }
+}
+
+public sealed record LostLoanDto(
+    long OduncId, long NushaId, string Barkod, string KitapBaslik, long UyeId, string KartNo,
+    string UyeAdSoyad, string UyeDurumu, string SonTeslim, int GecikmeGun, int KayipEsikGun, bool KayiptaYasakla);
+
+public sealed record MarkLostRequest(IReadOnlyList<long> LoanIds);
 
 public sealed record MarkOverdueLostResultDto(
     int MarkedCount,
     IReadOnlyList<string> MarkedBarcodes,
-    IReadOnlyList<long> AutoBannedMemberIds);
+    IReadOnlyList<long> AutoBannedMemberIds)
+{
+    public IReadOnlyList<LostLoanDto> Loans { get; init; } = [];
+}
 
 public sealed record DebtPaymentItemDto(
     long BorcOdemeId,
