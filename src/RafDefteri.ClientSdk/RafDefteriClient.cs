@@ -223,6 +223,9 @@ public sealed class RafDefteriClient : IDisposable
     public Task<IReadOnlyList<WarningDto>> GetMyWarningsAsync(bool onlyActive = true, CancellationToken ct = default) =>
         SendAsync<IReadOnlyList<WarningDto>>(HttpMethod.Get, $"api/v1/me/warnings?onlyActive={onlyActive.ToString().ToLowerInvariant()}", null, null, true, ct);
 
+    public Task<IReadOnlyList<MemberNotificationDto>> GetMyNotificationsAsync(CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<MemberNotificationDto>>(HttpMethod.Get, "api/v1/me/notifications", null, null, true, ct);
+
     // ==================== MEMBERS ====================
 
     public Task<PagedResult<MemberSummaryDto>> GetMembersAsync(

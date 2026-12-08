@@ -72,6 +72,8 @@ public sealed record MemberDetailDto(
 
 public sealed record MemberBanDto(string Neden, long Zaman, string? PersonelAdSoyad, long? OduncId);
 
+public sealed record MemberNotificationDto(long Id, string Tur, string Aciklama, long Zaman);
+
 public sealed record CreateMemberRequest(
     string KartNo,
     string AdSoyad,

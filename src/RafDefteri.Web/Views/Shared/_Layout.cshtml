@@ -43,6 +43,7 @@
             {
                 <a href="/account">@T["Account"]</a>
                 <form method="post" asp-action="Logout" asp-controller="Account"><button class="quiet" type="submit">@T["Logout"]</button></form>
+                @if (User.IsInRole(Roles.Uye)) { <partial name="_MemberNotifications" /> }
             }
             else { <a class="button small" href="/login">@T["Login"]</a> }
         </div>

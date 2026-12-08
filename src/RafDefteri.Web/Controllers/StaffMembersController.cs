@@ -39,9 +39,9 @@ public sealed class StaffMembersController(LibrarySessions sessions) : WorkContr
         actions.Add(data.HesapId is null ? new("LinkAccount", $"/staff/members/{id}/link") : new("ResetPassword", $"/staff/members/{id}/password"));
         var summaries = new List<Table>
         {
-            new(["CardNumber", "MemberType", "Status", "UserName", "Email", "OpenLoans", "Balance", "EstimatedFee", "ActiveWarnings"],
+            new(["CardNumber", "MemberType", "Status", "UserName", "Email", "OpenLoans", "Balance", "EstimatedFee", "ActiveWarnings", "WarningLimit"],
                 [Line(data.KartNo, data.UyeTuruAd, data.Durum, data.UserName, data.Email, data.AktifOduncSayisi,
-                    Display.Money(data.KesinKalanBorcKurus), Display.Money(data.AcikGecikmeTahminiKurus), data.AktifIhtarSayisi)])
+                    Display.Money(data.KesinKalanBorcKurus), Display.Money(data.AcikGecikmeTahminiKurus), data.AktifIhtarSayisi, data.Kural?.MaxIhtar)])
         };
         if (data.YasakBilgisi is { } ban)
         {

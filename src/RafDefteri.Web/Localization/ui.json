@@ -75,6 +75,34 @@
     "Üye türleri ve kurallar",
     "Membership rules"
   ],
+  "Notifications": [
+    "Bildirimler",
+    "Notifications"
+  ],
+  "NotificationsEmpty": [
+    "Henüz bildiriminiz yok.",
+    "You have no notifications yet."
+  ],
+  "NotificationsLoading": [
+    "Bildirimler yükleniyor…",
+    "Loading notifications…"
+  ],
+  "NotificationsError": [
+    "Bildirimler alınamadı. Tekrar açıp deneyin.",
+    "Could not load notifications. Reopen to try again."
+  ],
+  "DismissNotification": [
+    "Bildirimi kapat",
+    "Dismiss notification"
+  ],
+  "NoticeWarningReceived": [
+    "İhtar aldınız",
+    "You received a warning"
+  ],
+  "NoticeBorrowingSuspended": [
+    "Ödünç alma yetkiniz askıya alındı",
+    "Your borrowing privileges were suspended"
+  ],
   "Audit": [
     "Denetim kayıtları",
     "Audit log"
@@ -1525,8 +1553,8 @@
     "Changing a role or deactivating staff ends their current session. At least one administrator must remain active."
   ],
   "RuleChangeNote": [
-    "Yeni ihtar sınırına ulaşmış aktif üyelerin ödünç yetkisi, kural kaydedildiğinde askıya alınır.",
-    "Saving this rule suspends borrowing for active members who have reached the new warning limit."
+    "Aktif ihtar sayısı sınıra ulaşan üyelerin ödünç yetkisi askıya alınır. İhtar sınırını 0 yapmak sayıya bağlı otomatik yasağı kapatır.",
+    "Members who reach the active warning limit lose borrowing privileges. Set the warning limit to 0 to turn off suspensions based on warning count."
   ],
   "RuleRecorded": [
     "Kural kaydedildi",

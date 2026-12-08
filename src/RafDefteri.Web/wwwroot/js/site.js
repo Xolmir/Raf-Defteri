@@ -20,6 +20,7 @@
             update();
         });
 
+        initMemberNotifications();
         initAutocomplete();
         for (const controller of document.querySelectorAll("[data-select-all]")) {
             const checkboxes = [...controller.form.elements].filter(field => field.name === controller.dataset.selectAll);
@@ -34,6 +35,124 @@
             });
         }
     });
+
+    function initMemberNotifications() {
+        const widget = document.querySelector("[data-member-notifications]");
+        if (!widget) return;
+
+        const button = widget.querySelector(".notification-toggle");
+        const panel = widget.querySelector(".notification-panel");
+        const count = widget.querySelector(".notification-count");
+        const status = widget.querySelector(".notification-state");
+        const list = widget.querySelector(".notification-list");
+        const toasts = widget.querySelector(".notification-toasts");
+        const content = widget.querySelector(".notification-content");
+        const dismiss = widget.querySelector(".notification-dismiss");
+        const storageKey = `rafdefteri.notifications.${widget.dataset.account}`;
+        let state = new Map();
+        let notifications = [];
+        let request = null;
+
+        const readState = () => {
+            try {
+                const saved = localStorage.getItem(storageKey);
+                if (saved) state = new Map(JSON.parse(saved));
+            } catch {}
+        };
+        const saveState = () => {
+            try { localStorage.setItem(storageKey, JSON.stringify([...state])); } catch {}
+        };
+        const showStatus = message => {
+            status.textContent = message;
+            status.hidden = !message;
+        };
+        const card = (tag, className, notification) => {
+            const element = document.createElement(tag);
+            element.className = className;
+            element.classList.toggle("notification-suspension", notification.isSuspension);
+            const fields = content.content.cloneNode(true);
+            fields.querySelector("strong").textContent = notification.title;
+            fields.querySelector("p").textContent = notification.detail;
+            fields.querySelector("small").textContent = notification.date;
+            element.append(fields);
+            return element;
+        };
+        const showToast = notification => {
+            const toast = card("div", "notification-toast", notification);
+            const close = dismiss.content.cloneNode(true);
+            close.querySelector("button").addEventListener("click", () => {
+                toast.remove();
+                button.focus();
+            });
+            toast.append(close);
+            toasts.append(toast);
+            const expire = () => {
+                if (!toast.isConnected) return;
+                if (toast.matches(":hover, :focus-within")) setTimeout(expire, 1000);
+                else toast.remove();
+            };
+            setTimeout(expire, 9000);
+        };
+        const updateBadge = () => {
+            const unread = notifications.filter(item => state.get(item.id) !== "read").length;
+            count.textContent = unread;
+            count.hidden = unread === 0;
+        };
+        const markRead = () => {
+            for (const item of notifications) state.set(item.id, "read");
+            saveState();
+            updateBadge();
+        };
+        const refresh = async () => {
+            if (request) return;
+            if (!notifications.length) showStatus(status.dataset.loading);
+            request = fetch(widget.dataset.endpoint, { headers: { Accept: "application/json" } });
+            try {
+                const response = await request;
+                if (!response.ok) throw new Error("Notification request failed");
+                notifications = await response.json();
+                readState();
+                const pending = notifications.filter(item => !state.has(item.id));
+                state = new Map(notifications.map(item => [item.id, state.get(item.id) ?? "notified"]));
+                list.replaceChildren(...notifications.map(item => card("li", "notification-item", item)));
+                showStatus(notifications.length ? "" : status.dataset.empty);
+                if (panel.hidden) {
+                    for (const item of pending.slice(0, 3)) showToast(item);
+                    saveState();
+                    updateBadge();
+                } else {
+                    markRead();
+                }
+            } catch {
+                showStatus(status.dataset.error);
+            } finally {
+                request = null;
+            }
+        };
+        const setOpen = open => {
+            panel.hidden = !open;
+            button.setAttribute("aria-expanded", String(open));
+        };
+        button.addEventListener("click", () => {
+            const open = panel.hidden;
+            setOpen(open);
+            if (open) {
+                toasts.replaceChildren();
+                if (notifications.length) markRead();
+                refresh();
+            }
+        });
+        document.addEventListener("click", event => {
+            if (!widget.contains(event.target)) setOpen(false);
+        });
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && !panel.hidden) {
+                setOpen(false);
+                button.focus();
+            }
+        });
+        refresh();
+    }
 
     function initAutocomplete() {
         const inputs = document.querySelectorAll("input[data-suggest]");

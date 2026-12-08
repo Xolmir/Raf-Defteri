@@ -54,6 +54,53 @@ tbody tr:hover { background: var(--paper); }
 .back { display: inline-block; margin-bottom: 1rem; }
 .form-page { max-width: 41rem; }
 .notice, .empty { padding: .75rem 1rem; border: 1px solid var(--line); background: var(--surface); }
+
+.masthead { position: relative; }
+.notification-toggle { gap: .4rem; }
+.notification-count { min-width: 1.35rem; padding-inline: .27rem; border-radius: 1rem; background: var(--accent-soft); color: var(--ink); text-align: center; font-size: .75rem; }
+.notification-panel {
+    position: absolute; z-index: 50; inset-block-start: calc(100% + .55rem);
+    inset-inline-end: max(var(--gap), calc((100% - var(--page)) / 2));
+    width: min(23rem, calc(100vw - 2 * var(--gap))); background: var(--surface);
+    border: 1px solid var(--strong-line); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.notification-panel header { padding: .8rem 1rem; border-bottom: 1px solid var(--line); }
+.notification-panel h2 { font-size: 1.25rem; margin: 0; }
+.notification-state { margin: 0; padding: .75rem 1rem; color: var(--muted); }
+.notification-list { list-style: none; padding: 0; margin: 0; max-height: min(22rem, 47dvh); overflow-y: auto; }
+.notification-item { padding: .65rem 1rem; }
+.notification-item + .notification-item { border-top: 1px solid var(--line); }
+.notification-item p, .notification-toast p { margin: .15rem 0; overflow-wrap: anywhere; }
+.notification-item small, .notification-toast small { color: var(--muted); }
+.notification-suspension strong { color: var(--stamp); }
+.notification-link { display: block; border-top: 1px solid var(--line); padding: .6rem 1rem; }
+.notification-toasts {
+    position: absolute; z-index: 51; inset-block-start: calc(100% + .55rem);
+    inset-inline-end: max(var(--gap), calc((100% - var(--page)) / 2));
+    width: min(22rem, calc(100vw - 2 * var(--gap))); max-height: 85dvh; overflow-y: auto;
+    display: grid; gap: .55rem; pointer-events: none;
+}
+.notification-toast {
+    position: relative; padding: .65rem 2.4rem .65rem .85rem; background: var(--surface);
+    border: 1px solid var(--strong-line); border-inline-start: 4px solid var(--accent);
+    border-radius: var(--radius); pointer-events: auto;
+}
+.notification-toast.notification-suspension { border-inline-start-color: var(--stamp); }
+.notification-toast button { position: absolute; inset-block-start: .35rem; inset-inline-end: .35rem; padding: .1rem .45rem; font-size: 1.15rem; }
+@media (prefers-reduced-motion: no-preference) {
+    .notification-toast { animation: notification-arrive 180ms ease-out both; }
+    .notification-toast:nth-child(2) { animation-delay: 100ms; }
+    .notification-toast:nth-child(3) { animation-delay: 200ms; }
+    @keyframes notification-arrive {
+        from { opacity: 0; transform: translateY(-.5rem); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+}
+@media (max-width: 610px) {
+    .preferences:has(.member-notifications) { justify-content: flex-end; column-gap: .5rem; }
+    .notification-panel { inset-inline: var(--gap); width: auto; }
+}
+
 .member-card { box-shadow: var(--shadow); }
 .card-number { margin: 1rem 0 0; font: bold 1.45rem var(--mono); }
 .ledger { display: grid; }

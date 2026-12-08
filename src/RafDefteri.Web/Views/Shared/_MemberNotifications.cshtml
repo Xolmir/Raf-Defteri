@@ -1,0 +1,28 @@
+@*
+   SPDX-FileCopyrightText: 2026 Xolmir
+   SPDX-License-Identifier: MIT
+*@
+
+@using System.Security.Claims
+
+<div class="member-notifications" data-member-notifications
+     data-endpoint="@Url.Action("Notifications", "Member")" data-account="@User.FindFirstValue(ClaimTypes.NameIdentifier)">
+    <button class="quiet notification-toggle" type="button" aria-controls="member-notification-panel" aria-expanded="false">
+        @T["Notifications"] <span class="notification-count" hidden></span>
+    </button>
+    <section class="notification-panel" id="member-notification-panel" aria-labelledby="member-notification-title" hidden>
+        <header><h2 id="member-notification-title">@T["Notifications"]</h2></header>
+        <p class="notification-state" role="status" data-empty="@T["NotificationsEmpty"]" data-error="@T["NotificationsError"]" data-loading="@T["NotificationsLoading"]"></p>
+        <ul class="notification-list"></ul>
+        <a class="notification-link" href="/member/warnings">@T["MyWarnings"]</a>
+    </section>
+    <div class="notification-toasts" role="log" aria-label="@T["Notifications"]"></div>
+    <template class="notification-content">
+        <strong></strong>
+        <p></p>
+        <small></small>
+    </template>
+    <template class="notification-dismiss">
+        <button class="quiet" type="button" aria-label="@T["DismissNotification"]">×</button>
+    </template>
+</div>

@@ -342,18 +342,30 @@ public sealed class MemberAndRuleService
                     throw ApiException.NotFound($"Üye türü bulunamadı (#{request.UyeTuruId}).");
             }
 
-            await using var current = conn.CreateSql("SELECT Durum FROM Uye WHERE Uye_Id = @id;").Param("@id", memberId);
-            var previous = await current.ExecuteScalarAsync(ct) as string;
+            string previousStatus;
+            long previousTypeId;
+            await using (var current = conn.CreateSql("SELECT Durum, Uye_Turu_Id FROM Uye WHERE Uye_Id = @id;").Param("@id", memberId))
+            await using (var reader = await current.ExecuteReaderAsync(ct))
+            {
+                if (!await reader.ReadAsync(ct))
+                    throw ApiException.NotFound($"Üye bulunamadı (#{memberId}).");
+                previousStatus = reader.GetString(0);
+                previousTypeId = reader.GetInt64(1);
+            }
+
             await using var upd = conn.CreateSql("UPDATE Uye SET Ad_Soyad = @ad, Uye_Turu_Id = @ut, Durum = @d WHERE Uye_Id = @id;")
                 .Param("@ad", adSoyad)
                 .Param("@ut", request.UyeTuruId)
                 .Param("@d", durum)
                 .Param("@id", memberId);
-            if (await upd.ExecuteNonQueryAsync(ct) == 0)
-                throw ApiException.NotFound($"Üye bulunamadı (#{memberId}).");
+            await upd.ExecuteNonQueryAsync(ct);
 
             await DatabaseBootstrapper.WriteAuditAsync(conn, accountId, "Uye", memberId.ToString(), "Guncelle", _clock.UtcNowUnix,
-                new { adSoyad, uyeTuruId = request.UyeTuruId, oncekiDurum = previous, durum });
+                new { adSoyad, uyeTuruId = request.UyeTuruId, oncekiDurum = previousStatus, durum });
+
+            if (durum == MemberStatuses.Aktif && previousTypeId != request.UyeTuruId)
+                await CirculationService.EvaluateWarningAutoBanAsync(conn, accountId, memberId, request.UyeTuruId,
+                    warningType: null, durum, _clock.UtcNowUnix, ct);
 
             return await ReadMemberDetailAsync(conn, "U.Uye_Id = @p", memberId, ct);
         }, ct);
@@ -595,7 +607,38 @@ public sealed class MemberAndRuleService
         }, ct);
     }
 
+    public async Task<IReadOnlyList<MemberNotificationDto>> GetMyNotificationsAsync(string accountId, CancellationToken ct)
+    {
+        return await _db.ExecuteReadAsync(async conn =>
+        {
+            var memberId = await RequireMemberIdByAccountAsync(conn, accountId, ct);
+            await using var command = conn.CreateSql($"""
+                SELECT I.Ihtar_Id AS Id, 'ihtar' AS Tur, I.Aciklama AS Aciklama, I.Zaman AS Zaman
+                FROM Ihtar I WHERE I.Uye_Id = @memberId
+                UNION ALL
+                SELECT IK.Islem_Kaydi_Id, 'yasak', COALESCE(json_extract(IK.Ayrinti, '$.neden'), 'GorevliKarari'), IK.Zaman
+                FROM Islem_Kaydi IK
+                WHERE IK.Varlik = 'Uye' AND IK.Varlik_Id = @entityId AND {MemberBanAuditFilter}
+                ORDER BY Zaman DESC, Tur DESC, Id DESC LIMIT 30;
+                """).Param("@memberId", memberId)
+                .Param("@entityId", memberId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+            var notifications = new List<MemberNotificationDto>();
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+                notifications.Add(new(reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetInt64(3)));
+
+            return notifications;
+        }, ct);
+    }
+
     // ==================== HELPERS ====================
+
+    private const string MemberBanAuditFilter = """
+        (IK.Islem IN ('Yasakla', 'OtomatikYasakla') OR
+         json_extract(IK.Ayrinti, '$.durum') = 'yasakli' AND
+         (IK.Islem = 'Olustur' OR IK.Islem = 'Guncelle' AND json_extract(IK.Ayrinti, '$.oncekiDurum') <> 'yasakli'))
+        """;
 
     private async Task<MemberDetailDto> ReadMemberDetailAsync(SqliteConnection conn, string whereClause, object paramValue, CancellationToken ct)
     {
@@ -654,18 +697,14 @@ public sealed class MemberAndRuleService
 
     private static async Task<MemberBanDto?> ReadCurrentBanAsync(SqliteConnection conn, long memberId, CancellationToken ct)
     {
-        await using var command = conn.CreateSql("""
+        await using var command = conn.CreateSql($"""
             SELECT IK.Zaman, COALESCE(P.Ad_Soyad, AU.UserName),
                    COALESCE(json_extract(IK.Ayrinti, '$.neden'), 'GorevliKarari'),
                    json_extract(IK.Ayrinti, '$.oduncId')
             FROM Islem_Kaydi IK
             LEFT JOIN Personel P ON P.Hesap_Id = IK.Hesap_Id
             LEFT JOIN AspNetUsers AU ON AU.Id = IK.Hesap_Id
-            WHERE IK.Varlik = 'Uye' AND IK.Varlik_Id = @member AND (
-                IK.Islem IN ('Yasakla', 'OtomatikYasakla') OR
-                json_extract(IK.Ayrinti, '$.durum') = 'yasakli' AND
-                (IK.Islem = 'Olustur' OR IK.Islem = 'Guncelle' AND json_extract(IK.Ayrinti, '$.oncekiDurum') <> 'yasakli')
-            )
+            WHERE IK.Varlik = 'Uye' AND IK.Varlik_Id = @member AND {MemberBanAuditFilter}
             AND IK.Islem_Kaydi_Id > COALESCE((
                 SELECT MAX(Clear.Islem_Kaydi_Id) FROM Islem_Kaydi Clear
                 WHERE Clear.Varlik = 'Uye' AND Clear.Varlik_Id = @member AND Clear.Islem = 'Guncelle'

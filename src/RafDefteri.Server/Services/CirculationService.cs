@@ -528,7 +528,7 @@ public sealed class CirculationService
                 await insW.ExecuteNonQueryAsync(ct);
                 createdWarningId = await conn.LastInsertRowIdAsync();
 
-                var (bannedNow, _) = await EvaluateAutoBanAfterWarningAsync(
+                var (bannedNow, _) = await EvaluateWarningAutoBanAsync(
                     conn, staffAccountId, uyeId, uyeTuruId, request.Ihtar.Tur, finalMemberStatus, nowUnix, ct);
                 if (bannedNow)
                 {
@@ -656,12 +656,12 @@ public sealed class CirculationService
         return candidates;
     }
 
-    public static async Task<(bool AutoBanned, int ActiveWarningCount)> EvaluateAutoBanAfterWarningAsync(
+    public static async Task<(bool AutoBanned, int ActiveWarningCount)> EvaluateWarningAutoBanAsync(
         SqliteConnection conn,
         string? actorAccountId,
         long uyeId,
         long uyeTuruId,
-        string warningType,
+        string? warningType,
         string currentMemberStatus,
         long nowUnix,
         CancellationToken ct)

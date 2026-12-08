@@ -9,7 +9,7 @@ namespace RafDefteri.Web.Controllers;
 [Authorize(Policy = "Member")]
 [Route("member")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class MemberController(LibrarySessions sessions) : Controller
+public sealed class MemberController(LibrarySessions sessions, UiText text) : Controller
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct) =>
@@ -46,6 +46,20 @@ public sealed class MemberController(LibrarySessions sessions) : Controller
         var data = await sessions.Require(User).GetMyWarningsAsync(onlyActive: false, ct);
         return Screen(new("MyWarnings", [new(["Type", "Description", "Date", "Active"],
             data.Select(w => Table.Line(w.Tur, w.Aciklama, Display.Date(w.Zaman), w.Aktif)))], []));
+    }
+
+    [HttpGet("notifications")]
+    public async Task<IActionResult> Notifications(CancellationToken ct)
+    {
+        var notifications = await sessions.Require(User).GetMyNotificationsAsync(ct);
+        return Json(notifications.Select(notification => new
+        {
+            Id = $"{notification.Tur}-{notification.Id}-{notification.Zaman}",
+            Title = text[notification.Tur == "yasak" ? "NoticeBorrowingSuspended" : "NoticeWarningReceived"],
+            Detail = notification.Tur == "yasak" ? text[notification.Aciklama] : notification.Aciklama,
+            Date = Display.Date(notification.Zaman),
+            IsSuspension = notification.Tur == "yasak"
+        }));
     }
 
     private IActionResult Screen(Screen screen) => View("~/Views/Shared/Screen.cshtml", screen);

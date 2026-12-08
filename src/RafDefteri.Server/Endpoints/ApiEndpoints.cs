@@ -127,7 +127,7 @@ public static class ApiEndpoints
             Results.Ok(await svc.UpdateAuthorAsync(user.RequireAccountId(), authorId, req, ct)))
             .RequireAuthorization(PolicyGorevli);
 
-        // ==================== 7.4 MEMBER SELF-SERVICE (4) ====================
+        // ==================== 7.4 MEMBER SELF-SERVICE ====================
         var me = api.MapGroup("/me").RequireAuthorization(PolicyUye).WithTags("MemberSelfService");
         me.MapGet("", async (ClaimsPrincipal user, MemberAndRuleService svc, CancellationToken ct) =>
             Results.Ok(await svc.GetMyProfileAsync(user.RequireAccountId(), ct)));
@@ -138,6 +138,8 @@ public static class ApiEndpoints
             Results.Ok(await svc.GetMyDebtsAsync(user.RequireAccountId(), onlyUnpaid, ct)));
         me.MapGet("/warnings", async (ClaimsPrincipal user, [FromQuery] bool onlyActive = true, MemberAndRuleService svc = default!, CancellationToken ct = default) =>
             Results.Ok(await svc.GetMyWarningsAsync(user.RequireAccountId(), onlyActive, ct)));
+        me.MapGet("/notifications", async (ClaimsPrincipal user, MemberAndRuleService svc, CancellationToken ct) =>
+            Results.Ok(await svc.GetMyNotificationsAsync(user.RequireAccountId(), ct)));
 
         // ==================== 7.5 MEMBERS (7) ====================
         var members = api.MapGroup("/members").RequireAuthorization(PolicyGorevli).WithTags("Members");

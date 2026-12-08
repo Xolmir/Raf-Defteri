@@ -254,7 +254,7 @@ public sealed class DebtWarningAdminService
             await ins.ExecuteNonQueryAsync(ct);
             var warningId = await conn.LastInsertRowIdAsync();
 
-            var (autoBanned, activeCount) = await CirculationService.EvaluateAutoBanAfterWarningAsync(
+            var (autoBanned, activeCount) = await CirculationService.EvaluateWarningAutoBanAsync(
                 conn, staffAccountId, request.UyeId, uyeTuruId, tur, uyeDurum, nowUnix, ct);
 
             var finalStatus = autoBanned ? MemberStatuses.Yasakli : uyeDurum;

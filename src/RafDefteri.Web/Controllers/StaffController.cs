@@ -307,9 +307,10 @@ public sealed class StaffController(LibrarySessions sessions) : WorkController(s
         if (member is null)
             return Editor("NewWarning", "/staff/warnings/new", "/staff/warnings", fields.ToArray());
         var context = loan is null
-            ? new Table(["Member", "CardNumber", "MemberStatus"], [Line(member.AdSoyad, member.KartNo, member.Durum)])
-            : new Table(["Member", "CardNumber", "MemberStatus", "Book", "Barcode"],
-                [Line(member.AdSoyad, member.KartNo, member.Durum, loan.KitapBaslik, loan.Barkod)]);
+            ? new Table(["Member", "CardNumber", "MemberStatus", "ActiveWarnings", "WarningLimit"],
+                [Line(member.AdSoyad, member.KartNo, member.Durum, member.AktifIhtarSayisi, member.Kural?.MaxIhtar)])
+            : new Table(["Member", "CardNumber", "MemberStatus", "ActiveWarnings", "WarningLimit", "Book", "Barcode"],
+                [Line(member.AdSoyad, member.KartNo, member.Durum, member.AktifIhtarSayisi, member.Kural?.MaxIhtar, loan.KitapBaslik, loan.Barkod)]);
         return EditWithContext("NewWarning", "/staff/warnings/new",
             loan is null ? $"/staff/members/{member.UyeId}" : $"/staff/loans/{loan.OduncId}", context, fields);
     }
@@ -321,9 +322,9 @@ public sealed class StaffController(LibrarySessions sessions) : WorkController(s
         var result = await Api.CreateWarningAsync(request, ct);
         var warning = result.Ihtar;
         return Receipt("WarningRecorded", "/staff/warnings",
-            ["Member", "CardNumber", "Type", "Description", "WarningWrittenBy", "MemberStatus", "BanOutcome"],
+            ["Member", "CardNumber", "Type", "Description", "WarningWrittenBy", "MemberStatus", "ActiveWarnings", "BanOutcome"],
             Line(warning.UyeAdSoyad, warning.KartNo, warning.Tur, warning.Aciklama, warning.PersonelAdSoyad, result.UyeDurumu,
-                BanOutcome(result.UyeDurumu, result.YeniYasakUygulandi ?? (result.OtomatikYasaklandi ? true : null))),
+                result.AktifIhtarSayisi, BanOutcome(result.UyeDurumu, result.YeniYasakUygulandi ?? (result.OtomatikYasaklandi ? true : null))),
             new UiLink("MemberDetails", $"/staff/members/{warning.UyeId}"));
     }
 

@@ -246,6 +246,71 @@ public sealed class RafDefteriIntegrationTests
     }
 
     [Fact]
+    public async Task Member_Notifications_Show_Only_Their_Warnings_And_Automatic_Ban()
+    {
+        using var fx = new IsolatedServerFixture();
+        using var staff = await fx.CreateAuthenticatedClientAsync("gorevli", "Gorevli123!");
+        using var member = await fx.CreateAuthenticatedClientAsync("uye1", "Uye123!");
+        using var anonymous = fx.CreateRawHttpClient();
+
+        var denied = await anonymous.GetAsync("/api/v1/me/notifications");
+        Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
+        Assert.Empty(await member.GetMyNotificationsAsync());
+
+        var profile = await member.GetMyProfileAsync();
+        var otherMember = await staff.GetMemberByCardAsync("U-002");
+        await staff.CreateWarningAsync(new(otherMember.UyeId, null, WarningTypes.Diger, "Başka üyenin ihtarı"));
+        var inactive = await staff.CreateWarningAsync(new(profile.UyeId, null, WarningTypes.Hasar, "Kapatılacak ihtar"));
+        await staff.DeactivateWarningAsync(inactive.Ihtar.IhtarId);
+
+        await staff.CreateWarningAsync(new(profile.UyeId, null, WarningTypes.Hasar, "Birinci aktif ihtar"));
+        var second = await staff.CreateWarningAsync(new(profile.UyeId, null, WarningTypes.Gecikme, "İkinci aktif ihtar"));
+        Assert.Equal(2, second.AktifIhtarSayisi);
+        Assert.Equal(MemberStatuses.Aktif, second.UyeDurumu);
+
+        var third = await staff.CreateWarningAsync(new(profile.UyeId, null, WarningTypes.Diger, "Üçüncü aktif ihtar"));
+        Assert.True(third.OtomatikYasaklandi);
+        Assert.Equal(MemberStatuses.Yasakli, (await member.GetMyProfileAsync()).Durum);
+
+        var alerts = await member.GetMyNotificationsAsync();
+        var suspension = Assert.Single(alerts, item => item.Tur == "yasak");
+        Assert.Equal("MaxIhtarAsildi", suspension.Aciklama);
+        Assert.Equal(4, alerts.Count(item => item.Tur == "ihtar"));
+        Assert.Contains(alerts, item => item.Aciklama == "Üçüncü aktif ihtar");
+        Assert.DoesNotContain(alerts, item => item.Aciklama == "Başka üyenin ihtarı");
+
+        var target = await staff.GetMemberAsync(profile.UyeId);
+        await staff.DeactivateWarningAsync(third.Ihtar.IhtarId);
+        await staff.UpdateMemberAsync(target.UyeId, new(target.AdSoyad, target.UyeTuruId, MemberStatuses.Aktif));
+        var manualBan = new UpdateMemberRequest(target.AdSoyad, target.UyeTuruId, MemberStatuses.Yasakli);
+        await staff.UpdateMemberAsync(target.UyeId, manualBan);
+        await staff.UpdateMemberAsync(target.UyeId, manualBan);
+        Assert.Single(await member.GetMyNotificationsAsync(), item => item.Tur == "yasak" && item.Aciklama == "GorevliKarari");
+    }
+
+    [Fact]
+    public async Task Changing_Member_Type_Applies_The_New_Warning_Limit()
+    {
+        using var fx = new IsolatedServerFixture();
+        using var staff = await fx.CreateAuthenticatedClientAsync("gorevli", "Gorevli123!");
+        using var member = await fx.CreateAuthenticatedClientAsync("uye1", "Uye123!");
+
+        var student = await staff.GetMemberByCardAsync("U-001");
+        var academic = await staff.GetMemberByCardAsync("U-009");
+        await staff.UpdateMemberAsync(student.UyeId, new(student.AdSoyad, academic.UyeTuruId, MemberStatuses.Aktif));
+
+        for (var i = 1; i <= 3; i++)
+        {
+            var result = await staff.CreateWarningAsync(new(student.UyeId, null, WarningTypes.Diger, $"İhtar {i}"));
+            Assert.Equal(MemberStatuses.Aktif, result.UyeDurumu);
+        }
+
+        var moved = await staff.UpdateMemberAsync(student.UyeId, new(student.AdSoyad, student.UyeTuruId, MemberStatuses.Aktif));
+        Assert.Equal(MemberStatuses.Yasakli, moved.Durum);
+        Assert.Equal("MaxIhtarAsildi", Assert.Single(await member.GetMyNotificationsAsync(), item => item.Tur == "yasak").Aciklama);
+    }
+
+    [Fact]
     public async Task Selected_Lost_Loans_Use_Due_Date_And_Report_The_Actual_Member()
     {
         using var fx = new IsolatedServerFixture();
