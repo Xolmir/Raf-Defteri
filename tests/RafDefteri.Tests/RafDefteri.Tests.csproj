@@ -12,6 +12,12 @@
     <GenerateRuntimeConfigDevFile>false</GenerateRuntimeConfigDevFile>
   </PropertyGroup>
 
+  <!-- Exercise collection persistence without loading the desktop UI on CI. -->
+  <ItemGroup>
+    <Compile Include="../../src/RafDefteri.TestGui/Models/ApiTestModels.cs" Link="TestGui/ApiTestModels.cs" />
+    <Compile Include="../../src/RafDefteri.TestGui/Services/CollectionStorageService.cs" Link="TestGui/CollectionStorageService.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\RafDefteri.Contracts\RafDefteri.Contracts.csproj" />
     <ProjectReference Include="..\..\src\RafDefteri.ClientSdk\RafDefteri.ClientSdk.csproj" />

@@ -1,6 +1,10 @@
 {
   "code": "en",
   "strings": {
+    "SaveError": "Could not save collection ({0}). {1}",
+    "Recovered": "Unreadable collection backed up at {0}",
+    "ResetFailed": "Test stopped. {0}",
+    "TargetMismatch": "Test stopped. baseUrl does not match the selected server.",
     "WindowTitle": "Raf Defteri — Test GUI",
     "NotConnected": "DISCONNECTED",
     "NoServerBadge": "NO SERVER",

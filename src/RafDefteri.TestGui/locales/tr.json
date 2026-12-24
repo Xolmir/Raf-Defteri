@@ -1,6 +1,10 @@
 {
   "code": "tr",
   "strings": {
+    "SaveError": "Koleksiyon kaydedilemedi ({0}). {1}",
+    "Recovered": "Koleksiyon okunamadı. Asıl dosyanın yedeği {0}",
+    "ResetFailed": "Test durduruldu. {0}",
+    "TargetMismatch": "Test durduruldu. baseUrl seçili sunucuyla eşleşmiyor.",
     "WindowTitle": "Raf Defteri — Test Arayüzü",
     "NotConnected": "BAĞLI DEĞİL",
     "NoServerBadge": "SUNUCU YOK",

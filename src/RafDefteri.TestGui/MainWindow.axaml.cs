@@ -21,7 +21,7 @@ public partial class MainWindow : Window
     private readonly ServerDiscoveryService _discovery = new();
     private readonly IsolatedServerManager _sandbox = new();
     private readonly RequestRunnerService _runner = new();
-    private readonly CollectionStorageService _storage = new();
+    private readonly CollectionStorageService _storage = new(BuiltInCollections.CreateDefaultGroups);
     private readonly LocalizationManager _loc = new();
 
     private List<TestGroup> _groups;
@@ -46,7 +46,12 @@ public partial class MainWindow : Window
     private ExecutionResult? _lastResult;
     private bool _suppressEditorEvents;
     private bool _suppressUrlSync;
-    private bool _isBusy;
+    // A pending discovery must finish before a run starts, and vice versa.
+    private bool IsBusy
+    {
+        get => !Workspace.IsEnabled;
+        set => Workspace.IsEnabled = !value;
+    }
 
     public MainWindow() : this(new ThemeManager()) { }
 
@@ -55,6 +60,7 @@ public partial class MainWindow : Window
         _themeManager = themeManager;
         InitializeComponent();
 
+        _storage.StatusChanged += UpdateStorageNotice;
         _groups = _storage.LoadOrDefault();
         _themeManager.ThemeReloaded += name =>
         {
@@ -97,6 +103,7 @@ public partial class MainWindow : Window
 
     private void ApplyLocalization()
     {
+        UpdateStorageNotice();
         Title = _loc.T("WindowTitle");
         LangBtn.Content = _loc.CurrentLanguage.ToUpperInvariant();
         ServerCombo.PlaceholderText = _loc.T("ServerPlaceholder");
@@ -122,7 +129,7 @@ public partial class MainWindow : Window
         ResponseHeadersTab.Header = _lastResult is null
             ? _loc.T("TabRespHeaders")
             : $"{_loc.T("TabRespHeaders")} ({_lastResult.Headers.Count})";
-        HistoryTab.Header = $"{_loc.T("TabHistory")} ({GetActiveHistory().Count})";
+        HistoryTab.Header = $"{_loc.T("TabHistory")} ({GetHistory(ActiveServerKey).Count})";
         AddParamBtn.Content = _loc.T("AddParam");
         FormatBodyBtn.Content = _loc.T("FormatJson");
         ManualTokenLabel.Text = _loc.T("ManualTokenLabel");
@@ -172,6 +179,14 @@ public partial class MainWindow : Window
         }
     }
 
+    private void UpdateStorageNotice()
+    {
+        StorageNotice.IsVisible = _storage.SaveError != null || _storage.BackupPath != null;
+        StorageNotice.Text = _storage.SaveError is { } error
+            ? _loc.F("SaveError", _storage.FilePath, error)
+            : _storage.BackupPath is { } backup ? _loc.F("Recovered", backup) : "";
+    }
+
     public void ShutdownCleanup()
     {
         _storage.Save(_groups);
@@ -179,11 +194,10 @@ public partial class MainWindow : Window
         _runner.Dispose();
     }
 
-    private string ActiveServerKey => _activeServer?.BaseUrl ?? _variables.GetValueOrDefault("baseUrl", "default");
+    private string ActiveServerKey => _variables.GetValueOrDefault("baseUrl", "").TrimEnd('/');
 
-    private List<ExecutionResult> GetActiveHistory()
+    private List<ExecutionResult> GetHistory(string key)
     {
-        var key = ActiveServerKey;
         if (!_historyByServer.TryGetValue(key, out var list))
         {
             list = [];
@@ -196,39 +210,45 @@ public partial class MainWindow : Window
 
     private async void OnScanPortsClick(object? sender, RoutedEventArgs e) => await ScanPortsAsync();
 
-    private async Task ScanPortsAsync(string? preferUrl = null)
+    private async Task ScanPortsAsync()
     {
-        FooterStatusText.Text = "Portlar taranıyor...";
-        ScanPortsBtn.IsEnabled = false;
+        if (IsBusy) return;
+        IsBusy = true;
         try
         {
-            var found = await _discovery.ScanLocalRafDefteriServersAsync(_sandbox.BaseUrl);
-            _servers.Clear();
-            _servers.AddRange(found);
-
-            ServerCombo.Items.Clear();
-            foreach (var s in _servers)
-                ServerCombo.Items.Add(s.DisplayLabel);
-
-            if (_servers.Count > 0)
-            {
-                var target = preferUrl ?? _activeServer?.BaseUrl ?? _variables.GetValueOrDefault("baseUrl", "");
-                var idx = _servers.FindIndex(s => string.Equals(s.BaseUrl, target, StringComparison.OrdinalIgnoreCase));
-                ServerCombo.SelectedIndex = idx >= 0 ? idx : 0;
-                ApplySelectedServer(_servers[ServerCombo.SelectedIndex]);
-                FooterStatusText.Text = $"{_servers.Count} sunucu bulundu.";
-            }
-            else
-            {
-                _activeServer = null;
-                ResetDbBtn.IsEnabled = false;
-                SetEnvBadge(_loc.T("NoServerBadge"), isProd: true);
-                FooterStatusText.Text = _loc.T("StatusNoServers");
-            }
+            await RefreshServersAsync();
         }
         finally
         {
-            ScanPortsBtn.IsEnabled = true;
+            IsBusy = false;
+        }
+    }
+
+    private async Task RefreshServersAsync(string? preferUrl = null)
+    {
+        FooterStatusText.Text = "Portlar taranıyor...";
+        var found = await _discovery.ScanLocalRafDefteriServersAsync(_sandbox.BaseUrl);
+        _servers.Clear();
+        _servers.AddRange(found);
+
+        ServerCombo.Items.Clear();
+        foreach (var s in _servers)
+            ServerCombo.Items.Add(s.DisplayLabel);
+
+        if (_servers.Count > 0)
+        {
+            var target = preferUrl ?? _activeServer?.BaseUrl ?? _variables.GetValueOrDefault("baseUrl", "");
+            var idx = _servers.FindIndex(s => string.Equals(s.BaseUrl, target, StringComparison.OrdinalIgnoreCase));
+            ServerCombo.SelectedIndex = idx >= 0 ? idx : 0;
+            ApplySelectedServer(_servers[ServerCombo.SelectedIndex]);
+            FooterStatusText.Text = $"{_servers.Count} sunucu bulundu.";
+        }
+        else
+        {
+            _activeServer = null;
+            ResetDbBtn.IsEnabled = false;
+            SetEnvBadge(_loc.T("NoServerBadge"), isProd: true);
+            FooterStatusText.Text = _loc.T("StatusNoServers");
         }
     }
 
@@ -301,15 +321,14 @@ public partial class MainWindow : Window
 
     private async Task StartSandboxAsync()
     {
-        if (_sandbox.IsRunning) return;
-
-        ToggleSandboxBtn.IsEnabled = false;
+        if (_sandbox.IsRunning || IsBusy) return;
+        IsBusy = true;
         ToggleSandboxBtn.Content = _loc.T("StartingSandbox");
         try
         {
             var (url, _) = await _sandbox.StartIsolatedTestServerAsync();
             ToggleSandboxBtn.Content = _loc.T("StopSandbox");
-            await ScanPortsAsync(preferUrl: url);
+            await RefreshServersAsync(preferUrl: url);
             FooterStatusText.Text = string.Format(_loc.T("StatusSandboxReady"), url);
         }
         catch (Exception ex)
@@ -319,15 +338,14 @@ public partial class MainWindow : Window
         }
         finally
         {
-            ToggleSandboxBtn.IsEnabled = true;
+            IsBusy = false;
         }
     }
 
     private async void OnResetDbClick(object? sender, RoutedEventArgs e)
     {
-        if (_activeServer is null || !_activeServer.SupportsReset || _isBusy) return;
-        _isBusy = true;
-        ResetDbBtn.IsEnabled = false;
+        if (_activeServer is null || !_activeServer.SupportsReset || IsBusy) return;
+        IsBusy = true;
         try
         {
             var (ok, msg) = await _runner.ResetTestingDatabaseAsync(_activeServer.BaseUrl);
@@ -341,8 +359,7 @@ public partial class MainWindow : Window
         }
         finally
         {
-            _isBusy = false;
-            ResetDbBtn.IsEnabled = _activeServer?.SupportsReset == true;
+            IsBusy = false;
         }
     }
 
@@ -893,11 +910,27 @@ public partial class MainWindow : Window
 
     // ==================== EXECUTION ====================
 
+    private async Task<bool> PrepareDatabaseAsync(DiscoveredServer server)
+    {
+        if (!string.Equals(ActiveServerKey, server.BaseUrl.TrimEnd('/'), StringComparison.OrdinalIgnoreCase))
+        {
+            FooterStatusText.Text = _loc.T("TargetMismatch");
+            return false;
+        }
+
+        var (ok, message) = await _runner.ResetTestingDatabaseAsync(server.BaseUrl);
+        if (!ok)
+        {
+            ClearResponseDisplay();
+            FooterStatusText.Text = _loc.F("ResetFailed", message);
+        }
+        return ok;
+    }
+
     private async void OnSendClick(object? sender, RoutedEventArgs e)
     {
-        if (_selectedRequest is null || _isBusy) return;
-        _isBusy = true;
-        SendBtn.IsEnabled = false;
+        if (_selectedRequest is null || IsBusy) return;
+        IsBusy = true;
         try
         {
             // Independent single test: if AutoResetDb is checked and this group is NOT a chained scenario, reset DB before running!
@@ -905,7 +938,7 @@ public partial class MainWindow : Window
                 _activeServer?.SupportsReset == true &&
                 _selectedGroup is { IsScenario: false })
             {
-                await _runner.ResetTestingDatabaseAsync(_activeServer.BaseUrl);
+                if (!await PrepareDatabaseAsync(_activeServer)) return;
             }
 
             FooterStatusText.Text = $"{_selectedRequest.Method} {_selectedRequest.Url}...";
@@ -917,21 +950,21 @@ public partial class MainWindow : Window
         }
         finally
         {
-            _isBusy = false;
-            SendBtn.IsEnabled = true;
+            IsBusy = false;
         }
     }
 
     private async Task RunGroupAsync(TestGroup group)
     {
-        if (_isBusy || group.Items.Count == 0) return;
-        _isBusy = true;
-        SendBtn.IsEnabled = false;
+        if (IsBusy || group.Items.Count == 0) return;
+        IsBusy = true;
         group.IsExpanded = true;
 
         var passCount = 0;
         try
         {
+            group.ClearRuntimeState();
+            RebuildGroupsSidebar();
             // For scenarios: reset DB ONCE at the beginning so steps chain cleanly.
             if (AutoResetDbCheck.IsChecked == true &&
                 _activeServer?.SupportsReset == true &&
@@ -939,7 +972,7 @@ public partial class MainWindow : Window
                 group.ResetDbBeforeRun)
             {
                 FooterStatusText.Text = "Senaryo öncesi veritabanı sıfırlanıyor...";
-                await _runner.ResetTestingDatabaseAsync(_activeServer.BaseUrl);
+                if (!await PrepareDatabaseAsync(_activeServer)) return;
             }
 
             for (var i = 0; i < group.Items.Count; i++)
@@ -952,7 +985,7 @@ public partial class MainWindow : Window
                     !group.IsScenario &&
                     group.ResetDbBeforeRun)
                 {
-                    await _runner.ResetTestingDatabaseAsync(_activeServer.BaseUrl);
+                    if (!await PrepareDatabaseAsync(_activeServer)) return;
                 }
 
                 SelectRequest(group, item);
@@ -971,15 +1004,14 @@ public partial class MainWindow : Window
         }
         finally
         {
-            _isBusy = false;
-            SendBtn.IsEnabled = true;
+            IsBusy = false;
         }
     }
 
     private void RecordAndRenderResult(ExecutionResult res)
     {
         _lastResult = res;
-        var list = GetActiveHistory();
+        var list = GetHistory(res.ServerBaseUrl);
         list.Insert(0, res);
         if (list.Count > 100) list.RemoveAt(list.Count - 1);
 
@@ -1022,7 +1054,7 @@ public partial class MainWindow : Window
 
     private void RebuildHistoryPanel()
     {
-        var list = GetActiveHistory();
+        var list = GetHistory(ActiveServerKey);
         HistoryTab.Header = $"{_loc.T("TabHistory")} ({list.Count})";
         HistoryPanel.Children.Clear();
 
@@ -1077,7 +1109,7 @@ public partial class MainWindow : Window
 
     private void OnClearHistoryClick(object? sender, RoutedEventArgs e)
     {
-        GetActiveHistory().Clear();
+        GetHistory(ActiveServerKey).Clear();
         RebuildHistoryPanel();
     }
 

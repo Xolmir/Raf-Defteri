@@ -13,7 +13,7 @@
         Background="{DynamicResource BgWindow}"
         Foreground="{DynamicResource TextPrimary}">
 
-  <Grid RowDefinitions="Auto,*,Auto">
+  <Grid x:Name="Workspace" RowDefinitions="Auto,*,Auto">
 
     <!-- ==================== TOP BAR ==================== -->
     <Border Grid.Row="0"
@@ -295,7 +295,9 @@
             BorderBrush="{DynamicResource BorderSubtle}"
             BorderThickness="0,1,0,0"
             Padding="12,5">
-      <Grid ColumnDefinitions="*,Auto">
+      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+        <TextBlock x:Name="StorageNotice" Grid.ColumnSpan="2" Grid.Row="1"
+                   TextWrapping="Wrap" Foreground="{DynamicResource TextPrimary}" />
         <TextBlock x:Name="FooterStatusText"
                    Grid.Column="0"
                    Text="Hazır"

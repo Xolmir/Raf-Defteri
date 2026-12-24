@@ -17,10 +17,17 @@ public sealed class CollectionStorageService
 
     public string FilePath { get; }
 
-    public CollectionStorageService()
+    public string? BackupPath { get; private set; }
+    public string? SaveError { get; private set; }
+    public event Action? StatusChanged;
+    private bool _backupRequired;
+
+    private readonly Func<List<TestGroup>> _defaults;
+
+    public CollectionStorageService(Func<List<TestGroup>> defaults, string? directory = null)
     {
-        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RafDefteri.TestGui");
-        Directory.CreateDirectory(dir);
+        _defaults = defaults;
+        var dir = directory ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RafDefteri.TestGui");
         FilePath = Path.Combine(dir, "collections.json");
     }
 
@@ -28,40 +35,57 @@ public sealed class CollectionStorageService
     {
         try
         {
-            if (File.Exists(FilePath))
-            {
-                var json = File.ReadAllText(FilePath);
-                var loaded = JsonSerializer.Deserialize<List<TestGroup>>(json, Opts);
-                if (loaded is { Count: > 0 })
-                    return loaded;
-            }
+            var loaded = JsonSerializer.Deserialize<List<TestGroup>>(File.ReadAllText(FilePath), Opts);
+            if (loaded is { Count: > 0 } && loaded.All(g => g?.Items is not null &&
+                g.Items.All(i => i?.Headers is not null && i.Headers.All(h => h is not null))))
+                return loaded;
+            _backupRequired = true;
         }
-        catch
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
         {
-            // Fall back to defaults.
+            // First launch.
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        {
+            _backupRequired = true;
         }
 
-        var defaults = BuiltInCollections.CreateDefaultGroups();
-        Save(defaults);
-        return defaults;
+        return ResetToDefaults();
     }
 
     public void Save(IEnumerable<TestGroup> groups)
     {
+        var temp = $"{FilePath}.{Guid.NewGuid():N}.tmp";
         try
         {
-            var json = JsonSerializer.Serialize(groups, Opts);
-            File.WriteAllText(FilePath, json);
+            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+            if (_backupRequired)
+            {
+                var backup = $"{FilePath}.{Guid.NewGuid():N}.bak";
+                File.Copy(FilePath, backup);
+                BackupPath = backup;
+                _backupRequired = false;
+            }
+
+            File.WriteAllText(temp, JsonSerializer.Serialize(groups, Opts));
+            File.Move(temp, FilePath, overwrite: true);
+            SaveError = null;
         }
-        catch
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            // Ignore write errors.
+            SaveError = ex.Message;
+            try { File.Delete(temp); }
+            catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException)
+            {
+                SaveError += " " + cleanup.Message;
+            }
         }
+        StatusChanged?.Invoke();
     }
 
     public List<TestGroup> ResetToDefaults()
     {
-        var defaults = BuiltInCollections.CreateDefaultGroups();
+        var defaults = _defaults();
         Save(defaults);
         return defaults;
     }
