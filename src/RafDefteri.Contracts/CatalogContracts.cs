@@ -52,7 +52,8 @@ public sealed record BookSummaryDto(
     bool Aktif,
     IReadOnlyList<AuthorRefDto> Yazarlar,
     int ToplamNusha,
-    int RaftakiNusha);
+    int RaftakiNusha,
+    string? RafNo = null);
 
 public sealed record BookDetailDto(
     long KitapId,

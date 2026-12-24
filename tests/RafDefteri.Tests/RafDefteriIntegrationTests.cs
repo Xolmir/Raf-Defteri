@@ -66,6 +66,38 @@ public sealed class RafDefteriIntegrationTests
     }
 
     [Fact]
+    public async Task Catalog_Matches_Exact_Text_Barcodes_And_Returns_The_Matching_Shelf()
+    {
+        using var fx = new IsolatedServerFixture();
+        using var staff = await fx.CreateAuthenticatedClientAsync("gorevli", "Gorevli123!");
+        var book = await staff.CreateBookAsync(new("Raf denemesi", null, null, null, null, null, [1]));
+        Assert.Null(Assert.Single((await staff.GetBooksAsync(q: book.Baslik)).Items).RafNo);
+        await staff.CreateCopyAsync(book.KitapId, new("0043210", "F-01", PhysicalStates.Hasarli));
+        await staff.CreateCopyAsync(book.KitapId, new("0043211", "F-02"));
+        Assert.Equal("F-02", Assert.Single((await staff.GetBooksAsync(q: book.Baslik)).Items).RafNo);
+        var result = await staff.GetBooksAsync(q: "0043210", aktif: true);
+        Assert.Equal(1, result.TotalCount);
+        var match = Assert.Single(result.Items);
+        Assert.Equal(book.KitapId, match.KitapId);
+        Assert.Equal("F-01", match.RafNo);
+        Assert.Empty((await staff.GetBooksAsync(q: "43210")).Items);
+        Assert.Equal("Suç ve Ceza", Assert.Single((await staff.GetBooksAsync(q: "B-001")).Items).Baslik);
+    }
+
+    [Fact]
+    public async Task Public_Author_Count_Excludes_Inactive_Books()
+    {
+        using var fx = new IsolatedServerFixture();
+        using var staff = await fx.CreateAuthenticatedClientAsync("gorevli", "Gorevli123!");
+        var book = Assert.Single((await staff.GetBooksAsync(q: "Hayvan Çiftliği")).Items);
+        await staff.SetBookAvailabilityAsync(book.KitapId, new(false));
+        var active = Assert.Single((await staff.GetAuthorsAsync(q: "George Orwell", aktif: true)).Items);
+        var all = Assert.Single((await staff.GetAuthorsAsync(q: "George Orwell")).Items);
+        Assert.Equal(1, active.KitapSayisi);
+        Assert.Equal(2, all.KitapSayisi);
+    }
+
+    [Fact]
     public async Task Role_Hierarchy_And_Immediate_Token_Revocation_Work()
     {
         using var fx = new IsolatedServerFixture();

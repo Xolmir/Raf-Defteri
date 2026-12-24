@@ -42,12 +42,15 @@ public sealed class CatalogService
             var items = new List<AuthorDto>();
             await using var listCmd = conn.CreateSql($"""
                 SELECT Y.Yazar_Id, Y.Ad_Soyad, Y.Aktif,
-                       (SELECT COUNT(1) FROM Kitap_Yazar KY WHERE KY.Yazar_Id = Y.Yazar_Id) AS KitapSayisi
+                       (SELECT COUNT(1) FROM Kitap_Yazar KY
+                        JOIN Kitap K ON K.Kitap_Id = KY.Kitap_Id
+                        WHERE KY.Yazar_Id = Y.Yazar_Id AND (@activeBooksOnly = 0 OR K.Aktif = 1)) AS KitapSayisi
                 FROM Yazar Y
                 WHERE {whereSql}
                 ORDER BY Y.Ad_Soyad COLLATE TR_CI ASC
                 LIMIT @limit OFFSET @offset;
                 """)
+                .Param("@activeBooksOnly", aktif == true ? 1 : 0)
                 .Param("@limit", pageSize)
                 .Param("@offset", (page - 1) * pageSize);
             if (!string.IsNullOrWhiteSpace(q)) listCmd.Param("@q", q);
@@ -167,6 +170,7 @@ public sealed class CatalogService
                     (
                         instr(tr_norm(K.Baslik), tr_norm(@q)) > 0
                         OR instr(tr_norm(COALESCE(K.Isbn, '')), tr_norm(@q)) > 0
+                        OR EXISTS (SELECT 1 FROM Nusha N WHERE N.Kitap_Id = K.Kitap_Id AND N.Barkod = trim(@q))
                         OR instr(tr_norm(COALESCE(K.Konu, '')), tr_norm(@q)) > 0
                         OR EXISTS (
                             SELECT 1 FROM Kitap_Yazar KY
@@ -190,11 +194,14 @@ public sealed class CatalogService
             BindBookFilters(countCmd, q, konu, authorId, aktif);
             var total = Convert.ToInt32(await countCmd.ExecuteScalarAsync(ct));
 
-            var rawBooks = new List<(long Id, string Baslik, string? Isbn, string? Baski, int? YayinYili, int? BaskiYili, string? Konu, bool Aktif, int Toplam, int Rafta)>();
+            var rawBooks = new List<(long Id, string Baslik, string? Isbn, string? Baski, int? YayinYili, int? BaskiYili, string? Konu, bool Aktif, int Toplam, int Rafta, string? RafNo)>();
             await using var cmd = conn.CreateSql($"""
                 SELECT K.Kitap_Id, K.Baslik, K.Isbn, K.Baski, K.Yayin_Yili, K.Baski_Yili, K.Konu, K.Aktif,
                        (SELECT COUNT(1) FROM V_Nusha_Durumu VN WHERE VN.Kitap_Id = K.Kitap_Id) AS ToplamNusha,
-                       (SELECT COUNT(1) FROM V_Nusha_Durumu VN WHERE VN.Kitap_Id = K.Kitap_Id AND VN.Durum = 'rafta') AS RaftakiNusha
+                       (SELECT COUNT(1) FROM V_Nusha_Durumu VN WHERE VN.Kitap_Id = K.Kitap_Id AND VN.Durum = 'rafta') AS RaftakiNusha,
+                       (SELECT VN.Raf_No FROM V_Nusha_Durumu VN WHERE VN.Kitap_Id = K.Kitap_Id
+                        ORDER BY (VN.Barkod = @barcode) DESC, (VN.Durum = 'rafta') DESC, VN.Nusha_Id
+                        LIMIT 1) AS RafNo
                 FROM Kitap K
                 WHERE {whereSql}
                 ORDER BY K.Baslik COLLATE TR_CI ASC
@@ -202,6 +209,7 @@ public sealed class CatalogService
                 """)
                 .Param("@limit", pageSize)
                 .Param("@offset", (page - 1) * pageSize);
+            cmd.Param("@barcode", q?.Trim() ?? "");
             BindBookFilters(cmd, q, konu, authorId, aktif);
 
             await using (var r = await cmd.ExecuteReaderAsync(ct))
@@ -218,7 +226,8 @@ public sealed class CatalogService
                         r.IsDBNull(6) ? null : r.GetString(6),
                         r.GetInt64(7) == 1,
                         r.GetInt32(8),
-                        r.GetInt32(9)));
+                        r.GetInt32(9),
+                        r.IsDBNull(10) ? null : r.GetString(10)));
                 }
             }
 
@@ -226,7 +235,7 @@ public sealed class CatalogService
             foreach (var b in rawBooks)
             {
                 var authors = await GetBookAuthorsAsync(conn, b.Id, ct);
-                items.Add(new BookSummaryDto(b.Id, b.Baslik, b.Isbn, b.Baski, b.YayinYili, b.BaskiYili, b.Konu, b.Aktif, authors, b.Toplam, b.Rafta));
+                items.Add(new BookSummaryDto(b.Id, b.Baslik, b.Isbn, b.Baski, b.YayinYili, b.BaskiYili, b.Konu, b.Aktif, authors, b.Toplam, b.Rafta, b.RafNo));
             }
 
             return BuildPage(items, page, pageSize, total);
