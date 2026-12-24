@@ -28,15 +28,7 @@ label { display: grid; gap: .35rem; font-size: .9rem; font-weight: 650; }
 .actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-block: 1rem; }
 .page-heading { margin-bottom: 1rem; }
 .eyebrow { color: var(--stamp); font-family: var(--mono); font-size: .8rem; font-weight: 700; letter-spacing: .085em; text-transform: uppercase; }
-.catalog-drawer { border: 1px solid var(--strong-line); background: var(--drawer); box-shadow: var(--shadow); min-height: 14rem; padding: 1.5rem; margin: .5rem .35rem .5rem 0; transform: rotate(2deg); }
-.drawer-tab { width: 40%; height: 1.4rem; border: 1px solid var(--strong-line); border-bottom: 0; background: var(--surface); }
-.drawer-lines { background: var(--surface); border: 1px solid var(--strong-line); display: grid; gap: .9rem; padding: 1.1rem; }
-.drawer-lines span { border-bottom: 1px solid var(--line); }
-.drawer-handle { width: 35%; margin: 1.25rem auto 0; height: .6rem; background: var(--accent); }
-.book-card, .member-card, .desk-panel { border: 1px solid var(--strong-line); background: var(--surface); padding: clamp(1rem, 2vw, 1.5rem); }
-.book-card { display: flex; flex-direction: column; min-height: 13rem; }
-.book-card h3 { margin-bottom: .55rem; }
-.book-card-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .4rem; margin-top: auto; border-top: 1px solid var(--line); padding-top: .65rem; font-size: .83rem; }
+.member-card, .desk-panel { border: 1px solid var(--strong-line); background: var(--surface); padding: clamp(1rem, 2vw, 1.5rem); }
 .badge { background: var(--accent-soft); border: 1px solid var(--line); padding: .1rem .4rem; font-weight: 650; }
 .count, .empty { color: var(--muted); }
 .table-scroll { overflow-x: auto; margin-block: .65rem 1.25rem; border: 1px solid var(--strong-line); background: var(--surface); }

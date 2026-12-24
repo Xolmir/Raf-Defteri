@@ -11,14 +11,17 @@ public sealed class CatalogController(LibraryApi library) : Controller
     public async Task<IActionResult> Home(CancellationToken ct)
     {
         using var client = library.Open();
-        return View((await client.GetBooksAsync(aktif: true, pageSize: 4, ct: ct)).Items);
+        return View(new BooksPage(await client.GetBooksAsync(aktif: true, pageSize: 50, ct: ct), null, null));
     }
 
+    [HttpGet("/saved")]
+    public IActionResult Saved() => View();
+
     [HttpGet("/books")]
-    public async Task<IActionResult> Books(string? q, int page = 1, CancellationToken ct = default)
+    public async Task<IActionResult> Books(string? q, string? subject, int page = 1, CancellationToken ct = default)
     {
         using var client = library.Open();
-        return View(new BooksPage(await client.GetBooksAsync(q, aktif: true, page: page, pageSize: 12, ct: ct), q));
+        return View(new BooksPage(await client.GetBooksAsync(q, konu: subject, aktif: true, page: page, pageSize: 15, ct: ct), q, subject));
     }
 
     [HttpGet("/books/{id:long}")]

@@ -1,56 +1,35 @@
-/*
- * SPDX-FileCopyrightText: 2026 Xolmir
- * SPDX-License-Identifier: MIT
- */
-
+/* SPDX-License-Identifier: MIT */
 :root {
-    color-scheme: light;
-    --paper: #f6f2e8;
-    --surface: #fffdf6;
-    --ink: #222318;
-    --muted: #575749;
-    --line: #a8a290;
-    --strong-line: #343724;
-    --accent: #304226;
-    --accent-ink: #fffaf0;
-    --accent-soft: #e8eddb;
-    --stamp: #a03a2a;
-    --drawer: #ded9c3;
-    --shadow: 4px 4px 0 var(--strong-line);
-    --radius: 2px;
-    --serif: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-    --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
-    --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
-    --gap: clamp(1rem, 2.9vw, 2.5rem);
-    --page: 79rem;
-}
-:root[data-theme="dark"] {
     color-scheme: dark;
-    --paper: #191b16;
-    --surface: #23261e;
-    --ink: #f3eddc;
-    --muted: #c8c2af;
-    --line: #747265;
-    --strong-line: #c8c9aa;
-    --accent: #d8e6be;
-    --accent-ink: #242c1d;
-    --accent-soft: #343b2b;
-    --stamp: #f1a18d;
-    --drawer: #34392f;
+    --paper: #101113;
+    --surface: #1c1e22;
+    --ink: #fafafa;
+    --muted: #b2b5be;
+    --line: #32343a;
+    --strong-line: #444750;
+    --accent: #d2fb80;
+    --accent-ink: #17210e;
+    --accent-soft: #293321;
+    --stamp: #ffb980;
+    --shadow: 0 12px 30px #0003;
+    --radius: .8rem;
+    --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --serif: var(--sans);
+    --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+    --gap: clamp(1rem, 3vw, 2.5rem);
+    --page: 74rem;
 }
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme]) {
-        color-scheme: dark;
-        --paper: #191b16;
-        --surface: #23261e;
-        --ink: #f3eddc;
-        --muted: #c8c2af;
-        --line: #747265;
-        --strong-line: #c8c9aa;
-        --accent: #d8e6be;
-        --accent-ink: #242c1d;
-        --accent-soft: #343b2b;
-        --stamp: #f1a18d;
-        --drawer: #34392f;
-    }
+:root[data-theme="light"] {
+    color-scheme: light;
+    --paper: #f6f7f4;
+    --surface: #fff;
+    --ink: #17191d;
+    --muted: #595e67;
+    --line: #dfe3dc;
+    --strong-line: #bbc2b7;
+    --accent: #365b16;
+    --accent-ink: #fff;
+    --accent-soft: #e8f4d7;
+    --stamp: #983d10;
+    --shadow: 0 12px 28px #253b2012;
 }

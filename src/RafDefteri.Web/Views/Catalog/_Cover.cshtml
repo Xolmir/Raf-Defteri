@@ -1,0 +1,9 @@
+@model (string Title, string Author)
+@if (CoverArt.Url(Model.Title, Model.Author) is string url)
+{
+    <img class="cover" src="@url" alt="" width="400" height="600" loading="lazy" />
+}
+else
+{
+    <span class="cover placeholder-cover" aria-hidden="true"><strong>@Model.Title</strong><small>@Model.Author</small></span>
+}

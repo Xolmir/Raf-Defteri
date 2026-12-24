@@ -21,16 +21,22 @@
                 @await Html.PartialAsync("_Field", field)
             }
         }
-        <label>
-            @T["Authors"]
-            <small>@(T.English ? "Hold Ctrl or ⌘ to select multiple authors on a computer." : "Bilgisayarda birden fazla yazar seçmek için Ctrl veya ⌘ tuşunu basılı tutun.")</small>
-            <select name="YazarIds" multiple size="7">
-                @foreach (var author in authors)
+        <fieldset class="author-picker">
+            <legend>@T["Authors"]</legend>
+            <input type="search" id="author-filter" aria-label="@T["Authors"]" autocomplete="off"
+                   placeholder="@(T.English ? "Find an author" : "Yazar ara")" />
+            <div>
+                @foreach (var author in authors.OrderByDescending(a => selected.Contains(a.YazarId)))
                 {
-                    <option value="@author.YazarId" selected="@selected.Contains(author.YazarId)" disabled="@(!author.Aktif && !selected.Contains(author.YazarId))">@author.AdSoyad @(!author.Aktif ? "(" + T["Inactive"] + ")" : null)</option>
+                    <label class="checkbox">
+                        <input type="checkbox" name="YazarIds" value="@author.YazarId"
+                               checked="@selected.Contains(author.YazarId)" disabled="@(!author.Aktif && !selected.Contains(author.YazarId))" />
+                        @author.AdSoyad @(!author.Aktif ? "(" + T["Inactive"] + ")" : null)
+                    </label>
                 }
-            </select>
-        </label>
+                <p class="empty" hidden>@T["Empty"]</p>
+            </div>
+        </fieldset>
         <button>@T["Submit"]</button>
     </form>
 </section>

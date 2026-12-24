@@ -6,10 +6,13 @@
 @model BookPage
 @{
     ViewData["Title"] = Model.Book.Baslik;
+    var authorName = Model.Book.Yazarlar.FirstOrDefault()?.AdSoyad ?? "";
     var isStaff = User.IsInRole(Roles.Gorevli) || User.IsInRole(Roles.Yonetici);
 }
-<a class="back" href="/books">@T["Catalog"]</a>
+<a class="back" href="/books">← @T["Catalog"]</a>
 <article class="book-detail">
+    @await Html.PartialAsync("_Cover", (Model.Book.Baslik, authorName))
+    <div>
     <p class="eyebrow">@(Model.Book.Konu ?? T["Book"])</p>
     <h1>@Model.Book.Baslik</h1>
     <p class="byline">
@@ -20,6 +23,10 @@
         }
     </p>
     <dl class="facts"><dt>ISBN</dt><dd>@(Model.Book.Isbn ?? "—")</dd><dt>@T["Edition"]</dt><dd>@(Model.Book.Baski ?? "—")</dd><dt>@T["BaskiYili"]</dt><dd>@(Model.Book.BaskiYili?.ToString() ?? "—")</dd><dt>@T["YayinYili"]</dt><dd>@(Model.Book.YayinYili?.ToString() ?? "—")</dd></dl>
+    <div class="story-actions">
+        @await Html.PartialAsync("_Bookmark", (Model.Book.KitapId, Model.Book.Baslik, authorName))
+        <strong>@Model.Book.RaftakiNusha / @Model.Book.ToplamNusha @T["OnShelf"]</strong>
+    </div>
     @if (isStaff)
     {
         <div class="actions">
@@ -27,6 +34,7 @@
             <a class="button secondary" href="/staff/books/@Model.Book.KitapId/shelf-status">@T["RemoveFromShelf"]</a>
         </div>
     }
+    </div>
 </article>
 <h2>@T["Copies"]</h2>
 @await Html.PartialAsync("_Table", new Table(["Barcode", "Shelf", "Status", "Due"], Model.Copies.Select(c =>

@@ -1,0 +1,84 @@
+/* SPDX-License-Identifier: MIT */
+.spotlight { position:relative; border-radius:1.4rem; overflow:hidden; background:#211914; color:white; }
+.slide { isolation:isolate; position:relative; display:flex; align-items:center; min-height:clamp(20rem,34vw,26rem); padding:clamp(1.6rem,4.5vw,3.7rem); }
+.landscape, .slide::before { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2; }
+.landscape { transform:scaleX(-1); filter:saturate(1.4); }
+.landscape[src$="bgsand.jpg"] { filter:sepia(.46) saturate(1.85); }
+.slide::before { content:""; z-index:-1; background:linear-gradient(90deg,#100d10fa,#21130ccb 34%,#5f260e18 78%),linear-gradient(0deg,#170e0e99,transparent 50%); }
+.story { width:57%; }
+.kicker { font-size:.74rem; text-transform:uppercase; letter-spacing:.16em; font-weight:750; color:#ffdc9b; }
+.story h1 { font-size:clamp(3rem,6vw,5rem); line-height:1; margin:1rem 0 .6rem; letter-spacing:-.06em; }
+.story strong { font-size:.92rem; }
+.story p { max-width:45ch; color:#f4eae1; margin:1rem 0 1.6rem; }
+.story-actions, .slide-controls { display:flex; align-items:center; gap:.6rem; }
+.story-actions .button { background:#d2fb80; color:#17210e; padding:.65rem 1.25rem; }
+.story-actions .button span { font-size:1.3rem; line-height:1; }
+.bookmark, .slide-controls button { width:2.65rem; height:2.65rem; padding:0; border:1px solid var(--strong-line); color:var(--ink); background:var(--surface); }
+.spotlight button { background:#1116; color:white; border-color:#fff7; }
+.bookmark[aria-pressed=true] svg { fill:currentColor; color:var(--accent); }
+.spotlight .bookmark[aria-pressed=true] svg { color:#d2fb80; }
+.slide-controls { position:absolute; right:1.4rem; bottom:1.2rem; }
+.slide-controls button { font-size:1.5rem; width:2.25rem; height:2.25rem; line-height:1; }
+.slide-controls small { font-weight:650; margin-right:.35rem; }
+.cover { width:100%; height:auto; aspect-ratio:2/3; display:block; object-fit:cover; border-radius:4px 10px 10px 4px; box-shadow:0 8px 15px #0003; }
+.featured-cover { position:absolute; right:16%; top:10%; height:69%; aspect-ratio:2/3; max-width:25%; transform:perspective(850px) rotateY(-19deg) rotateZ(8deg); }
+.featured-cover .cover { border-radius:3px; box-shadow:2px 2px #e1c89f,5px 4px #b89b73,7px 5px #42160d,10px 19px 23px #1d0e0bc9; }
+.placeholder-cover { background:linear-gradient(135deg,#422b83,#164769); color:#fff; display:flex; justify-content:space-between; flex-direction:column; padding:12%; font-weight:700; overflow-wrap:anywhere; overflow:hidden; }
+.placeholder-cover strong { font-size:clamp(1.05rem,2vw,1.65rem); line-height:1.1; }
+.section-heading { margin:2rem 0 1rem; align-items:center; }
+.section-heading h2 { margin:0; }
+.section-heading a, .back { text-decoration:none; font-weight:650; font-size:.9rem; color:var(--accent); }
+.chips { display:flex; gap:.55rem; overflow:auto; padding:.25rem .2rem .75rem; margin-bottom:.6rem; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+.chips a { text-decoration:none; border:1px solid var(--line); color:var(--muted); padding:.45rem 1rem; border-radius:2rem; white-space:nowrap; font-weight:550; font-size:.83rem; }
+.chips [aria-current], .chips a:hover { background:var(--ink); color:var(--paper); }
+.shelves { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:2rem clamp(.9rem,2vw,1.8rem); }
+.tile { min-width:0; position:relative; }
+.tile a { display:block; text-decoration:none; }
+.tile h3 { font-size:1.06rem; letter-spacing:-.025em; margin:1rem 0 .2rem; }
+.tile a > span:not(.cover) { display:block; color:var(--muted); font-size:.87rem; }
+.tile h3, .tile a > span:not(.cover) { text-overflow:ellipsis; overflow:hidden; white-space:nowrap; line-height:1.45; }
+.stock { margin-top:.6rem; color:var(--accent); font-size:.78rem; display:block; overflow-wrap:anywhere; padding-right:2rem; }
+.stock::before { content:""; display:inline-block; width:.4rem; height:.4rem; border-radius:50%; background:currentColor; margin-right:.35rem; }
+.stock.out { color:var(--stamp); }
+.tile .bookmark { position:absolute; right:0; bottom:-.25rem; width:1.9rem; height:1.9rem; border:none; }
+.tile .bookmark svg { width:1rem; }
+#saved-books .tile { padding-bottom:2rem; }
+.book-detail { display:grid; grid-template-columns:minmax(9rem,15rem) minmax(0,1fr); gap:5%; align-items:center; margin-bottom:2rem; background:var(--surface); padding:clamp(1rem,4vw,3rem); border-radius:1.4rem; overflow-wrap:anywhere; }
+.book-detail .bookmark { background:var(--paper); }
+@media(prefers-reduced-motion:no-preference) {
+    .tile .cover { transition:transform .2s; }
+    .tile a:hover .cover { transform:translateY(-5px); }
+}
+@media(max-width:900px){
+    .shelves { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    .featured-cover { right:12%; }
+}
+@media(max-width:700px){
+    .shelves { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .slide { padding:1.2rem 1.2rem 3.65rem; min-height:18rem; }
+    .story { width:62%; }
+    .story h1 { font-size:2.25rem; }
+    .story p { font-size:.82rem; margin:.7rem 0 1rem; }
+    .story strong, .kicker { font-size:.72rem; }
+    .story-actions .button { padding:.6rem .85rem; font-size:.85rem; }
+    .featured-cover { width:27%; max-width:none; top:18%; height:auto; right:8%; }
+    .slide-controls { bottom:.8rem; right:1rem; }
+    .book-detail { grid-template-columns:1fr; gap:1.6rem; }
+    .book-detail .cover { width:45%; margin:auto; }
+}
+@media(max-width:510px){
+    .shelves { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .section-heading h2 { font-size:1.15rem; }
+    .section-heading a { font-size:.78rem; }
+    .story-actions { width:max-content; }
+    .tile h3 { font-size:.97rem; }
+    .stock { font-size:.72rem; }
+}
+.suggest-item:has(img) { grid-template-columns:2.15rem 1fr; column-gap:.75rem; }
+.suggest-item img { width:100%; grid-row:span 2; border-radius:3px; }
+.author-picker { border:1px solid var(--line); border-radius:var(--radius); padding:1rem; min-width:0; }
+.author-picker legend { font-size:.9rem; font-weight:650; }
+.author-picker > div { max-height:15rem; overflow:auto; margin-top:.5rem; }
+.author-picker label { padding:.5rem; cursor:pointer; font-weight:500; }
+.author-picker label:has(:checked) { background:var(--accent-soft); border-radius:.5rem; }
+.search + .chips { flex-wrap:wrap; }

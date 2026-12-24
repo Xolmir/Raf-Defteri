@@ -1,21 +1,19 @@
-@*
-   SPDX-FileCopyrightText: 2026 Xolmir
-   SPDX-License-Identifier: MIT
-*@
-
 @model IReadOnlyList<BookSummaryDto>
 @if (Model.Count == 0) { <p class="empty">@T["Empty"]</p> }
-else
+<div class="shelves">
+@foreach (var book in Model)
 {
-    <div class="book-grid">
-    @foreach (var book in Model)
-    {
-        <article class="book-card">
-            <p class="eyebrow">@(book.Konu ?? T["Book"])</p>
-            <h3><a href="/books/@book.KitapId">@book.Baslik</a></h3>
-            <p>@string.Join(", ", book.Yazarlar.Select(x => x.AdSoyad))</p>
-            <div class="book-card-footer"><span>@(book.BaskiYili is { } by ? (!string.IsNullOrWhiteSpace(book.Baski) ? $"{book.Baski} · {by}" : by.ToString()) : book.YayinYili?.ToString() ?? "—")</span><span class="badge">@book.RaftakiNusha / @book.ToplamNusha @T["OnShelf"]</span></div>
-        </article>
-    }
-    </div>
+    var author = book.Yazarlar.FirstOrDefault()?.AdSoyad ?? "";
+    <article class="tile">
+        <a href="/books/@book.KitapId">
+            @await Html.PartialAsync("_Cover", (book.Baslik, author))
+            <h3>@book.Baslik</h3>
+            <span>@string.Join(", ", book.Yazarlar.Select(x => x.AdSoyad))</span>
+            <small class="stock @(book.RaftakiNusha == 0 ? "out" : "")">
+                @book.RaftakiNusha @T["OnShelf"] @if (book.RafNo != null) { <text> · @book.RafNo</text> }
+            </small>
+        </a>
+        @await Html.PartialAsync("_Bookmark", (book.KitapId, book.Baslik, author))
+    </article>
 }
+</div>

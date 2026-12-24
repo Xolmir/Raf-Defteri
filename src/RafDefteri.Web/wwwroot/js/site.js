@@ -3,7 +3,7 @@
 
 (() => {
     const root = document.documentElement;
-    const mode = window.matchMedia("(prefers-color-scheme: dark)");
+    root.dataset.theme = "dark";
     try {
         const preference = localStorage.getItem("rafdefteri.theme");
         if (preference === "light" || preference === "dark") root.dataset.theme = preference;
@@ -11,11 +11,10 @@
 
     document.addEventListener("DOMContentLoaded", () => {
         const toggle = document.getElementById("theme-toggle");
-        const update = () => toggle?.setAttribute("aria-pressed", String((root.dataset.theme ?? (mode.matches ? "dark" : "light")) === "dark"));
+        const update = () => toggle?.setAttribute("aria-pressed", String(root.dataset.theme === "dark"));
         update();
-        mode.addEventListener("change", update);
         toggle?.addEventListener("click", () => {
-            root.dataset.theme = (root.dataset.theme ?? (mode.matches ? "dark" : "light")) === "dark" ? "light" : "dark";
+            root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
             try { localStorage.setItem("rafdefteri.theme", root.dataset.theme); } catch {}
             update();
         });
@@ -240,6 +239,12 @@
                     li.id = `${list.id}-${list.children.length}`;
                     li.setAttribute("aria-selected", "false");
 
+                    if (item.cover) {
+                        const cover = new Image();
+                        cover.src = item.cover;
+                        cover.alt = "";
+                        li.appendChild(cover);
+                    }
                     const title = document.createElement("span");
                     title.className = "suggest-label";
                     title.textContent = item.label ?? item.value ?? "";

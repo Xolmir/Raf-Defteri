@@ -1,0 +1,13 @@
+@{ ViewData["Title"] = T.English ? "Saved books" : "Kaydedilenler"; }
+<h1>@ViewData["Title"]</h1>
+<p class="hint">@(T.English ? "Saved on this browser. Open a book for current availability." : "Bu tarayıcıda saklanır. Güncel raf durumunu görmek için kitabı açın.")</p>
+<p id="no-saved" class="empty">@(T.English ? "No saved books yet." : "Henüz kitap kaydetmediniz.") <a href="/books">@T["Catalog"] →</a></p>
+<div class="shelves" id="saved-books"></div>
+<template id="saved-item">
+    <article class="tile">
+        <a><span class="cover placeholder-cover" aria-hidden="true"></span><h3></h3><span class="author"></span></a>
+        <button type="button" class="bookmark" aria-pressed="true" aria-label="@(T.English ? "Remove" : "Kaldır")">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+        </button>
+    </article>
+</template>

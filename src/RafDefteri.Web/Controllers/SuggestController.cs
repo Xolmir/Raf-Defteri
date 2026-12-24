@@ -10,7 +10,7 @@ using RafDefteri.Contracts;
 
 namespace RafDefteri.Web.Controllers;
 
-public sealed record SuggestItem(string Value, string Label, string? Meta = null, string? Href = null);
+public sealed record SuggestItem(string Value, string Label, string? Meta = null, string? Href = null, string? Cover = null);
 
 [EnableRateLimiting("suggest")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
@@ -30,7 +30,7 @@ public sealed class SuggestController(LibraryApi library, LibrarySessions sessio
             b.Baslik,
             b.Baslik,
             $"{string.Join(", ", b.Yazarlar.Select(a => a.AdSoyad))} · {b.RaftakiNusha}/{b.ToplamNusha} {text["OnShelf"]}",
-            $"/books/{b.KitapId}")).ToList();
+            $"/books/{b.KitapId}", CoverArt.Url(b.Baslik, b.Yazarlar.FirstOrDefault()?.AdSoyad ?? ""))).ToList();
         return Ok(items);
     }
 
@@ -59,7 +59,7 @@ public sealed class SuggestController(LibraryApi library, LibrarySessions sessio
             b.Baslik,
             b.Baslik,
             $"{string.Join(", ", b.Yazarlar.Select(a => a.AdSoyad))} · {b.RaftakiNusha}/{b.ToplamNusha} {text["OnShelf"]}",
-            $"/staff/books/{b.KitapId}")).ToList();
+            $"/staff/books/{b.KitapId}", CoverArt.Url(b.Baslik, b.Yazarlar.FirstOrDefault()?.AdSoyad ?? ""))).ToList();
         return Ok(items);
     }
 

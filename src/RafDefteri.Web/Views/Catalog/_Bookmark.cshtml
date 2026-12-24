@@ -1,0 +1,5 @@
+@model (long Id, string Title, string Author)
+<button type="button" class="bookmark" data-id="@Model.Id" data-title="@Model.Title" data-author="@Model.Author"
+        data-cover="@CoverArt.Url(Model.Title, Model.Author)" aria-label="@(T.English ? "Save" : "Kaydet") · @Model.Title" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+</button>

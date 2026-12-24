@@ -19,26 +19,39 @@
     <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/layout.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/catalog.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/panels.css" asp-append-version="true" />
+    <script defer src="~/js/catalog.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
 </head>
-<body class="@(staffPage ? "operations" : "")">
+<body data-reader="@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value" class="@(staffPage ? "operations" : "")">
 <a class="skip" href="#main">@T["Skip"]</a>
 <header class="masthead">
     <div class="masthead-inner">
-        <a class="wordmark" href="/">Raf<span>Defteri</span></a>
+        <a class="wordmark" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16M8 4v16M14 5l5 15M3 16h5M15 17l5-2"/></svg>Raf Defteri</a>
         <nav aria-label="@T["Navigation"]">
-            <a href="/books">@T["Catalog"]</a><a href="/authors">@T["Authors"]</a>
+            @foreach (var item in new[] { ("/", T.English ? "Explore" : "Keşfet"), ("/books", T["Catalog"]), ("/authors", T["Authors"]), ("/saved", T.English ? "Saved" : "Kaydedilenler") })
+            {
+                <a href="@item.Item1" aria-current="@(Context.Request.Path == item.Item1 ? "page" : null)">@item.Item2</a>
+            }
             @if (User.IsInRole(Roles.Uye)) { <a href="/member">@T["MyLibrary"]</a> }
             @if (User.IsInRole(Roles.Gorevli) || User.IsInRole(Roles.Yonetici)) { <a href="/staff">@T["Staff"]</a> }
             @if (User.IsInRole(Roles.Yonetici)) { <a href="/admin">@T["Administration"]</a> }
         </nav>
+        @if (Context.Request.Path == "/")
+        {
+            <form class="quick-search" action="/books" method="get">
+                <button aria-label="@T["Search"]"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
+                <input name="q" type="search" aria-label="@T["SearchCatalog"]" placeholder="@T["SearchHint"]" autocomplete="off" data-suggest="/suggest/books" />
+            </form>
+        }
         <div class="preferences">
             <form method="post" asp-action="Language" asp-controller="Account">
                 <input type="hidden" name="culture" value="@(T.English ? "tr-TR" : "en-US")" />
                 <input type="hidden" name="returnUrl" value="@returnUrl" />
                 <button class="quiet" type="submit" aria-label="@T["Language"]">@(T.English ? "TR" : "EN")</button>
             </form>
-            <button class="quiet" id="theme-toggle" type="button" aria-pressed="false">@T["Theme"]</button>
+            <button class="quiet" id="theme-toggle" type="button" aria-pressed="true" title="@T["Theme"]" aria-label="@T["Theme"]"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg></button>
             @if (User.Identity?.IsAuthenticated == true)
             {
                 <a href="/account">@T["Account"]</a>

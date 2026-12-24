@@ -236,8 +236,8 @@
     "Search the catalogue"
   ],
   "SearchHint": [
-    "Kitap, ISBN veya konu",
-    "Title, ISBN or subject"
+    "Kitap, yazar, barkod veya ISBN",
+    "Title, author, barcode or ISBN"
   ],
   "FromCatalog": [
     "Katalogdan",
@@ -280,8 +280,8 @@
     "Copies"
   ],
   "Barcode": [
-    "Barkod",
-    "Barcode"
+    "Nüsha barkodu",
+    "Copy barcode"
   ],
   "Shelf": [
     "Raf",

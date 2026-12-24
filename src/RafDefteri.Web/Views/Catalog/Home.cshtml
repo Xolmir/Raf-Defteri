@@ -1,23 +1,57 @@
-@*
-   SPDX-FileCopyrightText: 2026 Xolmir
-   SPDX-License-Identifier: MIT
-*@
-
-@model IReadOnlyList<BookSummaryDto>
-@{ ViewData["Title"] = T["Home"]; }
-<section class="hero">
-    <div class="hero-copy">
-        <p class="eyebrow">@T["LibraryCatalog"]</p>
-        <h1>@T["HeroTitle"]</h1>
-        <p>@T["HeroText"]</p>
-        <form action="/books" method="get" class="search">
-            <label for="q">@T["SearchCatalog"]</label>
-            <div><input id="q" name="q" type="search" placeholder="@T["SearchHint"]" autocomplete="off" data-suggest="/suggest/books" /><button>@T["Search"]</button></div>
-        </form>
-    </div>
-    <div class="catalog-drawer" aria-hidden="true"><div class="drawer-tab"></div><div class="drawer-lines"><span></span><span></span><span></span><span></span></div><div class="drawer-handle"></div></div>
-</section>
-<section>
-    <div class="section-heading"><h2>@T["FromCatalog"]</h2><a href="/books">@T["AllBooks"]</a></div>
-    <partial name="_BookGrid" model="Model" />
-</section>
+@model BooksPage
+@{
+    ViewData["Title"] = T["Home"];
+    var books = Model.Books.Items;
+    var features = new[] {
+        ("Dune", "Frank Herbert", "bgsand", T.English ? "On the desert planet Arrakis, Paul Atreides faces a choice that will shape an entire world." : "Arrakis’in uçsuz bucaksız çöllerinde, genç Paul Atreides’in kaderi bir gezegenin geleceğiyle kesişir."),
+        ("Solaris", "Stanisław Lem", "bgspace", T.English ? "On a distant planet, ghosts of the past rise from the depths of a living ocean." : "Uzak bir gezegende, okyanusun derinliklerinden geçmişin hayaletleri yükselir."),
+        ("Beyaz Diş", "Jack London", "bgsnow", T.English ? "In the frozen forests of the Yukon, a wolfdog learns to survive and to trust." : "Yukon’un buzlu ormanlarında bir kurt köpeğinin hayatta kalma ve güvenmeyi öğrenme hikâyesi.")
+    };
+    var slides = (from feature in features
+                  from book in books
+                  where book.Baslik == feature.Item1 && book.Yazarlar.Any(a => a.AdSoyad == feature.Item2)
+                  select (Book: book, Background: feature.Item3, Summary: feature.Item4)).Take(3).ToList();
+    if (slides.Count == 0)
+    {
+        slides.AddRange(books.Take(3).Select(b => (b, "library", $"{b.RaftakiNusha} / {b.ToplamNusha} {T["OnShelf"]}")));
+    }
+    string[] picks = ["1984", "Martin Eden", "Anna Karenina", "Solaris", "Beyaz Diş"];
+    var selection = books.OrderBy(b => Array.IndexOf(picks, b.Baslik) switch { -1 => int.MaxValue, var i => i }).Take(10).ToArray();
+}
+@if (slides.Count > 0)
+{
+    <section class="spotlight" aria-label="@(T.English ? "Featured books" : "Öne çıkan kitaplar")">
+        <div aria-live="polite">
+        @for (var i = 0; i < slides.Count; i++)
+        {
+            var (book, background, summary) = slides[i];
+            var author = book.Yazarlar.FirstOrDefault()?.AdSoyad ?? "";
+            <article class="slide" hidden="@(i != 0)">
+                <img class="landscape" src="/images/@(background).jpg" alt="" />
+                <div class="story">
+                    <div class="kicker">✦ &nbsp; @(T.English ? "Weekly picks" : "Haftanın seçkisi")</div>
+                    <h1>@book.Baslik</h1>
+                    <strong>@string.Join("  ·  ", new[] { author, book.Konu, book.YayinYili?.ToString() }.Where(v => !string.IsNullOrWhiteSpace(v)))</strong>
+                    <p>@summary</p>
+                    <div class="story-actions">
+                        <a class="button" href="/books/@book.KitapId">@(T.English ? "View book" : "Kitabı incele") <span aria-hidden="true">→</span></a>
+                        @await Html.PartialAsync("_Bookmark", (book.KitapId, book.Baslik, author))
+                    </div>
+                </div>
+                <a class="featured-cover" href="/books/@book.KitapId" aria-label="@book.Baslik">@await Html.PartialAsync("_Cover", (book.Baslik, author))</a>
+            </article>
+        }
+        </div>
+        @if (slides.Count > 1)
+        {
+            <div class="slide-controls">
+                <small><span id="position">01</span> &nbsp; / &nbsp; @slides.Count.ToString("00")</small>
+                <button data-step="-1" aria-label="@T["Previous"]">‹</button>
+                <button data-step="1" aria-label="@T["Next"]">›</button>
+            </div>
+        }
+    </section>
+}
+<div class="section-heading"><h2>@(T.English ? "From the shelves" : "Raflardan seçkiler")</h2><a href="/books">@T["AllBooks"] →</a></div>
+<partial name="_Subjects" model="Model" />
+<partial name="_BookGrid" model="selection" />
