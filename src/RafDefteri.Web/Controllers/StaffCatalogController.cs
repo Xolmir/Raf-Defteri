@@ -9,45 +9,53 @@ namespace RafDefteri.Web.Controllers;
 
 [Authorize(Policy = "Staff")]
 [Route("staff")]
-public sealed class StaffCatalogController(LibrarySessions sessions) : WorkController(sessions)
+public sealed class StaffCatalogController(LibrarySessions sessions, UiText text) : WorkController(sessions)
 {
     [HttpGet("books")]
     public async Task<IActionResult> Books(string? q, int page = 1, bool? active = null, CancellationToken ct = default)
     {
-        var data = await Api.GetBooksAsync(q, aktif: active, page: page, ct: ct);
-        return Screen(new("Books", [new(["Title", "ISBN", "Active", "Copies", "OnShelf"],
-            data.Items.Select(b => With(Link("Manage", "/staff/books/", b.KitapId), b.Baslik, b.Isbn, b.Aktif, b.ToplamNusha, b.RaftakiNusha)))],
-            [new("NewBook", "/staff/books/new"),
-             new("All", Url.Action(nameof(Books), new { q })!, active is null),
-             new("Active", Url.Action(nameof(Books), new { q, active = true })!, active == true),
-             new("Inactive", Url.Action(nameof(Books), new { q, active = false })!, active == false)],
-             "/staff/books", q, new(data.Page, data.TotalPages, p => Url.Action(nameof(Books), new { q, active, page = p })!),
-             SearchSuggest: active.HasValue ? null : "/staff/suggest/books",
-             SearchFields: active.HasValue ? new Dictionary<string, string?> { ["active"] = active.Value ? "true" : "false" } : null));
+        var data = await Api.GetBooksAsync(q, aktif: active, page: page, pageSize: 12, ct: ct);
+        var reports = await Reports(data.Items, ct);
+        return View(new BookDirectory(reports, data.TotalCount, q, active,
+            new(data.Page, data.TotalPages, p => Url.Action(nameof(Books), new { q, active, page = p })!)));
     }
 
     [HttpGet("books/{id:long}")]
     public async Task<IActionResult> Book(long id, CancellationToken ct)
     {
-        var book = await Api.GetBookAsync(id, ct);
+        var b = await Api.GetBookAsync(id, ct);
         var copies = await Api.GetBookCopiesAsync(id, ct);
-        return Screen(new(book.Baslik, [
-            new(["ISBN", "Edition", "BaskiYili", "YayinYili", "Subject", "Authors", "Active"], [Line(book.Isbn, book.Baski, book.BaskiYili, book.YayinYili, book.Konu, string.Join(", ", book.Yazarlar.Select(a => a.AdSoyad)), book.Aktif)]),
-            new(["Barcode", "Shelf", "Status", "Condition", "Due"], copies.Select(c =>
+        var book = new BookSummaryDto(b.KitapId, b.Baslik, b.Isbn, b.Baski, b.YayinYili, b.BaskiYili, b.Konu, b.Aktif,
+            b.Yazarlar, b.ToplamNusha, b.RaftakiNusha);
+        return View(new BookRecord((await Reports([book], ct)).Single(), copies));
+    }
+
+    // Only the staff endpoints request borrower data. Match by ID even for identical titles.
+    private async Task<BookReport[]> Reports(IReadOnlyList<BookSummaryDto> books, CancellationToken ct)
+    {
+        var loans = new List<LoanListItemDto>();
+        var candidates = books.Where(b => b.ToplamNusha > b.RaftakiNusha).ToArray();
+        if (candidates.Length != 0)
+        {
+            var first = await Api.GetLoansAsync("open", pageSize: 100, ct: ct);
+            if (first.TotalPages <= 1)
+                loans.AddRange(first.Items);
+            else
             {
-                var links = new List<UiLink>();
-                if (book.Aktif && c.Durum == CopyStatuses.Rafta)
-                    links.Add(new("Lend", $"/staff/lend?barcode={Uri.EscapeDataString(c.Barkod)}"));
-                else if (c.SonTeslim is not null)
-                    links.Add(new("Return", $"/staff/return?barcode={Uri.EscapeDataString(c.Barkod)}"));
-                links.Add(new("Edit", $"/staff/books/{id}/copies/{c.NushaId}"));
-                return new Row([c.Barkod, c.RafNo, c.Durum, c.FizikselDurum, c.SonTeslim], links);
-            }))
-        ], [
-            new("EditBook", $"/staff/books/{id}/edit"),
-            new("NewCopy", $"/staff/books/{id}/copies/new"),
-            new(book.Aktif ? "RemoveFromShelf" : "RestoreToShelf", $"/staff/books/{id}/shelf-status")
-        ]));
+                // For a large collection query just the titles on this page.
+                foreach (var title in candidates.Select(b => b.Baslik).Distinct())
+                {
+                    for (var page = 1; ; page++)
+                    {
+                        var result = await Api.GetLoansAsync("open", q: title, page: page, pageSize: 100, ct: ct);
+                        loans.AddRange(result.Items.Where(l => l.KitapBaslik == title));
+                        if (page >= result.TotalPages) break;
+                    }
+                }
+            }
+        }
+        var grouped = loans.DistinctBy(l => l.OduncId).OrderBy(l => l.SonTeslim).ToLookup(l => l.KitapId);
+        return books.Select(b => new BookReport(b, grouped[b.KitapId].ToArray())).ToArray();
     }
 
     [HttpGet("books/{id:long}/shelf-status")]
@@ -109,13 +117,15 @@ public sealed class StaffCatalogController(LibrarySessions sessions) : WorkContr
 
     [HttpGet("books/{id:long}/copies/new")]
     public IActionResult NewCopy(long id) => Editor("NewCopy", $"/staff/books/{id}/copies/new", $"/staff/books/{id}",
-        Text("Barkod"), Text("RafNo"), Condition(PhysicalStates.Kullanilabilir));
+        Text("RafNo"), Condition(PhysicalStates.Kullanilabilir),
+        new Field("Barkod", "Barkod", Required: false,
+            Placeholder: text.English ? "Leave blank to generate a barcode" : "Boş bırakırsanız barkod otomatik oluşur"));
 
     [HttpPost("books/{id:long}/copies/new")]
-    public async Task<IActionResult> NewCopy(long id, CreateCopyRequest request, CancellationToken ct)
+    public async Task<IActionResult> NewCopy(long id, NewCopyForm request, CancellationToken ct)
     {
         if (!ModelState.IsValid) return Invalid();
-        await Api.CreateCopyAsync(id, request, ct);
+        await Api.CreateCopyAsync(id, new(RecordCodes.Resolve(request.Barkod, "B"), request.RafNo, request.FizikselDurum), ct);
         return Saved($"/staff/books/{id}");
     }
 
@@ -142,11 +152,18 @@ public sealed class StaffCatalogController(LibrarySessions sessions) : WorkContr
     [HttpGet("authors")]
     public async Task<IActionResult> Authors(string? q, int page = 1, CancellationToken ct = default)
     {
-        var data = await Api.GetAuthorsAsync(q, page: page, ct: ct);
-        return Screen(new("Authors", [new(["FullName", "Active", "Books"],
-            data.Items.Select(a => With(Link("Edit", "/staff/authors/", a.YazarId), a.AdSoyad, a.Aktif, a.KitapSayisi)))],
-            [new("NewAuthor", "/staff/authors/new")], "/staff/authors", q, new(data.Page, data.TotalPages, p => Url.Action(nameof(Authors), new { q, page = p })!),
-            SearchSuggest: "/staff/suggest/authors"));
+        var data = await Api.GetAuthorsAsync(q, page: page, pageSize: 8, ct: ct);
+        var previews = new List<(AuthorDto Author, IReadOnlyList<BookSummaryDto> Books)>();
+        foreach (var author in data.Items)
+        {
+            var books = await Api.GetBooksAsync(authorId: author.YazarId, pageSize: 3, ct: ct);
+            previews.Add((author, books.Items));
+        }
+        var unique = previews.SelectMany(g => g.Books).DistinctBy(b => b.KitapId).ToArray();
+        var reports = (await Reports(unique, ct)).ToDictionary(r => r.Book.KitapId);
+        var groups = previews.Select(g => new AuthorGroup(g.Author, g.Books.Select(b => reports[b.KitapId]).ToArray())).ToArray();
+        return View(new AuthorDirectory(groups, data.TotalCount, q,
+            new(data.Page, data.TotalPages, p => Url.Action(nameof(Authors), new { q, page = p })!)));
     }
 
     [HttpGet("authors/new")]
@@ -161,12 +178,13 @@ public sealed class StaffCatalogController(LibrarySessions sessions) : WorkContr
     }
 
     [HttpGet("authors/{id:long}")]
-    public async Task<IActionResult> Author(long id, CancellationToken ct)
+    public async Task<IActionResult> Author(long id, int page = 1, CancellationToken ct = default)
     {
         var author = await Api.GetAuthorAsync(id, ct);
-        return EditWithContext("EditAuthor", $"/staff/authors/{id}", "/staff/authors",
-            new(["FullName", "Books"], [Line(author.AdSoyad, author.Kitaplar.Count)]),
-            [Text("AdSoyad", author.AdSoyad), Toggle("Aktif", author.Aktif)]);
+        var books = await Api.GetBooksAsync(authorId: id, page: page, pageSize: 12, ct: ct);
+        var group = new AuthorGroup(new AuthorDto(id, author.AdSoyad, author.Aktif, books.TotalCount), await Reports(books.Items, ct));
+        return View(new AuthorRecord(group, new(books.Page, books.TotalPages,
+            p => Url.Action(nameof(Author), new { id, page = p })!)));
     }
 
     [HttpPost("authors/{id:long}")]
@@ -174,7 +192,7 @@ public sealed class StaffCatalogController(LibrarySessions sessions) : WorkContr
     {
         if (!ModelState.IsValid) return Invalid();
         await Api.UpdateAuthorAsync(id, request, ct);
-        return Saved("/staff/authors");
+        return Saved($"/staff/authors/{id}");
     }
 
     private static Field Condition(string value) => Select("FizikselDurum", value,

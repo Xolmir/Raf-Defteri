@@ -1,0 +1,82 @@
+@model MemberRecord
+@{
+    var m = Model.Member;
+    ViewData["Title"] = m.AdSoyad;
+}
+<a class="back" href="/staff/members">← @T["Members"]</a>
+<section class="member-profile" data-status="@m.Durum" data-warned="@(m.AktifIhtarSayisi > 0 ? "yes" : "no")">
+    <p class="directory-inline">
+        <span class="directory-tag">@T[m.Durum]</span>
+        <span class="warning-count">@T["ActiveWarnings"] @m.AktifIhtarSayisi / @(m.Kural?.MaxIhtar.ToString() ?? "—")</span>
+    </p>
+    <h1>@m.AdSoyad</h1>
+    <div class="directory-inline">
+        <span>@T["CardNumber"] <code>@m.KartNo</code></span>
+        <span>@m.UyeTuruAd</span>
+        @if (m.UserName != null) { <span>@m.UserName</span> }
+        @if (m.Email != null) { <span>@m.Email</span> }
+    </div>
+    @if (m.YasakBilgisi is { } ban)
+    {
+        <p class="ban-note">
+            <strong>@T["BanReason"]</strong> @ban.Neden · @Display.Date(ban.Zaman) · @(ban.PersonelAdSoyad ?? T["SystemActor"])
+            @if (ban.OduncId != null) { <a href="/staff/loans/@ban.OduncId">@T["BanLoan"] →</a> }
+        </p>
+    }
+    <div class="actions">
+        @if (m.Durum == MemberStatuses.Aktif)
+        {
+            <a class="button" href="/staff/lend?cardNumber=@Uri.EscapeDataString(m.KartNo)">@T["Lend"]</a>
+        }
+        <a class="button secondary" href="/staff/members/@m.UyeId/edit">@T["Edit"]</a>
+        <a class="button secondary" href="/staff/warnings/new?memberId=@m.UyeId">@T["NewWarning"]</a>
+        @if (m.HesapId == null)
+        {
+            <a class="button secondary" href="/staff/members/@m.UyeId/link">@T["LinkAccount"]</a>
+        }
+        else
+        {
+            <a class="button secondary" href="/staff/members/@m.UyeId/password">@T["ResetPassword"]</a>
+        }
+    </div>
+</section>
+<div class="member-stats">
+    <a href="/staff/loans?memberId=@m.UyeId&status=open">@T["OpenLoans"] <strong>@m.AktifOduncSayisi</strong></a>
+    <a href="/staff/debts?memberId=@m.UyeId&onlyUnpaid=false">@T["Balance"] <strong>@Display.Money(m.KesinKalanBorcKurus)</strong></a>
+    <a href="/staff/loans?memberId=@m.UyeId&status=overdue">@T["EstimatedFee"] <strong>@Display.Money(m.AcikGecikmeTahminiKurus)</strong></a>
+    <a href="/staff/warnings?memberId=@m.UyeId&onlyActive=true">@T["ActiveWarnings"] <strong>@m.AktifIhtarSayisi</strong></a>
+</div>
+<div class="desk-heading">
+    <h2>@T["OpenLoans"]</h2>
+    <a href="/staff/loans?memberId=@m.UyeId">@(T.English ? "Loan history" : "Ödünç geçmişi") →</a>
+</div>
+@if (Model.Loans.Count == 0) { <p class="empty">@T["Empty"]</p> }
+@foreach (var loan in Model.Loans)
+{
+    <div class="member-event">
+        <a href="/staff/books/@loan.KitapId">@loan.KitapBaslik</a>
+        <code>@loan.Barkod</code>
+        <span class="@(loan.GecikmeGun > 0 ? "directory-late" : null)">
+            @T["Due"] @loan.SonTeslim
+            @if (loan.GecikmeGun > 0) { <strong> · @T["Overdue"]</strong> }
+        </span>
+        <a href="/staff/loans/@loan.OduncId">@T["LoanDetails"] →</a>
+    </div>
+}
+<div class="desk-heading">
+    <h2>@T["Warnings"]</h2>
+    <a href="/staff/warnings?memberId=@m.UyeId&onlyActive=false">@(T.English ? "Warning history" : "İhtar geçmişi") →</a>
+</div>
+@if (Model.Warnings.Count == 0) { <p class="empty">@T["Empty"]</p> }
+@foreach (var w in Model.Warnings)
+{
+    <article class="warning-entry @(w.Aktif ? "is-active" : null)">
+        <div class="warning-heading">
+            <span>@T[w.Aktif ? "Active" : "Inactive"]</span>
+            <strong>@T[w.Tur]</strong>
+            <small>@Display.Date(w.Zaman) · @w.PersonelAdSoyad</small>
+        </div>
+        <p>@w.Aciklama</p>
+        @if (w.OduncId != null) { <a href="/staff/loans/@w.OduncId">@T["LoanDetails"] →</a> }
+    </article>
+}

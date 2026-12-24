@@ -1,0 +1,32 @@
+@model IReadOnlyList<BookReport>
+@if (Model.Count == 0) { <p class="empty">@T["Empty"]</p> }
+@foreach (var report in Model)
+{
+    var b = report.Book;
+    var author = b.Yazarlar.FirstOrDefault()?.AdSoyad ?? "";
+    <article class="book-report">
+        <a class="directory-cover" href="/staff/books/@b.KitapId" aria-label="@b.Baslik">
+            <partial name="~/Views/Catalog/_Cover.cshtml" model="(b.Baslik, author)" />
+        </a>
+        <div>
+            <h3><a href="/staff/books/@b.KitapId">@b.Baslik</a></h3>
+            <div class="directory-inline">
+                @foreach (var a in b.Yazarlar) { <a href="/staff/authors/@a.YazarId">@a.AdSoyad</a> }
+            </div>
+            <small>@string.Join(" · ", new[] { b.Konu, b.Baski, b.Isbn }.Where(x => !string.IsNullOrEmpty(x)))</small>
+            <div class="directory-inline">
+                <span class="directory-tag">@T[b.Aktif ? "Active" : "Inactive"]</span>
+                <span>@T["OnShelf"] <b>@b.RaftakiNusha / @b.ToplamNusha</b></span>
+                @if (b.RafNo is not null) { <span>@T["Shelf"] <code>@b.RafNo</code></span> }
+            </div>
+        </div>
+        <div class="directory-loans">
+            @if (report.Loans.Count == 0)
+            {
+                <small>@(T.English ? "No open loans" : "Aktif ödünç yok")</small>
+            }
+            @foreach (var loan in report.Loans) { <partial name="_Borrower" model="loan" /> }
+        </div>
+        <a class="button secondary" href="/staff/books/@b.KitapId">@T["Manage"] →</a>
+    </article>
+}

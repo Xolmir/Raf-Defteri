@@ -1,0 +1,69 @@
+@model BookRecord
+@{
+    var b = Model.Report.Book;
+    var author = b.Yazarlar.FirstOrDefault()?.AdSoyad ?? "";
+    ViewData["Title"] = b.Baslik;
+}
+<a class="back" href="/staff/books">← @T["Books"]</a>
+<section class="staff-title">
+    <partial name="~/Views/Catalog/_Cover.cshtml" model="(b.Baslik, author)" />
+    <div>
+        <p class="directory-inline">
+            <span class="directory-tag">@T[b.Aktif ? "Active" : "Inactive"]</span>
+            @b.Konu
+        </p>
+        <h1>@b.Baslik</h1>
+        <div class="directory-inline">
+            @foreach (var a in b.Yazarlar) { <a href="/staff/authors/@a.YazarId">@a.AdSoyad</a> }
+        </div>
+        <p class="directory-inline">
+            <span>ISBN <code>@(b.Isbn ?? "—")</code></span>
+            <span>@T["YayinYili"] @(b.YayinYili?.ToString() ?? "—")</span>
+            <span>@b.Baski @(b.BaskiYili?.ToString() ?? "")</span>
+        </p>
+        <div class="actions">
+            <a class="button" href="/staff/books/@b.KitapId/copies/new">+ @T["NewCopy"]</a>
+            <a class="button secondary" href="/staff/books/@b.KitapId/edit">@T["EditBook"]</a>
+            <a class="button secondary" href="/staff/books/@b.KitapId/shelf-status">@T[b.Aktif ? "RemoveFromShelf" : "RestoreToShelf"]</a>
+        </div>
+    </div>
+</section>
+<div class="desk-heading">
+    <h2>@T["Copies"] · @b.ToplamNusha</h2>
+    <strong>@T["OnShelf"] @b.RaftakiNusha · @T["OpenLoans"] @Model.Report.Loans.Count</strong>
+</div>
+@if (Model.Copies.Count == 0) { <p class="empty">@T["Empty"]</p> }
+@foreach (var copy in Model.Copies)
+{
+    var loan = Model.Report.Loans.FirstOrDefault(l => l.NushaId == copy.NushaId);
+    <article class="copy-report">
+        <div>
+            <small>@T["Barcode"]</small>
+            <strong><code>@copy.Barkod</code></strong>
+            <div>@T["Shelf"] @copy.RafNo</div>
+        </div>
+        <div>
+            <span class="directory-tag">@T[copy.Durum]</span>
+            <small>@T[copy.FizikselDurum]</small>
+        </div>
+        <div>
+            @if (loan != null)
+            {
+                <partial name="_Borrower" model="loan" />
+                <small>@T["Borrowed"] @loan.VerilisTarihi · @T["LoanGivenBy"] @loan.VerenAdSoyad</small>
+            }
+            else if (copy.SonTeslim != null) { <span>@T["Due"] @copy.SonTeslim</span> }
+        </div>
+        <div class="directory-inline">
+            @if (b.Aktif && copy.Durum == CopyStatuses.Rafta && loan is null)
+            {
+                <a class="button" href="/staff/lend?barcode=@Uri.EscapeDataString(copy.Barkod)">@T["Lend"]</a>
+            }
+            else if (loan != null || copy.SonTeslim != null)
+            {
+                <a class="button" href="/staff/return?barcode=@Uri.EscapeDataString(copy.Barkod)">@T["Return"]</a>
+            }
+            <a class="button secondary" href="/staff/books/@b.KitapId/copies/@copy.NushaId">@T["Edit"]</a>
+        </div>
+    </article>
+}

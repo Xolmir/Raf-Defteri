@@ -9,60 +9,36 @@ namespace RafDefteri.Web.Controllers;
 
 [Authorize(Policy = "Staff")]
 [Route("staff/members")]
-public sealed class StaffMembersController(LibrarySessions sessions) : WorkController(sessions)
+public sealed class StaffMembersController(LibrarySessions sessions, UiText text) : WorkController(sessions)
 {
     [HttpGet("")]
     public async Task<IActionResult> Members(string? q, int page = 1, string? status = null, CancellationToken ct = default)
     {
         var data = await Api.GetMembersAsync(q, durum: status, page: page, ct: ct);
-        UiLink Filter(string label, string? value) =>
-            new(label, Url.Action(nameof(Members), new { q, status = value })!, status == value);
-        return Screen(new("Members", [new(["FullName", "CardNumber", "MemberType", "Status", "OpenLoans", "Balance"],
-            data.Items.Select(m => With(Link("Manage", "/staff/members/", m.UyeId), m.AdSoyad, m.KartNo, m.UyeTuruAd,
-                m.Durum, m.AktifOduncSayisi, Display.Money(m.KalanBorcKurus))))],
-            [new("NewMember", "/staff/members/new"), Filter("All", null), Filter("ActiveMembers", MemberStatuses.Aktif), Filter("BannedMembers", MemberStatuses.Yasakli)],
-            "/staff/members", q, new(data.Page, data.TotalPages, p => Url.Action(nameof(Members), new { q, status, page = p })!),
-            SearchFields: status is null ? null : new Dictionary<string, string?> { ["status"] = status }));
+        return View(new MemberDirectory(data.Items, data.TotalCount, q, status,
+            new(data.Page, data.TotalPages, p => Url.Action(nameof(Members), new { q, status, page = p })!)));
     }
 
     [HttpGet("{id:long}")]
     public async Task<IActionResult> Member(long id, CancellationToken ct)
     {
-        var data = await Api.GetMemberAsync(id, ct);
-        var card = Uri.EscapeDataString(data.KartNo);
-        var actions = new List<UiLink>
-        {
-            new("Edit", $"/staff/members/{id}/edit"), new("NewWarning", $"/staff/warnings/new?memberId={id}"),
-            new("Loans", $"/staff/loans?q={card}"), new("Debts", $"/staff/debts?q={card}&onlyUnpaid=false"),
-            new("Warnings", $"/staff/warnings?memberId={id}&onlyActive=false")
-        };
-        actions.Add(data.HesapId is null ? new("LinkAccount", $"/staff/members/{id}/link") : new("ResetPassword", $"/staff/members/{id}/password"));
-        var summaries = new List<Table>
-        {
-            new(["CardNumber", "MemberType", "Status", "UserName", "Email", "OpenLoans", "Balance", "EstimatedFee", "ActiveWarnings", "WarningLimit"],
-                [Line(data.KartNo, data.UyeTuruAd, data.Durum, data.UserName, data.Email, data.AktifOduncSayisi,
-                    Display.Money(data.KesinKalanBorcKurus), Display.Money(data.AcikGecikmeTahminiKurus), data.AktifIhtarSayisi, data.Kural?.MaxIhtar)])
-        };
-        if (data.YasakBilgisi is { } ban)
-        {
-            summaries.Add(new(["BanReason", "BanDate", "BanAppliedBy"],
-                [Line(ban.Neden, Display.Date(ban.Zaman), ban.PersonelAdSoyad ?? "SystemActor")]));
-            if (ban.OduncId is long loanId)
-                actions.Add(new("BanLoan", $"/staff/loans/{loanId}"));
-        }
-        return Screen(new Screen(data.AdSoyad, [], actions) { Summaries = summaries });
+        var member = await Api.GetMemberAsync(id, ct);
+        var loans = await Api.GetLoansAsync("open", memberId: id, pageSize: 5, ct: ct);
+        var warnings = await Api.GetWarningsAsync(id, onlyActive: false, pageSize: 5, ct: ct);
+        return View(new MemberRecord(member, loans.Items, warnings.Items));
     }
 
     [HttpGet("new")]
     public async Task<IActionResult> NewMember(CancellationToken ct) =>
-        Editor("NewMember", "/staff/members/new", "/staff/members", Text("KartNo"), Text("AdSoyad"), await Types(null, ct),
-            Status(MemberStatuses.Aktif));
+        Editor("NewMember", "/staff/members/new", "/staff/members", Text("AdSoyad"), await Types(null, ct),
+            Status(MemberStatuses.Aktif), new Field("KartNo", "KartNo", Required: false,
+                Placeholder: text.English ? "Leave blank to generate a card number" : "Boş bırakırsanız kart numarası otomatik oluşur"));
 
     [HttpPost("new")]
-    public async Task<IActionResult> NewMember(CreateMemberRequest request, CancellationToken ct)
+    public async Task<IActionResult> NewMember(NewMemberForm request, CancellationToken ct)
     {
         if (!ModelState.IsValid) return Invalid();
-        var member = await Api.CreateMemberAsync(request, ct);
+        var member = await Api.CreateMemberAsync(new(RecordCodes.Resolve(request.KartNo, "U"), request.AdSoyad, request.UyeTuruId, request.Durum), ct);
         return Saved($"/staff/members/{member.UyeId}");
     }
 

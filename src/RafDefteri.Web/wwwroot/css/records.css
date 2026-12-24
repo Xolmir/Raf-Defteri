@@ -1,0 +1,69 @@
+/* SPDX-License-Identifier: MIT */
+.directory-total { color: var(--muted); font-size: .55em; letter-spacing: normal; }
+.directory-filters, .directory-inline, .member-event {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem;
+}
+.directory-filters { align-items: end; margin-bottom: 1.5rem; }
+.directory-filters label { min-width: 0; flex: 1 1 10rem; }
+.directory-filters label:first-child { flex: 3 1 19rem; }
+.directory-filters input, .directory-filters select, .directory-filters button, .directory-filters .button { min-height: 2.8rem; }
+.directory-inline { margin-block: .45rem; font-size: .9rem; }
+.book-report, .staff-title, .copy-report, .member-report, .member-profile, .member-stats a, .member-event, .author-editor {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 1rem 1.2rem; margin: 0 0 .85rem; overflow-wrap: anywhere; font-size: .92rem;
+}
+.book-report, .copy-report, .member-report, .staff-title, .member-stats {
+    display: grid; grid-template-columns: 4.4rem minmax(0,1.3fr) minmax(0,1fr) auto;
+    align-items: center; gap: 1rem;
+}
+.book-report h3, .member-report h3 { margin: 0 0 .4rem; font-size: 1.14rem; }
+.book-report h3 a, .member-report h3 a, .author-report h2 a, .member-stats a { text-decoration: none; }
+.book-report small, .copy-report small, .member-report small { color: var(--muted); display: block; }
+.directory-tag, .warning-count { display: inline-block; border-radius: 1rem; padding: .25rem .65rem; font-size: .82rem; font-weight: 650; }
+.directory-tag { background: var(--paper); width: fit-content; }
+.directory-cover .placeholder-cover { font-size: .5rem; }
+.directory-cover .placeholder-cover strong { font-size: .71rem; }
+.borrower-entry { display: grid; gap: .25rem; }
+.borrower-entry + .borrower-entry { border-top: 1px solid var(--line); padding-top: .7rem; margin-top: .7rem; }
+.borrower-entry a:first-child { font-weight: 650; }
+.borrower-entry a:last-child { font-size: .83rem; }
+.directory-late { color: var(--stamp); }
+.author-report { margin-top: 2rem; }
+.author-report .desk-heading h2 { margin-inline-end: auto; font-size: 1.4rem; }
+.author-editor { margin-bottom: 1.6rem; }
+.author-editor summary { cursor: pointer; font-weight: 650; }
+.author-editor form { margin-top: .8rem; }
+.staff-title { grid-template-columns: 8rem minmax(0,1fr); gap: 1.5rem; margin-bottom: 2rem; }
+.staff-title .actions, .member-profile .actions { margin-bottom: 0; }
+.copy-report { grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,2fr) auto; }
+.copy-report .directory-inline { justify-content: end; }
+.member-report { grid-template-columns: minmax(0,1.6fr) auto repeat(3,minmax(0,1fr)) auto; }
+.member-report > a:not(.button) { font-size: .85rem; text-decoration: none; }
+.member-report > a strong { display: block; font-size: 1rem; }
+:is(.member-report, .member-profile)[data-warned="yes"] { border-inline-start: 4px solid #eea741; }
+[data-warned="yes"] .warning-count { background: #ffdb95; color: #402304; }
+:is(.member-report,.member-profile)[data-status="yasakli"] { border-inline-start: 4px solid #eb4257; }
+[data-status="yasakli"] .directory-tag { background: #b42236; color: white; }
+[data-status="aktif"] .directory-tag { background: var(--accent-soft); color: var(--accent); }
+.member-stats { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.member-stats a { height: 100%; margin-bottom: 0; }
+.member-stats strong { display: block; font-size: 1.4rem; }
+.ban-note { padding: .7rem; border-inline-start: 4px solid #eb4257; background: var(--paper); margin-top: 1rem; }
+.member-event { justify-content: space-between; }
+.member-event + .desk-heading, .member-stats + .desk-heading { margin-top: 2rem; }
+@media (max-width: 940px) {
+    .member-report { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    .copy-report { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .copy-report .directory-inline { justify-content: start; }
+}
+@media (max-width: 700px) {
+    .book-report { grid-template-columns: 4rem minmax(0,1fr); gap: .75rem; }
+    .book-report .directory-loans, .book-report > .button { grid-column: 1/-1; }
+    .staff-title { grid-template-columns: 1fr; gap: .7rem; }
+    .staff-title .cover { width: 7rem; }
+    .member-report, .member-stats { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .8rem; }
+    .member-report > .button { justify-self: start; }
+    .member-report .warning-count { border-radius: .6rem; }
+    .copy-report > :nth-child(n+3) { grid-column: 1/-1; }
+    .directory-filters label:not(:first-child) { flex-basis: 100%; }
+}

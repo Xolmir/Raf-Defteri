@@ -1,0 +1,38 @@
+@model MemberDirectory
+@{ ViewData["Title"] = T["Members"]; }
+<div class="desk-heading">
+    <h1>@T["Members"] <small class="directory-total">@Model.Total</small></h1>
+    <a class="button" href="/staff/members/new">+ @T["NewMember"]</a>
+</div>
+<form class="directory-filters" action="/staff/members" method="get">
+    <label>@T["Search"]
+        <input type="search" name="q" value="@Model.Query" placeholder="@T["MemberSearchHint"]" />
+    </label>
+    <label>@T["Status"]
+        <select name="status">
+            <option value="">@T["All"]</option>
+            @foreach (var status in new[] { MemberStatuses.Aktif, MemberStatuses.Pasif, MemberStatuses.Yasakli })
+            {
+                <option value="@status" selected="@(status == Model.Status)">@T[status]</option>
+            }
+        </select>
+    </label>
+    <button>@T["Search"]</button>
+    <a class="button secondary" href="/staff/members">@T["ClearFilters"]</a>
+</form>
+@if (Model.Members.Count == 0) { <p class="empty">@T["Empty"]</p> }
+@foreach (var m in Model.Members)
+{
+    <article class="member-report" data-status="@m.Durum" data-warned="@(m.AktifIhtarSayisi > 0 ? "yes" : "no")">
+        <div>
+            <h3><a href="/staff/members/@m.UyeId">@m.AdSoyad</a></h3>
+            <small><code>@m.KartNo</code> · @m.UyeTuruAd</small>
+        </div>
+        <span class="directory-tag">@T[m.Durum]</span>
+        <a href="/staff/loans?memberId=@m.UyeId&status=open">@T["OpenLoans"] <strong>@m.AktifOduncSayisi</strong></a>
+        <a href="/staff/warnings?memberId=@m.UyeId&onlyActive=false" class="warning-count">@T["ActiveWarnings"] <strong>@m.AktifIhtarSayisi</strong></a>
+        <a href="/staff/debts?memberId=@m.UyeId&onlyUnpaid=false">@T["Balance"] <strong>@Display.Money(m.KalanBorcKurus)</strong></a>
+        <a class="button secondary" href="/staff/members/@m.UyeId">@T["Manage"] →</a>
+    </article>
+}
+<partial name="_Pagination" model="Model.Pages" />

@@ -1,0 +1,23 @@
+@model BookDirectory
+@{ ViewData["Title"] = T["Books"]; }
+<div class="desk-heading">
+    <h1>@T["Books"] <small class="directory-total">@Model.Total</small></h1>
+    <a class="button" href="/staff/books/new">+ @T["NewBook"]</a>
+</div>
+<form method="get" action="/staff/books" class="directory-filters">
+    <label>@T["Search"]
+        <input type="search" name="q" value="@Model.Query" autocomplete="off" placeholder="@T["SearchHint"]"
+               data-suggest="@(Model.Active == null ? "/staff/suggest/books" : null)" />
+    </label>
+    <label>@T["Status"]
+        <select name="active">
+            <option value="">@T["All"]</option>
+            <option value="true" selected="@(Model.Active == true)">@T["Active"]</option>
+            <option value="false" selected="@(Model.Active == false)">@T["Inactive"]</option>
+        </select>
+    </label>
+    <button>@T["Search"]</button>
+    <a class="button secondary" href="/staff/books">@T["ClearFilters"]</a>
+</form>
+<partial name="_BookReports" model="Model.Books" />
+<partial name="_Pagination" model="Model.Pages" />

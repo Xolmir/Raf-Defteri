@@ -1,0 +1,27 @@
+@model AuthorRecord
+@{
+    var a = Model.Group.Author;
+    ViewData["Title"] = a.AdSoyad;
+}
+<a class="back" href="/staff/authors">← @T["Authors"]</a>
+<div class="desk-heading">
+    <h1>@a.AdSoyad</h1>
+    <span class="directory-tag">@T[a.Aktif ? "Active" : "Inactive"]</span>
+</div>
+<details class="author-editor">
+    <summary>@T["EditAuthor"]</summary>
+    <form method="post" action="/staff/authors/@a.YazarId" class="editor">
+        @Html.AntiForgeryToken()
+        <label>@T["FullName"]<input name="AdSoyad" value="@a.AdSoyad" required /></label>
+        <label>@T["Status"]
+            <select name="Aktif">
+                <option value="true" selected="@a.Aktif">@T["Active"]</option>
+                <option value="false" selected="@(!a.Aktif)">@T["Inactive"]</option>
+            </select>
+        </label>
+        <button>@T["Submit"]</button>
+    </form>
+</details>
+<h2>@T["Books"] <small class="directory-total">@a.KitapSayisi</small></h2>
+<partial name="_BookReports" model="Model.Group.Books" />
+<partial name="_Pagination" model="Model.Pages" />

@@ -1,0 +1,9 @@
+@model LoanListItemDto
+<div class="borrower-entry">
+    <a href="/staff/members/@Model.UyeId">@Model.UyeAdSoyad</a>
+    <a href="/staff/loans/@Model.OduncId" class="@(Model.GecikmeGun > 0 ? "directory-late" : null)">
+        <code>@Model.Barkod</code> · @T["Due"] @Model.SonTeslim
+        @if (Model.GecikmeGun > 0) { <strong> · @T["Overdue"]</strong> }
+        @if (Model.FizikselDurum == PhysicalStates.Kayip) { <strong> · @T["Lost"]</strong> }
+    </a>
+</div>

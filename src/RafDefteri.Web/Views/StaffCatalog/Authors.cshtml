@@ -1,0 +1,27 @@
+@model AuthorDirectory
+@{ ViewData["Title"] = T["Authors"]; }
+<div class="desk-heading">
+    <h1>@T["Authors"] <small class="directory-total">@Model.Total</small></h1>
+    <a class="button" href="/staff/authors/new">+ @T["NewAuthor"]</a>
+</div>
+<form method="get" action="/staff/authors" class="directory-filters">
+    <label>@T["Search"]
+        <input type="search" name="q" value="@Model.Query" autocomplete="off" placeholder="@T["FullName"]" data-suggest="/staff/suggest/authors" />
+    </label>
+    <button>@T["Search"]</button>
+    <a class="button secondary" href="/staff/authors">@T["ClearFilters"]</a>
+</form>
+@if (Model.Groups.Count == 0) { <p class="empty">@T["Empty"]</p> }
+@foreach (var group in Model.Groups)
+{
+    var a = group.Author;
+    <section class="author-report">
+        <div class="desk-heading">
+            <h2><a href="/staff/authors/@a.YazarId">@a.AdSoyad</a></h2>
+            <span class="directory-tag">@T[a.Aktif ? "Active" : "Inactive"]</span>
+            <a class="button secondary" href="/staff/authors/@a.YazarId">@T["AllBooks"] (@a.KitapSayisi) →</a>
+        </div>
+        <partial name="_BookReports" model="group.Books" />
+    </section>
+}
+<partial name="_Pagination" model="Model.Pages" />
