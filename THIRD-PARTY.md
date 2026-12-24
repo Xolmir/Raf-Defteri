@@ -117,3 +117,16 @@ Aşağıdaki liste paket geri yükleme grafiğini kapsar. Grafikte farklı platf
 | [xunit.core](https://www.nuget.org/packages/xunit.core/2.9.3) | 2.9.3 | Apache-2.0 | Testler |
 | [xunit.extensibility.core](https://www.nuget.org/packages/xunit.extensibility.core/2.9.3) | 2.9.3 | Apache-2.0 | Testler |
 | [xunit.extensibility.execution](https://www.nuget.org/packages/xunit.extensibility.execution/2.9.3) | 2.9.3 | Apache-2.0 | Testler |
+
+## Katalog görselleri ve geliştirme araçları
+
+Kapaklar yayıncı baskılarını temsil etmeyen özgün demo tasarımlarıdır. Fotoğraflar [Unsplash lisansı](https://unsplash.com/license) kapsamında kırpıldı, tonlandı veya yerel çizimlerle birleştirildi. Web istemcisi uzak görsel isteği yapmaz.
+
+| Kullanım | Fotoğraf |
+| --- | --- |
+| Vitrin ve kütüphane yedeği | [Çöl](https://images.unsplash.com/photo-1473580044384-7ba9967e16a0), [Kitaplık](https://images.unsplash.com/photo-1507842217343-583bb7270b66) |
+| Beyaz Diş, Solaris, 2001 ve vitrinleri | [Dağlar](https://images.unsplash.com/photo-1464822759023-fed622ff2c3b), [Uzay](https://images.unsplash.com/photo-1462331940025-496dfbfc7564) |
+| Suç ve Ceza, 1984, Dava | [Şehir](https://images.unsplash.com/photo-1519501025264-65ba15a82390), [Orman](https://images.unsplash.com/photo-1441974231531-c6227db76b6e) |
+| Anna Karenina ve Martin Eden | [Tren](https://images.unsplash.com/photo-1474487548417-781cb71495f3), [Deniz](https://images.unsplash.com/photo-1518837695005-2083093ee35b) |
+
+Üretim ve doğrulama için [Pillow](https://github.com/python-pillow/Pillow/blob/main/LICENSE), [Noto Sans ve Serif](https://github.com/notofonts/latin-greek-cyrillic) (SIL OFL 1.1) ve [Playwright](https://github.com/microsoft/playwright/blob/main/LICENSE) (Apache-2.0) kullanıldı. Araçlar ve yazı tipi dosyaları uygulama paketine dahil edilmez.

@@ -2,6 +2,17 @@
 
 **Raf Defteri**, okul projesi olarak geliştirilmiş bir kütüphane otomasyon sistemidir. Üyeler katalogda kitap arayabilir ve ödünçlerini takip edebilir. Görevliler ödünç, iade ve üye işlemlerini yönetebilir.
 
+## Katalog ve yönetim
+
+![Katalog vitrini](docs/katalog.jpg)
+
+- Aramada başlık, yazar, konu, ISBN veya tam nüsha barkodu kullanın. Örneğin `B-064` ile Dune kaydını açın. Nüsha tablosunda barkodu ve rafı kontrol edin. Barkoddaki harf, tire ve baştaki sıfırlar kimliğin parçasıdır.
+- Yer imi simgesi kitabı geçerli tarayıcıda saklar. Oturum açan kullanıcıların listeleri birbirinden ve misafir listesinden ayrılır. Tarayıcı verileri silinirse liste de silinir.
+- [Yönetim paneli](docs/yonetim.jpg) personel, kurallar, yedekler ve denetim kayıtlarına erişim sağlar. Görevli panelinde ödünç ve iade kısayolları, üye ekranında açık ödünçler ve son teslim tarihleri bulunur.
+- 50 demo kitabının kapağı yereldir. Yeni kitaplarda başlık ve yazardan yedek kapak oluşturulur. Özel kapak için 2:3 oranlı JPEG dosyasını `wwwroot/images/covers` altına ekleyin ve [eşlemesini](src/RafDefteri.Web/CoverArt.cs) tanımlayın. [Üretim betiği](scripts/generate-covers.py) Python, Pillow ve Noto ile 41 çizimli kapağı yeniden üretir.
+
+[İstekler ve çalışma kaydı](PROMPTS.md) · [Örnek roller ve iş akışları](.agent/examples)
+
 ## Proje Yapısı
 
 | Klasör | Açıklama |
@@ -164,3 +175,15 @@ TestGui’nin istek ve yanıt düzenine Bruno, ayrı dosyadan düzenlenebilen te
 Raf Defteri kaynak kodu ve proje yapılandırması [MIT lisansıyla](LICENSE) yayımlanır. Özgün kaynak dosyalarında kısa SPDX lisans ve telif başlıkları bulunur.
 
 Bağımlılıkların kendi lisansları geçerlidir. [Paket envanteri](THIRD-PARTY.md) sürümleri ve lisansları, [üçüncü taraf bildirimleri](THIRD-PARTY-NOTICES.txt) ise özgün telif ve lisans metinlerini içerir. Bildirimler, uygulamaların yayın çıktısına da kopyalanır.
+
+## Tarayıcı testi
+
+Varsayılan portlarda yerel demo açıkken ayrı bir terminalde çalıştırın. Test, demo yöneticisiyle oturum açar ve bir kitap formunda iki yazar seçer. Formu kaydetmez. Node.js ve Playwright yalnızca bu denetim için gereklidir.
+
+```bash
+npm install --prefix ./test-run-browser --no-save playwright@1.66.1
+./test-run-browser/node_modules/.bin/playwright install chromium
+NODE_PATH="$PWD/test-run-browser/node_modules" node scripts/check-demo.cjs
+```
+
+Sunucu ve istemci testleri için `dotnet test RafDefteri.sln` çalıştırın.
