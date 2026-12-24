@@ -21,3 +21,9 @@ Aşağıdaki maddeler geliştirme isteklerinin sıralı özetidir.
 ## İhtar ve iade güncellemesi
 
 İhtar listesine arama, durum ve tür filtreleri, sıralama ve aktif kayıtlar için kırmızı etiket eklendi. İade ekranında açık ödünçler listeleniyor. Görevli kitap veya üye adıyla arayıp kaydı seçiyor ve iadeyi ayrı bir adımda onaylıyor. Rol, beceri, kural ve iş akışı dizinleri doğrudan `.agent` altına taşındı.
+
+## Raporlar, kayıt seçimi ve bildirimler
+
+Katalog türlerinin yerlerini koruması, dil geçişi, daha küçük kapaklar, kitap özetleri, yazar bilgileri ve benzer kitaplar istendi. Ödünç, borç, ödeme ve ihtarlar gruplandı. Üye ve kitap seçiminde adlar gösteriliyor. İhtarın seçilen üyeye ait ödünçle eşleşmesi sunucuda kontrol ediliyor. Personel ve üye bildirimleri zil simgesinden açılıyor.
+
+Sunum demosuna bir defalık ek veriler eklendi. Son derlemede 26 test geçti. Chromium ile Türkçe ve İngilizce görünüm, adla seçim, borç filtreleri, ihtar formu, kitap ve yazar raporları, üye ve personel bildirimleri kontrol edildi. Ödünç, borç ve ihtar raporlarında baskı çıktısı alındı.

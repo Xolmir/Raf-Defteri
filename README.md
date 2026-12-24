@@ -6,12 +6,20 @@
 
 ![Katalog vitrini](docs/katalog.jpg)
 
-- Aramada başlık, yazar, konu, ISBN veya tam nüsha barkodu kullanın. Örneğin `B-064` ile Dune kaydını açın. Nüsha tablosunda barkodu ve rafı kontrol edin. Barkoddaki harf, tire ve baştaki sıfırlar kimliğin parçasıdır.
+- Aramada başlık, yazar, konu, ISBN veya tam nüsha barkodu kullanın. Örneğin `B-064` ile Dune kaydını açın. [Kitap detayında](docs/kitap.jpg) özeti, yazar bilgisini, rafı ve benzer kitapları inceleyin. Barkoddaki harf, tire ve baştaki sıfırlar kimliğin parçasıdır.
 - Yer imi simgesi kitabı geçerli tarayıcıda saklar. Oturum açan kullanıcıların listeleri birbirinden ve misafir listesinden ayrılır. Tarayıcı verileri silinirse liste de silinir.
 - [Yönetim paneli](docs/yonetim.jpg) personel, kurallar, yedekler ve denetim kayıtlarına erişim sağlar. Görevli panelinde ödünç ve iade kısayolları, üye ekranında açık ödünçler ve son teslim tarihleri bulunur.
 - 50 demo kitabının kapağı yereldir. Yeni kitaplarda başlık ve yazardan yedek kapak oluşturulur. Özel kapak için 2:3 oranlı JPEG dosyasını `wwwroot/images/covers` altına ekleyin ve [eşlemesini](src/RafDefteri.Web/CoverArt.cs) tanımlayın. [Üretim betiği](scripts/generate-covers.py) Python, Pillow ve Noto ile 41 çizimli kapağı yeniden üretir.
 
 [İstekler ve çalışma kaydı](PROMPTS.md) · [Roller ve iş akışları](.agent)
+
+## Sunumda denenebilecek işlemler
+
+- Yönetici veya görevli hesabında sağ üstteki zil gecikme, ihtar, borç ve yasak özetlerini açar. [Üye bildirimlerinde](docs/bildirimler.jpg) yalnızca oturum açan kişinin kayıtları görünür. Okundu bilgisi tarayıcıda tutulur.
+- Görevli panelinde Kitaplar üzerinden Dune, Yazarlar üzerinden Frank Herbert arayın. Açık ödünçler, teslim tarihi ve üye bağlantıları görünür. Ödünç verirken üye adını ve kitap adını listeden seçin. Belirli bir fiziksel nüsha için görevli kitap detayından ilgili nüshayı seçebilir.
+- Ödünç kayıtlarını üye veya kitap bazında gruplayın. Üyelerde Deniz Ergin yasaklı, Ekin Sönmez pasiftir. Xolmir için yeni ihtar ekranı açık ödüncü seçer. Kaydetmeden önce doğru kitabı seçtiğinizi kontrol edin.
+- Borçlar ve ödemelerde Tümü ile kapanmış kayıtlar da görünür. İlk kurulumda Xolmir için Ödenmemiş altında iki, Tümü altında üç kayıt bulunur. Tarih aralığı borcun kesinleştiği güne göre uygulanır.
+- Yazdırma açık rapor sayfasını kapsar. Üstteki toplamlar filtrelenen tüm kayıtları kapsar. Ödünç, ihtar ve borç gruplarının bölünmemesi için web sunucusu eşleşen API sayfalarını birlikte işler. Büyük arşivlerde arama ve tarih filtreleriyle kapsamı daraltın.
 
 ## Proje Yapısı
 
@@ -35,7 +43,7 @@
 
 ## Demoyu Başlatma
 
-50 kitap, 121 nüsha, 10 üye ve örnek ödünç/borç/ihtar verisiyle hem API (`:5180`) hem Web istemcisini (`:5181`) izole `demo-data/` klasöründe başlatır.
+50 kitap, 121 nüsha, 13 üye ve örnek ödünç/borç/ihtar verisiyle hem API (`:5180`) hem Web istemcisini (`:5181`) izole `demo-data/` klasöründe başlatır.
 
 **Windows (PowerShell)**
 
