@@ -11,7 +11,7 @@
 - [Yönetim paneli](docs/yonetim.jpg) personel, kurallar, yedekler ve denetim kayıtlarına erişim sağlar. Görevli panelinde ödünç ve iade kısayolları, üye ekranında açık ödünçler ve son teslim tarihleri bulunur.
 - 50 demo kitabının kapağı yereldir. Yeni kitaplarda başlık ve yazardan yedek kapak oluşturulur. Özel kapak için 2:3 oranlı JPEG dosyasını `wwwroot/images/covers` altına ekleyin ve [eşlemesini](src/RafDefteri.Web/CoverArt.cs) tanımlayın. [Üretim betiği](scripts/generate-covers.py) Python, Pillow ve Noto ile 41 çizimli kapağı yeniden üretir.
 
-[İstekler ve çalışma kaydı](PROMPTS.md) · [Örnek roller ve iş akışları](.agent/examples)
+[İstekler ve çalışma kaydı](PROMPTS.md) · [Roller ve iş akışları](.agent)
 
 ## Proje Yapısı
 
