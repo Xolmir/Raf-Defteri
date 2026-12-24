@@ -55,6 +55,8 @@ public static class DatabaseBootstrapper
         if (bootstrap.SeedDemoData)
         {
             await SeedDemoDataIfEmptyAsync(userManager, sqliteDb, clock);
+            if (serverSettings.Environment == "Development" && serverSettings.InstanceName is "sunum-demo" or "portable-demo")
+                await PresentationDemo.ApplyAsync(sqliteDb, clock);
         }
     }
 
