@@ -21,7 +21,18 @@
             <span class="directory-tag">@T[a.Aktif ? "Active" : "Inactive"]</span>
             <a class="button secondary" href="/staff/authors/@a.YazarId">@T["AllBooks"] (@a.KitapSayisi) →</a>
         </div>
-        <partial name="_BookReports" model="group.Books" />
+        @if (group.Books.Count > 0)
+        {
+            <details class="fold">
+                <summary>
+                    <strong>@T["Books"] · @group.Books.Count / @a.KitapSayisi</strong>
+                    <span>@string.Join(" · ", group.Books.Select(r => r.Book.Baslik))</span>
+                </summary>
+                <div class="fold-body">
+                    <partial name="_BookReports" model="group.Books" />
+                </div>
+            </details>
+        }
     </section>
 }
 <partial name="_Pagination" model="Model.Pages" />

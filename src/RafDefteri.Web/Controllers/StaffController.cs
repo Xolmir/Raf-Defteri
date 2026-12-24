@@ -27,11 +27,11 @@ public sealed class StaffController(LibrarySessions sessions) : WorkController(s
     {
         CopyLookupDto? copy = string.IsNullOrWhiteSpace(barcode) ? null : await TryLookupCopyAsync(barcode, ct);
         MemberDetailDto? member = string.IsNullOrWhiteSpace(cardNumber) ? null : await TryLookupMemberAsync(cardNumber, ct);
-        return View("Lend", new CirculationPage(barcode, cardNumber, copy, member, NewKey()));
+        return View("Lend", new CirculationPage(barcode, cardNumber, copy, member, NewKey(), (await Api.GetHealthAsync(ct)).TodayIstanbul));
     }
 
     [HttpGet("return")]
-    public async Task<IActionResult> ReturnPage(string? barcode, string? q, long? loanId, CancellationToken ct, int page = 1)
+    public async Task<IActionResult> ReturnPage(string? barcode, string? q, long? loanId, string? subject, CancellationToken ct, int page = 1)
     {
         barcode = barcode?.Trim();
         var copy = string.IsNullOrEmpty(barcode) ? null : await TryLookupCopyAsync(barcode, ct);
@@ -39,9 +39,9 @@ public sealed class StaffController(LibrarySessions sessions) : WorkController(s
             return StaleReturn(new ReturnForm());
         var error = string.IsNullOrEmpty(barcode) || copy?.AcikOdunc is not null ? null : "ReturnLoanNotFound";
         var loans = copy?.AcikOdunc is null
-            ? await Api.GetLoansAsync(status: "open", q: q, page: page, pageSize: 10, ct: ct)
+            ? await Api.GetLoansAsync(status: "open", q: q, page: page, pageSize: 10, ct: ct, konu: subject)
             : null;
-        return View("Return", new ReturnPageModel(barcode, copy, new ReturnForm { IdempotencyKey = NewKey() }, error, loans, q));
+        return View("Return", new ReturnPageModel(barcode, copy, new ReturnForm { IdempotencyKey = NewKey() }, error, loans, q, subject, page));
     }
 
     [HttpPost("circulation/loan")]
@@ -55,14 +55,14 @@ public sealed class StaffController(LibrarySessions sessions) : WorkController(s
             Response.StatusCode = ex.StatusCode;
             return View("Lend", new CirculationPage(request.Barcode, request.CardNumber,
                 await TryLookupCopyAsync(request.Barcode, ct), await TryLookupMemberAsync(request.CardNumber, ct),
-                request.RequestId, ex.Problem?.Detail ?? ex.Message));
+                request.RequestId, (await Api.GetHealthAsync(ct)).TodayIstanbul, ex.Problem?.Detail ?? ex.Message, request.SureGun));
         }
 
         var loan = await Api.GetLoanAsync(result.OduncId, ct);
         return Receipt("LoanRecorded", "/staff/lend",
-            ["Book", "Barcode", "Borrower", "CardNumber", "LoanGivenBy", "Borrowed", "Due", "DailyFee"],
+            ["Book", "Barcode", "Borrower", "CardNumber", "LoanGivenBy", "Borrowed", "LoanDays", "Due", "DailyFee"],
             Line(loan.KitapBaslik, loan.Barkod, loan.UyeAdSoyad, loan.KartNo, loan.VerenAdSoyad,
-                Display.Date(loan.VerilisZamani), loan.SonTeslim, Display.Money(loan.GunlukCezaKurus)),
+                Display.Date(loan.VerilisZamani), LoanDays(loan), loan.SonTeslim, Display.Money(loan.GunlukCezaKurus)),
             new("MemberDetails", $"/staff/members/{loan.UyeId}"), new("LoanDetails", $"/staff/loans/{loan.OduncId}"));
     }
 
@@ -152,6 +152,10 @@ public sealed class StaffController(LibrarySessions sessions) : WorkController(s
             rows.Count(l => l.IadeZamani is null && l.FizikselDurum == PhysicalStates.Kayip), LoanStatus));
     }
 
+    private static int LoanDays(LoanListItemDto loan) =>
+        DateOnly.ParseExact(loan.SonTeslim, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture).DayNumber -
+        DateOnly.ParseExact(loan.VerilisTarihi, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture).DayNumber;
+
     private static string LoanStatus(LoanListItemDto loan) => loan.IadeZamani.HasValue ? "Completed"
         : loan.FizikselDurum == PhysicalStates.Kayip ? PhysicalStates.Kayip
         : loan.GecikmeGun > 0 ? "Overdue" : "Open";
@@ -172,10 +176,10 @@ public sealed class StaffController(LibrarySessions sessions) : WorkController(s
             links.Add(new("Debts", $"/staff/debts/pay/{debtId}"));
         return Receipt("LoanDetails", "/staff/loans",
             ["Book", "Barcode", "Borrower", "CardNumber", "Status", "LoanGivenBy", "Borrowed",
-             "Due", "ReturnReceivedBy", "Returned", loan.IadeZamani.HasValue ? "ReturnCondition" : "Condition",
+             "LoanDays", "Due", "ReturnReceivedBy", "Returned", loan.IadeZamani.HasValue ? "ReturnCondition" : "Condition",
              "LateDays", loan.IadeZamani.HasValue ? "ConfirmedFee" : "EstimatedFee"],
             Line(loan.KitapBaslik, loan.Barkod, loan.UyeAdSoyad, loan.KartNo, LoanStatus(loan), loan.VerenAdSoyad, Display.Date(loan.VerilisZamani),
-                loan.SonTeslim, loan.IadeAlanAdSoyad, Display.Date(loan.IadeZamani),
+                LoanDays(loan), loan.SonTeslim, loan.IadeAlanAdSoyad, Display.Date(loan.IadeZamani),
                 loan.IadeZamani.HasValue ? loan.IadeFizikselDurum : loan.FizikselDurum,
                 loan.GecikmeGun, Display.Money(loan.TahminiVeyaKesinCezaKurus)), links.ToArray());
     }
@@ -330,10 +334,10 @@ public sealed class StaffController(LibrarySessions sessions) : WorkController(s
 }
 
 public sealed record CirculationPage(string? Barcode, string? CardNumber, CopyLookupDto? Copy,
-    MemberDetailDto? Member, string LoanKey, string? Error = null);
+    MemberDetailDto? Member, string LoanKey, string Today, string? Error = null, int? Days = null);
 
 public sealed record ReturnPageModel(string? Barcode, CopyLookupDto? Copy, ReturnForm Form, string? Error = null,
-    PagedResult<LoanListItemDto>? Loans = null, string? Query = null);
+    PagedResult<LoanListItemDto>? Loans = null, string? Query = null, string? Subject = null, int Page = 1);
 public sealed class ReturnForm
 {
     public long LoanId { get; set; }

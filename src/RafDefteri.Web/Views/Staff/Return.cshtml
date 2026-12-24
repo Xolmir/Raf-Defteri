@@ -18,19 +18,21 @@
     @if (Model.Loans is { } loans)
     {
         <form action="/staff/return" method="get" class="search">
+            @if (Model.Subject != null) { <input type="hidden" name="subject" value="@Model.Subject" /> }
             <label for="return-search">@(T.English ? "Find a book or borrower" : "Kitap veya üye ara")</label>
             <div>
                 <input id="return-search" name="q" type="search" value="@Model.Query"
                        placeholder="@(T.English ? "Book title or member name" : "Kitap adı veya üye adı")"
-                       autocomplete="off" data-suggest="/staff/suggest/open-loans" />
+                       autocomplete="off" data-suggest="@Url.Action("OpenLoans", "Suggest", new { subject = Model.Subject })" />
                 <button>@T["Search"]</button>
             </div>
         </form>
+        <partial name="_Subjects" model='("ReturnPage", Model.Query, Model.Subject)' />
         <h2>@T["OpenLoans"] · @loans.TotalCount</h2>
         @if (loans.Items.Count == 0) { <p class="empty">@T["Empty"] <a href="/staff/return">@T["All"]</a></p> }
         @foreach (var item in loans.Items)
         {
-            <a class="return-choice" href="@Url.Action("ReturnPage", new { barcode = item.Barkod, loanId = item.OduncId })">
+            <a class="return-choice" href="@Url.Action("ReturnPage", new { barcode = item.Barkod, loanId = item.OduncId, subject = Model.Subject, q = Model.Query, page = Model.Page })">
                 <span><strong>@item.KitapBaslik</strong> · @item.UyeAdSoyad
                     <small>@T["Borrowed"] · @item.VerilisTarihi</small>
 
@@ -41,11 +43,11 @@
                 <b>@(T.English ? "Select" : "Seç") →</b>
             </a>
         }
-        <partial name="_Pagination" model='new PageNavigation(loans.Page, loans.TotalPages, p => Url.Action("ReturnPage", new { q = Model.Query, page = p })!)' />
+        <partial name="_Pagination" model='new PageNavigation(loans.Page, loans.TotalPages, p => Url.Action("ReturnPage", new { q = Model.Query, subject = Model.Subject, page = p })!)' />
     }
     else
     {
-        <a class="back" href="/staff/return">← @T["OpenLoans"]</a>
+        <a class="back" href="@Url.Action("ReturnPage", new { q = Model.Query, subject = Model.Subject, page = Model.Page })">← @T["OpenLoans"]</a>
     }
 
     @if (Model.Error is { } error)

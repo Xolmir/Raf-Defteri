@@ -1143,6 +1143,14 @@
     "Barkod",
     "Barcode"
   ],
+  "Audit.Field.sureGun": [
+    "Ödünç süresi (gün)",
+    "Loan period (days)"
+  ],
+  "Audit.Field.ozelSureGun": [
+    "Özel süre (gün)",
+    "Custom period (days)"
+  ],
   "Audit.Field.sonTeslim": [
     "Son teslim",
     "Due date"

@@ -1,12 +1,12 @@
-@model BooksPage
+@model (string Action, string? Query, string? Subject)
 <nav class="chips" aria-label="@T["Subject"]">
-    <a href="@Url.Action("Books", new { q = Model.Query })" aria-current="@(Model.Subject == null ? "page" : null)">@(T.English ? "All" : "Tümü")</a>
+    <a href="@Url.Action(Model.Action, new { q = Model.Query })" aria-current="@(Model.Subject == null ? "page" : null)">@(T.English ? "All" : "Tümü")</a>
     @{
         string[] subjects = ["Klasik Roman", "Bilim Kurgu", "Distopya", "Macera", "Türk Edebiyatı", "Gotik", "Fantastik", "Tarihi Roman", "Öykü", "Felsefi Roman", "Novella", "Roman"];
         var visible = Context.Request.Path == "/" ? subjects.Take(6) : subjects;
     }
     @foreach (var subject in visible)
     {
-        <a href="@Url.Action("Books", new { q = Model.Query, subject })" aria-current="@(Model.Subject == subject ? "page" : null)">@T[subject]</a>
+        <a href="@Url.Action(Model.Action, new { q = Model.Query, subject })" aria-current="@(Model.Subject == subject ? "page" : null)">@T[subject]</a>
     }
 </nav>

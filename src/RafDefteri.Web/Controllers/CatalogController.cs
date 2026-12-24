@@ -62,7 +62,7 @@ public sealed class CatalogController(LibraryApi library) : Controller
         if (!author.Aktif)
             return NotFound();
         return View("~/Views/Shared/Screen.cshtml", new Screen(author.AdSoyad,
-            [new(["Title", "BaskiYili", "YayinYili", "Subject"], author.Kitaplar.Where(b => b.Aktif).Select(b => Table.With(new("Details", "/books/" + b.KitapId), b.Baslik, b.BaskiYili, b.YayinYili, b.Konu)))],
+            [new(["Title", "BaskiYili", "YayinYili", "Subject"], author.Kitaplar.Where(b => b.Aktif).Select(b => Table.With(new("Details", "/books/" + b.KitapId), b.Baslik, b.BaskiYili, b.YayinYili, b.Konu)), Heading: "Books")],
             [new("Authors", "/authors")]));
     }
 }

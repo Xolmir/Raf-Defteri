@@ -53,5 +53,5 @@
     </section>
 }
 <div class="section-heading"><h2>@(T.English ? "From the shelves" : "Raflardan seçkiler")</h2><a href="/books">@T["AllBooks"] →</a></div>
-<partial name="_Subjects" model="Model" />
+<partial name="_Subjects" model='("Books", Model.Query, Model.Subject)' />
 <partial name="_BookGrid" model="selection" />

@@ -46,37 +46,41 @@
     <a href="/staff/loans?memberId=@m.UyeId&status=overdue">@T["EstimatedFee"] <strong>@Display.Money(m.AcikGecikmeTahminiKurus)</strong></a>
     <a href="/staff/warnings?memberId=@m.UyeId&onlyActive=true">@T["ActiveWarnings"] <strong>@m.AktifIhtarSayisi</strong></a>
 </div>
-<div class="desk-heading">
-    <h2>@T["OpenLoans"]</h2>
-    <a href="/staff/loans?memberId=@m.UyeId">@(T.English ? "Loan history" : "Ödünç geçmişi") →</a>
-</div>
-@if (Model.Loans.Count == 0) { <p class="empty">@T["Empty"]</p> }
-@foreach (var loan in Model.Loans)
-{
-    <div class="member-event">
-        <a href="/staff/books/@loan.KitapId">@loan.KitapBaslik</a>
-        <code>@loan.Barkod</code>
-        <span class="@(loan.GecikmeGun > 0 ? "directory-late" : null)">
-            @T["Due"] @loan.SonTeslim
-            @if (loan.GecikmeGun > 0) { <strong> · @T["Overdue"]</strong> }
-        </span>
-        <a href="/staff/loans/@loan.OduncId">@T["LoanDetails"] →</a>
+<details class="fold">
+    <summary><strong>@T["OpenLoans"]</strong><span>@m.AktifOduncSayisi</span></summary>
+    <div class="fold-body">
+        @if (Model.Loans.Count == 0) { <p class="empty">@T["Empty"]</p> }
+        @foreach (var loan in Model.Loans)
+        {
+            <div class="member-event">
+                <a href="/staff/books/@loan.KitapId">@loan.KitapBaslik</a>
+                <code>@loan.Barkod</code>
+                <span class="@(loan.GecikmeGun > 0 ? "directory-late" : null)">
+                    @T["Due"] @loan.SonTeslim
+                    @if (loan.GecikmeGun > 0) { <strong> · @T["Overdue"]</strong> }
+                </span>
+                <a href="/staff/loans/@loan.OduncId">@T["LoanDetails"] →</a>
+            </div>
+        }
+        <a href="/staff/loans?memberId=@m.UyeId">@(T.English ? "Loan history" : "Ödünç geçmişi") →</a>
     </div>
-}
-<div class="desk-heading">
-    <h2>@T["Warnings"]</h2>
-    <a href="/staff/warnings?memberId=@m.UyeId&onlyActive=false">@(T.English ? "Warning history" : "İhtar geçmişi") →</a>
-</div>
-@if (Model.Warnings.Count == 0) { <p class="empty">@T["Empty"]</p> }
-@foreach (var w in Model.Warnings)
-{
-    <article class="warning-entry @(w.Aktif ? "is-active" : null)">
-        <div class="warning-heading">
-            <span>@T[w.Aktif ? "Active" : "Inactive"]</span>
-            <strong>@T[w.Tur]</strong>
-            <small>@Display.Date(w.Zaman) · @w.PersonelAdSoyad</small>
-        </div>
-        <p>@w.Aciklama</p>
-        @if (w.OduncId != null) { <a href="/staff/loans/@w.OduncId">@T["LoanDetails"] →</a> }
-    </article>
-}
+</details>
+<details class="fold">
+    <summary><strong>@T["Warnings"]</strong><span>@T["ActiveWarnings"] @m.AktifIhtarSayisi</span></summary>
+    <div class="fold-body">
+        @if (Model.Warnings.Count == 0) { <p class="empty">@T["Empty"]</p> }
+        @foreach (var w in Model.Warnings)
+        {
+            <article class="warning-entry @(w.Aktif ? "is-active" : null)">
+                <div class="warning-heading">
+                    <span>@T[w.Aktif ? "Active" : "Inactive"]</span>
+                    <strong>@T[w.Tur]</strong>
+                    <small>@Display.Date(w.Zaman) · @w.PersonelAdSoyad</small>
+                </div>
+                <p>@w.Aciklama</p>
+                @if (w.OduncId != null) { <a href="/staff/loans/@w.OduncId">@T["LoanDetails"] →</a> }
+            </article>
+        }
+        <a href="/staff/warnings?memberId=@m.UyeId&onlyActive=false">@(T.English ? "Warning history" : "İhtar geçmişi") →</a>
+    </div>
+</details>

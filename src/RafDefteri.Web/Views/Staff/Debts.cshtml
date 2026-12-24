@@ -64,16 +64,18 @@
         .OrderByDescending(e => e.Payment.KayitZamani).ThenByDescending(e => e.Payment.BorcOdemeId)
         .Select(e => Table.Line(Display.Date(e.Payment.KayitZamani), e.Payment.BelgeNo, e.Debt.KitapBaslik,
             e.Payment.PersonelAdSoyad, Display.Money(e.Payment.TutarKurus)));
-    <section class="report-group">
-        <header>
-            <h2><a href="/staff/members/@group.Key">@head.UyeAdSoyad</a> <code>@head.KartNo</code></h2>
+    <details class="fold report-group">
+        <summary>
+            <strong>@head.UyeAdSoyad</strong>
             <span>@charged <strong>@Display.Money(group.Sum(d => d.TutarKurus))</strong></span>
             <span>@T["Paid"] <strong>@Display.Money(group.Sum(d => d.OdenenKurus))</strong></span>
             <span>@T["Balance"] <strong>@Display.Money(group.Sum(d => d.KalanKurus))</strong></span>
-        </header>
-        @await Html.PartialAsync("_Table", new Table(["Book", confirmed, "Status", "Amount", "Paid", "Balance"], debts))
-        <h3>@T["PaymentHistory"] · @group.Sum(d => d.Odemeler.Count)</h3>
-        @await Html.PartialAsync("_Table", new Table(["Date", "Receipt", "Book", "PaymentReceivedBy", "Amount"], payments, EmptyMessage: "NoPayments"))
-    </section>
+        </summary>
+        <div class="fold-body">
+            <h2><a href="/staff/members/@group.Key">@head.UyeAdSoyad</a> <code>@head.KartNo</code></h2>
+            @await Html.PartialAsync("_Table", new Table(["Book", confirmed, "Status", "Amount", "Paid", "Balance"], debts))
+            @await Html.PartialAsync("_Table", new Table(["Date", "Receipt", "Book", "PaymentReceivedBy", "Amount"], payments, Heading: "PaymentHistory", EmptyMessage: "NoPayments"))
+        </div>
+    </details>
 }
 <partial name="_Pagination" model="Model.Groups.Pages" />

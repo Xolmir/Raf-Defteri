@@ -24,26 +24,32 @@
 </div>
 @if (Model.Loans.Count > 0)
 {
-    <div class="desk-heading">
-        <h2>@T["OpenLoans"]</h2>
-        <a href="/member/loans?status=open">@T["MyLoans"] →</a>
-    </div>
-    <ul class="reading-list">
-        @foreach (var loan in Model.Loans)
-        {
-            <li>
-                <div><strong>@loan.KitapBaslik</strong><small>@T["Barcode"] <code>@loan.Barkod</code></small></div>
-                <div class="@(loan.Gecikmede ? "past-due" : null)">
-                    <small>@T["Due"]</small><time datetime="@loan.SonTeslim">@loan.SonTeslim</time>
-                    @if (loan.Gecikmede) { <strong> · @T["Overdue"]</strong> }
-                </div>
-            </li>
-        }
-    </ul>
+    <details class="fold">
+        <summary><strong>@T["OpenLoans"]</strong><span>@Model.Profile.AktifOduncSayisi</span></summary>
+        <div class="fold-body">
+            <ul class="reading-list">
+                @foreach (var loan in Model.Loans)
+                {
+                    <li>
+                        <div><strong>@loan.KitapBaslik</strong><small>@T["Barcode"] <code>@loan.Barkod</code></small></div>
+                        <div class="@(loan.Gecikmede ? "past-due" : null)">
+                            <small>@T["Due"]</small><time datetime="@loan.SonTeslim">@loan.SonTeslim</time>
+                            @if (loan.Gecikmede) { <strong> · @T["Overdue"]</strong> }
+                        </div>
+                    </li>
+                }
+            </ul>
+            <a href="/member/loans?status=open">@T["MyLoans"] →</a>
+        </div>
+    </details>
 }
 @{ var rule = Model.Profile.Kural; }
 @if (rule != null)
 {
-    <h2>@T["Rules"]</h2>
-    @await Html.PartialAsync("_Table", new Table(["LoanLimit", "LoanDays", "DailyFee"], [Table.Line(rule.MaxKitap, rule.SureGun, Display.Money(rule.GunlukCezaKurus))]))
+    <details class="fold">
+        <summary><strong>@T["Rules"]</strong><span>@T["LoanLimit"] @rule.MaxKitap · @T["LoanDays"] @rule.SureGun</span></summary>
+        <div class="fold-body">
+            @await Html.PartialAsync("_Table", new Table(["LoanLimit", "LoanDays", "DailyFee"], [Table.Line(rule.MaxKitap, rule.SureGun, Display.Money(rule.GunlukCezaKurus))]))
+        </div>
+    </details>
 }

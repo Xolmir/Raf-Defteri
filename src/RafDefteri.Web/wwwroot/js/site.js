@@ -361,3 +361,45 @@
         }
     });
 })();
+
+document.addEventListener("DOMContentLoaded", () => {
+    const period = document.querySelector(".loan-period");
+    if (!period) return;
+    const input = period.querySelector("input");
+    const output = period.querySelector("output");
+    const hint = output.textContent;
+    const options = period.querySelectorAll("[data-days]");
+    const dateFormat = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: "long", timeZone: "UTC" });
+    function updateDueDate() {
+        for (const option of options) option.setAttribute("aria-pressed", String(option.dataset.days === input.value));
+        const custom = input.value && input.validity.valid;
+        output.classList.toggle("has-date", Boolean(custom));
+        if (!custom) {
+            output.textContent = input.validity.valid ? hint : input.validationMessage;
+            return;
+        }
+        const due = new Date(period.dataset.today + "T00:00:00Z");
+        due.setUTCDate(due.getUTCDate() + input.valueAsNumber);
+        output.textContent = output.dataset.due + " · " + dateFormat.format(due);
+    }
+    input.addEventListener("input", updateDueDate);
+    for (const option of options) option.addEventListener("click", () => {
+        input.value = option.dataset.days;
+        updateDueDate();
+    });
+    updateDueDate();
+});
+
+// Include collapsed records in printed reports, keeping the reader's selection.
+window.addEventListener("beforeprint", () => {
+    for (const group of document.querySelectorAll("details.fold:not([open])")) {
+        group.dataset.printOpened = "";
+        group.open = true;
+    }
+});
+window.addEventListener("afterprint", () => {
+    for (const group of document.querySelectorAll("[data-print-opened]")) {
+        delete group.dataset.printOpened;
+        group.open = false;
+    }
+});

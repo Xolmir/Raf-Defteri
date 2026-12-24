@@ -62,8 +62,12 @@
         [Model.ByBook ? l.UyeAdSoyad : l.KitapBaslik, Model.StatusLabel(l),
          l.VerilisTarihi, l.SonTeslim, Display.Date(l.IadeZamani), Display.Money(l.TahminiVeyaKesinCezaKurus)],
         [new("LoanDetails", $"/staff/loans/{l.OduncId}")]));
-    <section class="report-group">
-        <header>
+    <details class="fold report-group">
+        <summary>
+            <strong>@(Model.ByBook ? head.KitapBaslik : head.UyeAdSoyad)</strong>
+            <span>@T["OpenLoans"] <strong>@open / @group.Count()</strong></span>
+        </summary>
+        <div class="fold-body">
             @if (Model.ByBook)
             {
                 <h2><a href="/staff/books/@group.Key">@head.KitapBaslik</a></h2>
@@ -72,9 +76,8 @@
             {
                 <h2><a href="/staff/members/@group.Key">@head.UyeAdSoyad</a> <code>@head.KartNo</code></h2>
             }
-            <span>@T["OpenLoans"] <strong>@open / @group.Count()</strong></span>
-        </header>
-        @await Html.PartialAsync("_Table", new Table([Model.ByBook ? "Member" : "Book", "Status", "Borrowed", "Due", "Returned", "Amount"], rows))
-    </section>
+            @await Html.PartialAsync("_Table", new Table([Model.ByBook ? "Member" : "Book", "Status", "Borrowed", "Due", "Returned", "Amount"], rows))
+        </div>
+    </details>
 }
 <partial name="_Pagination" model="Model.Groups.Pages" />

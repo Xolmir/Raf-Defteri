@@ -52,47 +52,46 @@
     </div>
 </article>
 <div class="volume-panels">
-    <section class="volume-copies">
-        <header>
-            <h2>@T["Copies"]</h2>
-            <strong class="stock @(book.RaftakiNusha == 0 ? "out" : "")">@book.RaftakiNusha / @book.ToplamNusha @T["OnShelf"]</strong>
-        </header>
-        @if (Model.Copies.Count == 0)
-        {
-            <p>@(T.English ? "No copies have been added yet." : "Henüz nüsha eklenmedi.")</p>
-        }
-        @for (var i = 0; i < Model.Copies.Count; i++)
-        {
-            var copy = Model.Copies[i];
-            <div class="volume-copy">
-                <div>
-                    <strong>@(T.English ? $"Copy {i+1}" : $"{i+1}. nüsha")</strong>
-                    <small>@T["Shelf"] @copy.RafNo</small>
-                </div>
-                <div>
-                    <span class="volume-status" data-state="@copy.Durum">@T[copy.Durum]</span>
-                    @if (DateOnly.TryParse(copy.SonTeslim, out var due))
-                    {
-                        <small>@T["Due"] <time datetime="@copy.SonTeslim">@due.ToString("d MMM yyyy")</time></small>
-                    }
-                </div>
-                @if (isStaff)
-                {
-                    <div class="volume-staff">
-                        <details><summary>@T["Barcode"]</summary><code>@copy.Barkod</code></details>
-                        @if (copy.Durum == CopyStatuses.Rafta)
+    <details class="fold volume-copies">
+        <summary><strong>@T["Copies"]</strong><span class="stock @(book.RaftakiNusha == 0 ? "out" : "")">@book.RaftakiNusha / @book.ToplamNusha @T["OnShelf"]</span></summary>
+        <div class="fold-body">
+            @if (Model.Copies.Count == 0)
+            {
+                <p>@(T.English ? "No copies have been added yet." : "Henüz nüsha eklenmedi.")</p>
+            }
+            @for (var i = 0; i < Model.Copies.Count; i++)
+            {
+                var copy = Model.Copies[i];
+                <div class="volume-copy">
+                    <div>
+                        <strong>@(T.English ? $"Copy {i+1}" : $"{i+1}. nüsha")</strong>
+                        <small>@T["Shelf"] @copy.RafNo</small>
+                    </div>
+                    <div>
+                        <span class="volume-status" data-state="@copy.Durum">@T[copy.Durum]</span>
+                        @if (DateOnly.TryParse(copy.SonTeslim, out var due))
                         {
-                            <a href="/staff/lend?barcode=@Uri.EscapeDataString(copy.Barkod)">@T["Lend"]</a>
-                        }
-                        else if (copy.SonTeslim != null)
-                        {
-                            <a href="/staff/return?barcode=@Uri.EscapeDataString(copy.Barkod)">@T["Return"]</a>
+                            <small>@T["Due"] <time datetime="@copy.SonTeslim">@due.ToString("d MMM yyyy")</time></small>
                         }
                     </div>
-                }
-            </div>
-        }
-    </section>
+                    @if (isStaff)
+                    {
+                        <div class="volume-staff">
+                            <details><summary>@T["Barcode"]</summary><code>@copy.Barkod</code></details>
+                            @if (copy.Durum == CopyStatuses.Rafta)
+                            {
+                                <a href="/staff/lend?barcode=@Uri.EscapeDataString(copy.Barkod)">@T["Lend"]</a>
+                            }
+                            else if (copy.SonTeslim != null)
+                            {
+                                <a href="/staff/return?barcode=@Uri.EscapeDataString(copy.Barkod)">@T["Return"]</a>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </details>
     @if (biographies.Count > 0)
     {
         <section class="volume-bio">

@@ -28,42 +28,43 @@
         </div>
     </div>
 </section>
-<div class="desk-heading">
-    <h2>@T["Copies"] · @b.ToplamNusha</h2>
-    <strong>@T["OnShelf"] @b.RaftakiNusha · @T["OpenLoans"] @Model.Report.Loans.Count</strong>
-</div>
-@if (Model.Copies.Count == 0) { <p class="empty">@T["Empty"]</p> }
-@foreach (var copy in Model.Copies)
-{
-    var loan = Model.Report.Loans.FirstOrDefault(l => l.NushaId == copy.NushaId);
-    <article class="copy-report">
-        <div>
-            <small>@T["Barcode"]</small>
-            <strong><code>@copy.Barkod</code></strong>
-            <div>@T["Shelf"] @copy.RafNo</div>
-        </div>
-        <div>
-            <span class="directory-tag" data-copy="@copy.Durum">@T[copy.Durum]</span>
-            <small>@T[copy.FizikselDurum]</small>
-        </div>
-        <div>
-            @if (loan != null)
-            {
-                <partial name="_Borrower" model="loan" />
-                <small>@T["Borrowed"] @loan.VerilisTarihi · @T["LoanGivenBy"] @loan.VerenAdSoyad</small>
-            }
-            else if (copy.SonTeslim != null) { <span>@T["Due"] @copy.SonTeslim</span> }
-        </div>
-        <div class="directory-inline">
-            @if (b.Aktif && copy.Durum == CopyStatuses.Rafta && loan is null)
-            {
-                <a class="button" href="/staff/lend?barcode=@Uri.EscapeDataString(copy.Barkod)">@T["Lend"]</a>
-            }
-            else if (loan != null || copy.SonTeslim != null)
-            {
-                <a class="button" href="@Url.Action("ReturnPage", "Staff", new { barcode = copy.Barkod, loanId = loan?.OduncId })">@T["Return"]</a>
-            }
-            <a class="button secondary" href="/staff/books/@b.KitapId/copies/@copy.NushaId">@T["Edit"]</a>
-        </div>
-    </article>
-}
+<details class="fold">
+    <summary><strong>@T["Copies"] · @b.ToplamNusha</strong><span>@T["OnShelf"] @b.RaftakiNusha · @T["OpenLoans"] @Model.Report.Loans.Count</span></summary>
+    <div class="fold-body">
+        @if (Model.Copies.Count == 0) { <p class="empty">@T["Empty"]</p> }
+        @foreach (var copy in Model.Copies)
+        {
+            var loan = Model.Report.Loans.FirstOrDefault(l => l.NushaId == copy.NushaId);
+            <article class="copy-report">
+                <div>
+                    <small>@T["Barcode"]</small>
+                    <strong><code>@copy.Barkod</code></strong>
+                    <div>@T["Shelf"] @copy.RafNo</div>
+                </div>
+                <div>
+                    <span class="directory-tag" data-copy="@copy.Durum">@T[copy.Durum]</span>
+                    <small>@T[copy.FizikselDurum]</small>
+                </div>
+                <div>
+                    @if (loan != null)
+                    {
+                        <partial name="_Borrower" model="loan" />
+                        <small>@T["Borrowed"] @loan.VerilisTarihi · @T["LoanGivenBy"] @loan.VerenAdSoyad</small>
+                    }
+                    else if (copy.SonTeslim != null) { <span>@T["Due"] @copy.SonTeslim</span> }
+                </div>
+                <div class="directory-inline">
+                    @if (b.Aktif && copy.Durum == CopyStatuses.Rafta && loan is null)
+                    {
+                        <a class="button" href="/staff/lend?barcode=@Uri.EscapeDataString(copy.Barkod)">@T["Lend"]</a>
+                    }
+                    else if (loan != null || copy.SonTeslim != null)
+                    {
+                        <a class="button" href="@Url.Action("ReturnPage", "Staff", new { barcode = copy.Barkod, loanId = loan?.OduncId })">@T["Return"]</a>
+                    }
+                    <a class="button secondary" href="/staff/books/@b.KitapId/copies/@copy.NushaId">@T["Edit"]</a>
+                </div>
+            </article>
+        }
+    </div>
+</details>

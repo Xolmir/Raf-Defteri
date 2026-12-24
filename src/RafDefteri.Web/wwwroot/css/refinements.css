@@ -61,3 +61,34 @@
 .directory-tag[data-copy="rafta"] { background:#20482e; color:#b7ffcd; }
 .directory-tag[data-copy="oduncte"] { background:#283e67; color:#d5e6ff; }
 .directory-tag:is([data-copy="kayip"], [data-copy="hasarli"]) { background:#702837; color:#ffd8de; }
+
+/* Collapsible record groups */
+details.fold { min-width:0; margin: .75rem 0; padding:0; border:1px solid var(--line); border-radius:.85rem; background:var(--surface); }
+.fold > summary { display:flex; flex-wrap:wrap; gap:.45rem 1rem; align-items:center; padding:1rem 1.15rem; cursor:pointer; border-radius:inherit; list-style:none; overflow-wrap:anywhere; }
+.fold > summary::-webkit-details-marker { display:none; }
+.fold > summary::before { content:""; width:.48rem; height:.48rem; border:solid var(--accent); border-width:0 2px 2px 0; transform:rotate(-45deg); }
+.fold[open] > summary::before { transform:rotate(45deg); }
+.fold > summary:hover, .fold[open] > summary { background:var(--accent-soft); }
+.fold > summary > strong { margin-right:auto; }
+.fold > summary > span { font-size:.87rem; color:var(--muted); }
+.fold > summary > span strong { color:var(--ink); margin-left:.25rem; }
+.fold > summary > .directory-late { color:var(--danger, #ee716c); font-weight:650; }
+.fold > .fold-body { padding:1rem; overflow-wrap:anywhere; }
+.fold-body > h2 { margin-bottom:.75rem; }
+.fold-body > :last-child { margin-bottom:0; }
+.directory-loans .fold, td .fold { margin:0; background:var(--paper); }
+.directory-loans .fold > summary, td .fold > summary { padding:.7rem; font-size:.85rem; gap:.35rem .65rem; }
+.directory-loans .fold-body, td .fold .audit-details { padding:.7rem; }
+.loan-period { display:grid; gap:.8rem; border:1px solid var(--line); border-radius:.8rem; padding:1rem; margin:0; min-width:0; }
+.loan-period legend { font-weight:650; padding:0 .4rem; }
+.period-options { display:flex; flex-wrap:wrap; gap:.4rem; }
+.period-options button { font-size:.82rem; min-height:2.35rem; padding:.4rem .7rem; background:var(--paper); border:1px solid var(--line); color:var(--ink); }
+.period-options button[aria-pressed=true] { background:var(--accent); color:var(--accent-ink); }
+.period-options button:hover { border-color:var(--accent); }
+.loan-period output { color:var(--muted); font-size:.9rem; }
+.loan-period output.has-date { color:var(--accent); font-weight:650; }
+@media (max-width:600px) {
+    .fold > summary { gap:.4rem .7rem; padding:.85rem; }
+    .fold > summary > strong { flex:1 1 calc(100% - 2rem); }
+    .fold > .fold-body { padding:.65rem; }
+}

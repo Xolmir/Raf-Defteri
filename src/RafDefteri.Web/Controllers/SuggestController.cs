@@ -160,16 +160,16 @@ public sealed class SuggestController(LibraryApi library, LibrarySessions sessio
 
     [Authorize(Policy = "Staff")]
     [HttpGet("/staff/suggest/open-loans")]
-    public async Task<IActionResult> OpenLoans(string? q, CancellationToken ct)
+    public async Task<IActionResult> OpenLoans(string? q, string? subject, CancellationToken ct)
     {
         var term = CleanQuery(q);
         var api = sessions.Require(User);
-        var loans = await api.GetLoansAsync(status: "open", pageSize: MaxResults, ct: ct, q: term);
+        var loans = await api.GetLoansAsync(status: "open", pageSize: MaxResults, ct: ct, q: term, konu: subject);
         var filtered = loans.Items.Select(l => new SuggestItem(
             l.Barkod,
             $"{l.KitapBaslik} · {l.UyeAdSoyad}",
             $"{text["Due"]}: {l.SonTeslim}",
-            $"/staff/return?loanId={l.OduncId}&barcode={Uri.EscapeDataString(l.Barkod)}"));
+            Url.Action("ReturnPage", "Staff", new { loanId = l.OduncId, barcode = l.Barkod, subject, q = term })));
         return Ok(filtered);
     }
 

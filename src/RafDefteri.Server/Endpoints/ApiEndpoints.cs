@@ -173,8 +173,8 @@ public static class ApiEndpoints
         var loans = api.MapGroup("/loans").RequireAuthorization(PolicyGorevli).WithTags("Loans");
         loans.MapGet("", async (
             [FromQuery] string? status, [FromQuery] string? cardNumber, [FromQuery] string? barcode, [FromQuery] long? memberId, [FromQuery] string? q,
-            [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CirculationService svc = default!, CancellationToken ct = default) =>
-            Results.Ok(await svc.GetLoansAsync(status, cardNumber, barcode, memberId, page, pageSize, ct, q)));
+            [FromQuery] string? konu, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CirculationService svc = default!, CancellationToken ct = default) =>
+            Results.Ok(await svc.GetLoansAsync(status, cardNumber, barcode, memberId, page, pageSize, ct, q, konu: konu)));
         loans.MapGet("/{loanId:long}", async (long loanId, CirculationService svc, CancellationToken ct) =>
             Results.Ok(await svc.GetLoanAsync(loanId, ct)));
         loans.MapGet("/lost-candidates", async (CirculationService svc, CancellationToken ct) =>

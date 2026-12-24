@@ -51,6 +51,21 @@
                        data-suggest="/staff/suggest/available-copies"
                        data-suggest-on-focus="true" />
             </label>
+            <fieldset class="loan-period" data-today="@Model.Today">
+                <legend>@(T.English ? "Loan period" : "Ödünç süresi")</legend>
+                <div class="period-options">
+                    <button type="button" data-days="">@(T.English ? "Member default" : "Üye kuralı")</button>
+                    @foreach (var days in new[] { 1, 2, 7, 14, 30, 365 })
+                    {
+                        <button type="button" data-days="@days">@days @(T.English ? days == 1 ? "day" : "days" : "gün")</button>
+                    }
+                </div>
+                <label>@(T.English ? "Custom days" : "Özel süre (gün)")
+                    <input name="SureGun" type="number" inputmode="numeric" min="1" max="36500" value="@Model.Days"
+                           placeholder="@(T.English ? "Optional" : "İsteğe bağlı")" />
+                </label>
+                <output data-due="@T["Due"]">@(T.English ? "Leave blank to use the member’s rule." : "Boş bırakırsanız üyenin ödünç süresi uygulanır.")</output>
+            </fieldset>
             <button>@T["Lend"]</button>
         </form>
     </div>

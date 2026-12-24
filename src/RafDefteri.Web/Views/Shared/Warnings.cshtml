@@ -46,34 +46,40 @@
 @if (Model.Total == 0) { <p class="empty">@T["Empty"]</p> }
 @foreach (var group in Model.Items.GroupBy(w => w.UyeId))
 {
-    <section class="warning-group">
-    <div class="desk-heading">
-        @if (Model.Staff)
-        {
-            <h2><a href="/staff/members/@group.Key">@group.First().UyeAdSoyad</a></h2>
-            <a class="button secondary" href="/staff/warnings/new?memberId=@group.Key">+ @T["NewWarning"]</a>
-        }
-        <span>@T["ActiveWarnings"] · @group.Count(w => w.Aktif) / @group.Count()</span>
-    </div>
-    @foreach (var warning in group)
-    {
-    <article class="warning-entry @(warning.Aktif ? "is-active" : "")">
-        <div class="warning-heading">
-            <span>@T[warning.Aktif ? "Active" : "Inactive"]</span>
-            <strong>@T[warning.Tur]</strong>
-            <small>@Display.Date(warning.Zaman)</small>
+    <details class="fold warning-group">
+        <summary>
+            <strong>@(Model.Staff ? group.First().UyeAdSoyad : title)</strong>
+            <span>@Display.Date(group.First().Zaman)</span>
+            <span class="@(group.Any(w => w.Aktif) ? "directory-late" : null)">@T["ActiveWarnings"] · @group.Count(w => w.Aktif) / @group.Count()</span>
+        </summary>
+        <div class="fold-body">
+            @if (Model.Staff)
+            {
+                <div class="desk-heading">
+                    <h2><a href="/staff/members/@group.Key">@group.First().UyeAdSoyad</a></h2>
+                    <a class="button secondary" href="/staff/warnings/new?memberId=@group.Key">+ @T["NewWarning"]</a>
+                </div>
+            }
+            @foreach (var warning in group)
+            {
+            <article class="warning-entry @(warning.Aktif ? "is-active" : "")">
+                <div class="warning-heading">
+                    <span>@T[warning.Aktif ? "Active" : "Inactive"]</span>
+                    <strong>@T[warning.Tur]</strong>
+                    <small>@Display.Date(warning.Zaman)</small>
+                </div>
+                <p>@warning.Aciklama</p>
+                @if (Model.Staff)
+                {
+                    <div class="warning-heading">
+                        <small>@T["WarningWrittenBy"] · @warning.PersonelAdSoyad</small>
+                        @if (warning.OduncId is long loanId) { <a href="/staff/loans/@loanId">@T["LoanDetails"]</a> }
+                        @if (warning.Aktif) { <a href="/staff/warnings/deactivate/@warning.IhtarId">@T["Deactivate"]</a> }
+                    </div>
+                }
+            </article>
+            }
         </div>
-        <p>@warning.Aciklama</p>
-        @if (Model.Staff)
-        {
-            <div class="warning-heading">
-                <small>@T["WarningWrittenBy"] · @warning.PersonelAdSoyad</small>
-                @if (warning.OduncId is long loanId) { <a href="/staff/loans/@loanId">@T["LoanDetails"]</a> }
-                @if (warning.Aktif) { <a href="/staff/warnings/deactivate/@warning.IhtarId">@T["Deactivate"]</a> }
-            </div>
-        }
-    </article>
-    }
-    </section>
+    </details>
 }
 @if (Model.Pages is not null) { <partial name="_Pagination" model="Model.Pages" /> }

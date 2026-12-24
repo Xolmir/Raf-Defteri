@@ -26,7 +26,7 @@ public sealed class MemberController(LibrarySessions sessions, UiText text) : Co
     {
         var result = await sessions.Require(User).GetMyLoansAsync(status, page, ct: ct);
         return Screen(new("MyLoans", [new(["Book", "Barcode", "Borrowed", "Due", "Returned", "LateDays"],
-            result.Items.Select(l => Table.Line(l.KitapBaslik, l.Barkod, l.VerilisTarihi, l.SonTeslim, Display.IsoDate(l.IadeZamani), l.GecikmeGun)))],
+            result.Items.Select(l => Table.Line(l.KitapBaslik, l.Barkod, l.VerilisTarihi, l.SonTeslim, Display.IsoDate(l.IadeZamani), l.GecikmeGun)), Heading: "MyLoans")],
             [new("All", "/member/loans", string.IsNullOrEmpty(status)), new("Open", "/member/loans?status=open", status == "open"), new("Completed", "/member/loans?status=returned", status == "returned")],
             Pages: new(result.Page, result.TotalPages, p => Url.Action(nameof(Loans), new { status, page = p })!)));
     }

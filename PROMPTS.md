@@ -27,3 +27,11 @@ Aşağıdaki maddeler geliştirme isteklerinin sıralı özetidir.
 Katalog türlerinin yerlerini koruması, dil geçişi, daha küçük kapaklar, kitap özetleri, yazar bilgileri ve benzer kitaplar istendi. Ödünç, borç, ödeme ve ihtarlar gruplandı. Üye ve kitap seçiminde adlar gösteriliyor. İhtarın seçilen üyeye ait ödünçle eşleşmesi sunucuda kontrol ediliyor. Personel ve üye bildirimleri zil simgesinden açılıyor.
 
 Sunum demosuna bir defalık ek veriler eklendi. Son derlemede 26 test geçti. Chromium ile Türkçe ve İngilizce görünüm, adla seçim, borç filtreleri, ihtar formu, kitap ve yazar raporları, üye ve personel bildirimleri kontrol edildi. Ödünç, borç ve ihtar raporlarında baskı çıktısı alındı.
+
+## İşleme özel süre, iade filtresi ve açılır kayıtlar
+
+Ödünç verirken görevli 1 ile 36.500 gün arasında süre seçebilir. Alan boşsa üye türünün süresi uygulanır. İşlem öncesinde özel sürenin teslim tarihi, işlem sonrasında kaydedilen gün sayısı ve tarih gösterilir. İade listesi, arama önerileri ve sayfalama katalogdaki konu filtresini paylaşır.
+
+Gruplu kayıtlar özetle kapalı açılır. Başlığa tıklamak veya klavyede Enter tuşuna basmak ayrıntıları gösterir. Yazdırma sırasında tüm kayıtlar açılır ve işlem bitince önceki durumlarına döner.
+
+29 sunucu testi geçti. Chromium ile masaüstü ve dar ekranlarda kategori seçimi, iç içe kayıtlar ve yazdırma kontrol edildi. Ayrı demo veritabanında 17 günlük ödünç kaydının teslim tarihi önizlemeyle eşleşti.

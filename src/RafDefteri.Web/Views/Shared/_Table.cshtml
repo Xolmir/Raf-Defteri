@@ -7,9 +7,12 @@
 @{ var rows = Model.Rows.ToList(); var links = rows.Any(row => row.Links.Count > 0); }
 @if (Model.Heading != null)
 {
-    <h2>@T[Model.Heading]</h2>
+    <details class="fold">
+        <summary><strong>@T[Model.Heading]</strong><span>@rows.Count @T["Results"]</span></summary>
+        <div class="fold-body">@await Html.PartialAsync("_Table", Model with { Rows = rows, Heading = null })</div>
+    </details>
 }
-@if (rows.Count == 0)
+else if (rows.Count == 0)
 {
     <p class="empty">@T[Model.EmptyMessage]</p>
 }
@@ -42,13 +45,16 @@ else
                                     }
                                     else
                                     {
-                                        <dl class="audit-details">
+                                        <details class="fold">
+                                            <summary><strong>@T["Details"]</strong><span>@details.Fields.Count</span></summary>
+                                            <dl class="audit-details">
                                             @foreach (var field in details.Fields)
                                             {
                                                 <dt>@field.Label</dt>
                                                 <dd>@Display.Text(field.Value, T)</dd>
                                             }
                                         </dl>
+                                        </details>
                                     }
                                 }
                                 else

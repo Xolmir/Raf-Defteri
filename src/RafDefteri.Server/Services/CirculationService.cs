@@ -23,7 +23,7 @@ public sealed class CirculationService
 
     public async Task<PagedResult<LoanListItemDto>> GetLoansAsync(
         string? status, string? cardNumber, string? barcode, long? memberId, int page, int pageSize, CancellationToken ct,
-        string? q = null, long? loanId = null)
+        string? q = null, long? loanId = null, string? konu = null)
     {
         (page, pageSize) = CatalogService.NormalizePage(page, pageSize);
         var today = _clock.TodayIstanbul;
@@ -55,6 +55,8 @@ public sealed class CirculationService
             if (memberId.HasValue)
                 where.Add("O.Uye_Id = @mid");
 
+            if (!string.IsNullOrWhiteSpace(konu))
+                where.Add("tr_norm(K.Konu) = tr_norm(@konu)");
             if (loanId.HasValue)
                 where.Add("O.Odunc_Id = @loan");
             if (!string.IsNullOrWhiteSpace(q))
@@ -72,7 +74,7 @@ public sealed class CirculationService
                 JOIN Kitap K ON K.Kitap_Id = N.Kitap_Id
                 WHERE {whereSql};
                 """);
-            BindLoanFilters(cnt, todayIso, cardNumber, barcode, memberId, q, loanId);
+            BindLoanFilters(cnt, todayIso, cardNumber, barcode, memberId, q, loanId, konu);
             var total = Convert.ToInt32(await cnt.ExecuteScalarAsync(ct));
 
             var items = new List<LoanListItemDto>();
@@ -101,7 +103,7 @@ public sealed class CirculationService
                 """)
                 .Param("@limit", pageSize)
                 .Param("@offset", (page - 1) * pageSize);
-            BindLoanFilters(cmd, todayIso, cardNumber, barcode, memberId, q, loanId);
+            BindLoanFilters(cmd, todayIso, cardNumber, barcode, memberId, q, loanId, konu);
 
             await using var r = await cmd.ExecuteReaderAsync(ct);
             while (await r.ReadAsync(ct))
@@ -171,6 +173,8 @@ public sealed class CirculationService
             errors["cardNumber"] = ["Kart numarası zorunludur."];
         if (string.IsNullOrEmpty(barcode))
             errors["barcode"] = ["Barkod zorunludur."];
+        if (request.SureGun is < 1 or > 36500)
+            errors["sureGun"] = ["Ödünç süresi 1 ile 36500 gün arasında olmalıdır."];
         if (errors.Count > 0)
             throw ApiException.Validation("Ödünç isteği geçersiz.", errors);
 
@@ -183,7 +187,10 @@ public sealed class CirculationService
             // 1. Idempotency check FIRST inside BEGIN IMMEDIATE
             await using (var idem = conn.CreateSql("""
                 SELECT O.Odunc_Id, O.Istek_Id, O.Uye_Id, U.Kart_No, O.Nusha_Id, N.Barkod, K.Baslik,
-                       O.Verilis_Zamani, O.Verilis_Tarihi, O.Son_Teslim, O.Gunluk_Ceza_Kurus
+                       O.Verilis_Zamani, O.Verilis_Tarihi, O.Son_Teslim, O.Gunluk_Ceza_Kurus,
+                       (SELECT json_extract(IK.Ayrinti, '$.ozelSureGun') FROM Islem_Kaydi IK
+                        WHERE IK.Varlik = 'Odunc' AND IK.Varlik_Id = CAST(O.Odunc_Id AS TEXT)
+                          AND IK.Islem = 'Olustur' LIMIT 1)
                 FROM Odunc O
                 JOIN Uye U ON U.Uye_Id = O.Uye_Id
                 JOIN Nusha N ON N.Nusha_Id = O.Nusha_Id
@@ -196,12 +203,15 @@ public sealed class CirculationService
                 {
                     var existingCard = r.GetString(3);
                     var existingBarcode = r.GetString(5);
-                    if (!string.Equals(existingCard, card, StringComparison.Ordinal) ||
+                    // Legacy loans omitted the override. Never recompute a replay from today's rule.
+                    int? originalOverride = r.IsDBNull(11) ? null : r.GetInt32(11);
+                    if (originalOverride != request.SureGun ||
+                        !string.Equals(existingCard, card, StringComparison.Ordinal) ||
                         !string.Equals(existingBarcode, barcode, StringComparison.Ordinal))
                     {
                         throw ApiException.Conflict(ErrorCodes.RequestIdConflict,
                             "İstek kimliği çakışması",
-                            "Aynı requestId farklı kart numarası veya barkod ile daha önce kullanılmış.");
+                            "Aynı requestId farklı kart numarası, barkod veya ödünç süresi ile daha önce kullanılmış.");
                     }
 
                     var replay = new LoanCreatedDto(
@@ -245,7 +255,7 @@ public sealed class CirculationService
                     throw ApiException.Conflict(ErrorCodes.RuleNotApproved, "Kural bulunamadı", "Üye türü için tanımlı bir ödünç kuralı yok.");
                 kuralId = r.GetInt64(0);
                 maxBooks = r.GetInt32(1);
-                sureGun = r.GetInt32(2);
+                sureGun = request.SureGun ?? r.GetInt32(2);
                 dailyFineKurus = r.GetInt64(3);
                 debtLimitKurus = r.GetInt64(4);
                 maxWarnings = r.GetInt32(5);
@@ -337,7 +347,7 @@ public sealed class CirculationService
             var loanId = await conn.LastInsertRowIdAsync();
 
             await DatabaseBootstrapper.WriteAuditAsync(conn, staffAccountId, "Odunc", loanId.ToString(), "Olustur", nowUnix,
-                new { requestId = reqId, uyeId, cardNumber = card, nushaId, barcode, sonTeslim = dueIso, gunlukCezaKurus = dailyFineKurus });
+                new { requestId = reqId, uyeId, cardNumber = card, nushaId, barcode, sureGun, ozelSureGun = request.SureGun, sonTeslim = dueIso, gunlukCezaKurus = dailyFineKurus });
 
             var created = new LoanCreatedDto(loanId, reqId, uyeId, card, nushaId, barcode, bookTitle, nowUnix, todayIso, dueIso, dailyFineKurus);
             return (created, false);
@@ -714,13 +724,14 @@ public sealed class CirculationService
         return r.GetInt64(0);
     }
 
-    private static void BindLoanFilters(SqliteCommand cmd, string todayIso, string? card, string? barcode, long? memberId, string? q, long? loanId)
+    private static void BindLoanFilters(SqliteCommand cmd, string todayIso, string? card, string? barcode, long? memberId, string? q, long? loanId, string? konu)
     {
         cmd.Param("@today", todayIso);
         if (!string.IsNullOrWhiteSpace(card)) cmd.Param("@card", card);
         if (!string.IsNullOrWhiteSpace(barcode)) cmd.Param("@barcode", barcode);
         if (memberId.HasValue) cmd.Param("@mid", memberId.Value);
         if (!string.IsNullOrWhiteSpace(q)) cmd.Param("@q", q.Trim());
+        if (!string.IsNullOrWhiteSpace(konu)) cmd.Param("@konu", konu.Trim());
         if (loanId.HasValue) cmd.Param("@loan", loanId.Value);
     }
 }

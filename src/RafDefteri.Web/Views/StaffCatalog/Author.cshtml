@@ -23,6 +23,22 @@
         <button>@T["Submit"]</button>
     </form>
 </details>
-<h2>@T["Books"] <small class="directory-total">@a.KitapSayisi</small></h2>
-<partial name="_BookReports" model="Model.Group.Books" />
-<partial name="_Pagination" model="Model.Pages" />
+<details class="fold">
+    <summary>
+        <strong>@T["Books"] · @a.KitapSayisi</strong>
+        <span>
+            @if (Model.Pages.TotalPages > 1)
+            {
+                <text>@(T.English ? "Page" : "Sayfa") @Model.Pages.Page / @Model.Pages.TotalPages</text>
+            }
+            else
+            {
+                <text>@T["OpenLoans"] @Model.Group.Books.Sum(r => r.Loans.Count)</text>
+            }
+        </span>
+    </summary>
+    <div class="fold-body">
+        <partial name="_BookReports" model="Model.Group.Books" />
+        <partial name="_Pagination" model="Model.Pages" />
+    </div>
+</details>

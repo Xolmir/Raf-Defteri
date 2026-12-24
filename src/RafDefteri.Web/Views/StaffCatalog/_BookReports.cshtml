@@ -25,7 +25,15 @@
             {
                 <small>@(T.English ? "No open loans" : "Aktif ödünç yok")</small>
             }
-            @foreach (var loan in report.Loans) { <partial name="_Borrower" model="loan" /> }
+            else
+            {
+                <details class="fold">
+                    <summary><strong>@T["OpenLoans"] · @report.Loans.Count</strong><span>@T["Due"] @report.Loans[0].SonTeslim</span></summary>
+                    <div class="fold-body">
+                        @foreach (var loan in report.Loans) { <partial name="_Borrower" model="loan" /> }
+                    </div>
+                </details>
+            }
         </div>
         <a class="button secondary" href="/staff/books/@b.KitapId">@T["Manage"] →</a>
     </article>

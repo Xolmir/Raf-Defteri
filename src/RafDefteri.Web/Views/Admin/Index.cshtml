@@ -21,7 +21,6 @@
 </div>
 <partial name="~/Views/Staff/_Overview.cshtml" model="Model.Summary" />
 <div class="desk-heading">
-    <h2>@T["RecentActivity"]</h2>
     <a class="button secondary" href="/admin/audit">@T["Audit"] →</a>
 </div>
-<partial name="_Table" model="Model.Activity" />
+<partial name="_Table" model='Model.Activity with { Heading = "RecentActivity" }'  />

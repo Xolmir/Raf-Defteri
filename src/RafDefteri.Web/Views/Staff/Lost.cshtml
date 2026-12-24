@@ -24,7 +24,7 @@
     <partial name="_Table" model='new Table(["Book", "Barcode", "Member", "CardNumber", "LateDays", "BanOutcome"],
         Model.Loans.Select(loan => Table.With(new("LoanDetails", $"/staff/loans/{loan.OduncId}"), loan.KitapBaslik, loan.Barkod,
             loan.UyeAdSoyad, loan.KartNo, loan.GecikmeGun, Model.BannedMembers!.Contains(loan.UyeId) ? "BanApplied"
-                : loan.UyeDurumu == MemberStatuses.Yasakli ? "BanAlreadyActive" : "NoBanApplied")), EmptyMessage: "NoLostCandidates")' />
+                : loan.UyeDurumu == MemberStatuses.Yasakli ? "BanAlreadyActive" : "NoBanApplied")), Heading: "MarkedCopies", EmptyMessage: "NoLostCandidates")' />
     <a class="button" href="/staff/loans?status=lost">@T["Lost"]</a>
 }
 else

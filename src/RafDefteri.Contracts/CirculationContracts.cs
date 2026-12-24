@@ -6,7 +6,8 @@ namespace RafDefteri.Contracts;
 public sealed record CreateLoanRequest(
     string RequestId,
     string CardNumber,
-    string Barcode);
+    string Barcode,
+    int? SureGun = null);
 
 public sealed record LoanCreatedDto(
     long OduncId,

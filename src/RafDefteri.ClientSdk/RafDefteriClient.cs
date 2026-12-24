@@ -257,10 +257,10 @@ public sealed class RafDefteriClient : IDisposable
     // ==================== LOANS ====================
 
     public Task<PagedResult<LoanListItemDto>> GetLoansAsync(
-        string? status = null, string? cardNumber = null, string? barcode = null, long? memberId = null, int page = 1, int pageSize = 20, CancellationToken ct = default, string? q = null)
+        string? status = null, string? cardNumber = null, string? barcode = null, long? memberId = null, int page = 1, int pageSize = 20, CancellationToken ct = default, string? q = null, string? konu = null)
     {
         var url = BuildQuery("api/v1/loans",
-            ("status", status), ("cardNumber", cardNumber), ("barcode", barcode), ("memberId", memberId?.ToString()), ("q", q),
+            ("status", status), ("cardNumber", cardNumber), ("barcode", barcode), ("memberId", memberId?.ToString()), ("q", q), ("konu", konu),
             ("page", page.ToString()), ("pageSize", pageSize.ToString()));
         return SendAsync<PagedResult<LoanListItemDto>>(HttpMethod.Get, url, null, null, true, ct);
     }
