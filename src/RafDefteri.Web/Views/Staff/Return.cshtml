@@ -32,7 +32,8 @@
         {
             <a class="return-choice" href="@Url.Action("ReturnPage", new { barcode = item.Barkod, loanId = item.OduncId })">
                 <span><strong>@item.KitapBaslik</strong> · @item.UyeAdSoyad
-                    <small>@item.KartNo · @item.Barkod</small>
+                    <small>@T["Borrowed"] · @item.VerilisTarihi</small>
+
                     <small class="@(item.GecikmeGun > 0 ? "late-copy" : "")">@T["Due"] · @item.SonTeslim
                         @if (item.GecikmeGun > 0) { <text> · @T["Overdue"]</text> }
                     </small>
@@ -54,8 +55,8 @@
 
     @if (Model.Copy is { AcikOdunc: { } loan } copy)
     {
-        <partial name="_Facts" model='new Table(["Book", "Barcode", "Status", "Borrower", "CardNumber", "Due", "LateDays", "EstimatedFee"],
-            [Table.Line(copy.KitapBaslik, copy.Nusha.Barkod, copy.Nusha.Durum, loan.UyeAdSoyad, loan.KartNo,
+        <partial name="_Facts" model='new Table(["Book", "Shelf", "Status", "Borrower", "Due", "LateDays", "EstimatedFee"],
+            [Table.Line(copy.KitapBaslik, copy.Nusha.RafNo, copy.Nusha.Durum, loan.UyeAdSoyad,
                         loan.SonTeslim, loan.GecikmeGun, Display.Money(loan.TahminiCezaKurus))])' />
         <div class="desk-panel">
             <form action="/staff/circulation/return" method="post" class="editor">

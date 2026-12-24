@@ -5,16 +5,18 @@
 
 @using System.Security.Claims
 
+@{ var member = User.IsInRole(Roles.Uye); }
 <div class="member-notifications" data-member-notifications
-     data-endpoint="@Url.Action("Notifications", "Member")" data-account="@User.FindFirstValue(ClaimTypes.NameIdentifier)">
-    <button class="quiet notification-toggle" type="button" aria-controls="member-notification-panel" aria-expanded="false">
-        @T["Notifications"] <span class="notification-count" hidden></span>
+     data-endpoint="@(member ? "/member/notifications" : "/staff/notifications")" data-staff="@(!member ? "yes" : "no")" data-account="@User.FindFirstValue(ClaimTypes.NameIdentifier)">
+    <button class="quiet notification-toggle" title="@T["Notifications"]" aria-label="@T["Notifications"]" type="button" aria-controls="member-notification-panel" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 5-2 6-3 8h18c-1-2-3-3-3-8M10 21h4"/></svg>
+        <span class="notification-count" hidden></span>
     </button>
     <section class="notification-panel" id="member-notification-panel" aria-labelledby="member-notification-title" hidden>
         <header><h2 id="member-notification-title">@T["Notifications"]</h2></header>
         <p class="notification-state" role="status" data-empty="@T["NotificationsEmpty"]" data-error="@T["NotificationsError"]" data-loading="@T["NotificationsLoading"]"></p>
         <ul class="notification-list"></ul>
-        <a class="notification-link" href="/member/warnings">@T["MyWarnings"]</a>
+        <a class="notification-link" href="@(member ? "/member/warnings" : "/staff/warnings")">@T[member ? "MyWarnings" : "Warnings"] →</a>
     </section>
     <div class="notification-toasts" role="log" aria-label="@T["Notifications"]"></div>
     <template class="notification-content">

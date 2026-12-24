@@ -21,13 +21,13 @@
 
     @if (Model.Copy != null)
     {
-        @await Html.PartialAsync("_Facts", new Table(["Book", "Barcode", "Status", "Borrower", "Due"],
-            [Table.Line(Model.Copy.KitapBaslik, Model.Copy.Nusha.Barkod, Model.Copy.Nusha.Durum, Model.Copy.AcikOdunc?.UyeAdSoyad, Model.Copy.AcikOdunc?.SonTeslim)]))
+        @await Html.PartialAsync("_Facts", new Table(["Book", "Shelf", "Status", "Borrower", "Due"],
+            [Table.Line(Model.Copy.KitapBaslik, Model.Copy.Nusha.RafNo, Model.Copy.Nusha.Durum, Model.Copy.AcikOdunc?.UyeAdSoyad, Model.Copy.AcikOdunc?.SonTeslim)]))
     }
     @if (Model.Member != null)
     {
-        @await Html.PartialAsync("_Facts", new Table(["Member", "CardNumber", "Status", "OpenLoans", "Balance", "ActiveWarnings", "LoanDays", "LoanLimit"],
-            [Table.Line(Model.Member.AdSoyad, Model.Member.KartNo, Model.Member.Durum, Model.Member.AktifOduncSayisi,
+        @await Html.PartialAsync("_Facts", new Table(["Member", "Status", "OpenLoans", "Balance", "ActiveWarnings", "LoanDays", "LoanLimit"],
+            [Table.Line(Model.Member.AdSoyad, Model.Member.Durum, Model.Member.AktifOduncSayisi,
                 Display.Money(Model.Member.KesinKalanBorcKurus), Model.Member.AktifIhtarSayisi, Model.Member.Kural?.SureGun, Model.Member.Kural?.MaxKitap)]))
     }
 
@@ -35,16 +35,18 @@
         <form action="/staff/circulation/loan" method="post" class="editor">
             @Html.AntiForgeryToken()
             <input type="hidden" name="RequestId" value="@Model.LoanKey" />
+            <input type="hidden" id="selected-member" name="CardNumber" value="@Model.Member?.KartNo" />
+            <input type="hidden" id="selected-copy" name="Barcode" value="@Model.Copy?.Nusha.Barkod" />
             <label>
-                @T["MemberOrCard"]
-                <input name="CardNumber" type="text" spellcheck="false" value="@Model.CardNumber" placeholder="@T["MemberSearchHint"]"
+                @T["Member"]
+                <input data-target="selected-member" type="text" spellcheck="false" value="@Model.Member?.AdSoyad" placeholder="@(T.English ? "Search by name and select a member" : "Ad soyad yazıp üyeyi seçin")"
                        autocomplete="off" required
                        data-suggest="/staff/suggest/members?onlyActive=true"
                        data-suggest-on-focus="true" />
             </label>
             <label>
-                @T["BarcodeOrBook"]
-                <input name="Barcode" type="text" spellcheck="false" value="@Model.Barcode" placeholder="@T["AvailableCopyHint"]"
+                @T["Book"]
+                <input data-target="selected-copy" type="text" spellcheck="false" value="@Model.Copy?.KitapBaslik" placeholder="@(T.English ? "Search by title and select a book" : "Kitap adı yazıp listeden seçin")"
                        autocomplete="off" required
                        data-suggest="/staff/suggest/available-copies"
                        data-suggest-on-focus="true" />

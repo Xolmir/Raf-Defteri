@@ -5,8 +5,8 @@
         string[] subjects = ["Klasik Roman", "Bilim Kurgu", "Distopya", "Macera", "Türk Edebiyatı", "Gotik", "Fantastik", "Tarihi Roman", "Öykü", "Felsefi Roman", "Novella", "Roman"];
         var visible = Context.Request.Path == "/" ? subjects.Take(6) : subjects;
     }
-    @foreach (var subject in visible.OrderByDescending(s => s == Model.Subject))
+    @foreach (var subject in visible)
     {
-        <a href="@Url.Action("Books", new { q = Model.Query, subject })" aria-current="@(Model.Subject == subject ? "page" : null)">@subject</a>
+        <a href="@Url.Action("Books", new { q = Model.Query, subject })" aria-current="@(Model.Subject == subject ? "page" : null)">@T[subject]</a>
     }
 </nav>

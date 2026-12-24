@@ -53,7 +53,8 @@ public sealed class StaffController(LibrarySessions sessions) : WorkController(s
         catch (RafDefteriApiException ex) when (ex.StatusCode is 400 or 404 or 409)
         {
             Response.StatusCode = ex.StatusCode;
-            return View("Lend", new CirculationPage(request.Barcode, request.CardNumber, null, null,
+            return View("Lend", new CirculationPage(request.Barcode, request.CardNumber,
+                await TryLookupCopyAsync(request.Barcode, ct), await TryLookupMemberAsync(request.CardNumber, ct),
                 request.RequestId, ex.Problem?.Detail ?? ex.Message));
         }
 
@@ -135,19 +136,20 @@ public sealed class StaffController(LibrarySessions sessions) : WorkController(s
     }
 
     [HttpGet("loans")]
-    public async Task<IActionResult> Loans(string? status, string? q, int page = 1, CancellationToken ct = default)
+    public async Task<IActionResult> Loans(string? status, string? q, long? memberId, string? groupBy,
+        int page = 1, CancellationToken ct = default)
     {
-        var data = await Api.GetLoansAsync(status, page: page, ct: ct, q: q);
-        UiLink Filter(string label, string? value) =>
-            new(label, Url.Action(nameof(Loans), new { status = value, q })!, status == value);
-        return Screen(new("Loans", [new(["Book", "Member", "CardNumber", "Barcode", "Status", "Due", "Returned", "Amount"],
-            data.Items.Select(l => new Row(
-                [l.KitapBaslik, l.UyeAdSoyad, l.KartNo, l.Barkod, LoanStatus(l), l.SonTeslim, Display.Date(l.IadeZamani), Display.Money(l.TahminiVeyaKesinCezaKurus)],
-                [new("LoanDetails", $"/staff/loans/{l.OduncId}")])))],
-            [Filter("All", null), Filter("Open", "open"), Filter("Overdue", "overdue"), Filter("Lost", "lost"),
-             Filter("Completed", "returned"), new("FindLost", "/staff/loans/lost")],
-            "/staff/loans", q, new(data.Page, data.TotalPages, p => Url.Action(nameof(Loans), new { status, q, page = p })!),
-            SearchFields: status is null ? null : new Dictionary<string, string?> { ["status"] = status }));
+        if (!ModelState.IsValid || memberId is <= 0) return Invalid();
+        var byBook = groupBy == "book";
+        status = status?.Trim().ToLowerInvariant();
+        if (status is not ("open" or "overdue" or "lost" or "returned")) status = null;
+        var rows = await GroupPage<LoanListItemDto>.ReadRowsAsync(p =>
+            Api.GetLoansAsync(status, memberId: memberId, page: p, pageSize: 100, ct: ct, q: q));
+        var groups = GroupPage<LoanListItemDto>.Create(rows, l => byBook ? l.KitapId : l.UyeId, page,
+            p => Url.Action(nameof(Loans), new { status, q, memberId, groupBy, page = p })!);
+        return View(new LoanReport(q, memberId, status, byBook, groups, rows.Count,
+            rows.Count(l => l.IadeZamani is null), rows.Count(l => l.IadeZamani is null && l.GecikmeGun > 0),
+            rows.Count(l => l.IadeZamani is null && l.FizikselDurum == PhysicalStates.Kayip), LoanStatus));
     }
 
     private static string LoanStatus(LoanListItemDto loan) => loan.IadeZamani.HasValue ? "Completed"
@@ -161,7 +163,7 @@ public sealed class StaffController(LibrarySessions sessions) : WorkController(s
         var links = new List<UiLink> { new("MemberDetails", $"/staff/members/{loan.UyeId}"), new("Book", $"/staff/books/{loan.KitapId}") };
         if (loan.IadeZamani is null)
         {
-            links.Add(new("Return", $"/staff/return?barcode={Uri.EscapeDataString(loan.Barkod)}"));
+            links.Add(new("Return", $"/staff/return?loanId={loan.OduncId}&barcode={Uri.EscapeDataString(loan.Barkod)}"));
             if (loan.GecikmeGun > 0 && loan.FizikselDurum != PhysicalStates.Kayip)
                 links.Add(new("FindLost", $"/staff/loans/lost?loanId={id}"));
         }
@@ -198,24 +200,25 @@ public sealed class StaffController(LibrarySessions sessions) : WorkController(s
     }
 
     [HttpGet("debts")]
-    public async Task<IActionResult> Debts(string? q, bool onlyUnpaid = true, int page = 1, CancellationToken ct = default)
+    public async Task<IActionResult> Debts(string? q, long? memberId, DateOnly? from, DateOnly? to,
+        bool onlyUnpaid = true, int page = 1, CancellationToken ct = default)
     {
-        var data = await Api.GetDebtsAsync(cardNumber: q, onlyUnpaid: onlyUnpaid, page: page, ct: ct);
-        return Screen(new("Debts", [
-            new(["Member", "CardNumber", "Book", "Amount", "Paid", "Balance"], data.Items.Select(d =>
-                d.KalanKurus > 0 ? With(Link("RecordPayment", "/staff/debts/pay/", d.BorcId),
-                    d.UyeAdSoyad, d.KartNo, d.KitapBaslik, Display.Money(d.TutarKurus), Display.Money(d.OdenenKurus), Display.Money(d.KalanKurus))
-                    : Line(d.UyeAdSoyad, d.KartNo, d.KitapBaslik, Display.Money(d.TutarKurus), Display.Money(d.OdenenKurus), Display.Money(d.KalanKurus))),
-                Heading: "DebtRecords", EmptyMessage: "NoDebts"),
-            new(["Member", "CardNumber", "Book", "Barcode", "Receipt", "Amount", "PaymentReceivedBy", "Date"], data.Items.SelectMany(d =>
-                d.Odemeler.Select(p => Line(d.UyeAdSoyad, d.KartNo, d.KitapBaslik, d.Barkod, p.BelgeNo,
-                    Display.Money(p.TutarKurus), p.PersonelAdSoyad, Display.Date(p.KayitZamani)))),
-                Heading: "PaymentHistory", EmptyMessage: "NoPayments")
-        ], [new("Outstanding", Url.Action(nameof(Debts), new { q })!, onlyUnpaid),
-            new("All", Url.Action(nameof(Debts), new { q, onlyUnpaid = false })!, !onlyUnpaid)], "/staff/debts", q,
-           new(data.Page, data.TotalPages, p => Url.Action(nameof(Debts), new { q, onlyUnpaid, page = p })!),
-           SearchSuggest: "/staff/suggest/members?onlyActive=false",
-           SearchFields: onlyUnpaid ? null : new Dictionary<string, string?> { ["onlyUnpaid"] = "false" }));
+        if (!ModelState.IsValid || memberId is <= 0 || from > to) return Invalid();
+        var start = from?.ToString("O");
+        var end = to?.ToString("O");
+        var rows = await GroupPage<DebtDetailDto>.ReadRowsAsync(p =>
+            Api.GetDebtsAsync(memberId: memberId, onlyUnpaid: onlyUnpaid, page: p, pageSize: 100, ct: ct, q: q));
+        if (start != null || end != null)
+            rows.RemoveAll(d =>
+            {
+                var date = Display.IsoDate(d.KesinlesmeZamani);
+                return start != null && string.CompareOrdinal(date, start) < 0 ||
+                       end != null && string.CompareOrdinal(date, end) > 0;
+            });
+        var groups = GroupPage<DebtDetailDto>.Create(rows, d => d.UyeId, page,
+            p => Url.Action(nameof(Debts), new { q, memberId, from = start, to = end, onlyUnpaid, page = p })!);
+        return View(new DebtReport(q, memberId, onlyUnpaid, start, end, groups, rows.Count,
+            rows.Sum(d => d.TutarKurus), rows.Sum(d => d.OdenenKurus), rows.Sum(d => d.KalanKurus)));
     }
 
     [HttpGet("debts/pay/{id:long}")]
@@ -267,37 +270,25 @@ public sealed class StaffController(LibrarySessions sessions) : WorkController(s
     public async Task<IActionResult> Warnings(bool onlyActive = true, int page = 1, long? memberId = null,
         string? q = null, string? tur = null, string sort = "newest", CancellationToken ct = default)
     {
-        var data = await Api.GetWarningsAsync(memberId, tur, onlyActive, page, ct: ct, q: q, sort: sort);
-        var pages = new PageNavigation(data.Page, data.TotalPages,
+        var rows = await GroupPage<WarningDto>.ReadRowsAsync(p =>
+            Api.GetWarningsAsync(memberId, tur, onlyActive, p, 100, ct, q, sort));
+        var groups = GroupPage<WarningDto>.Create(rows, w => w.UyeId, page,
             p => Url.Action(nameof(Warnings), new { memberId, onlyActive, q, tur, sort, page = p })!);
-        return View(new WarningList(data.Items, data.TotalCount, q, tur, sort, onlyActive, true, memberId, pages));
+        return View(new WarningList(groups.Items.SelectMany(g => g).ToList(), rows.Count,
+            q, tur, sort, onlyActive, true, memberId, groups.Pages));
     }
 
     [HttpGet("warnings/new")]
     public async Task<IActionResult> Warning(long? memberId, long? loanId, CancellationToken ct)
     {
         var loan = loanId.HasValue ? await Api.GetLoanAsync(loanId.Value, ct) : null;
-        var targetMember = loan?.UyeId ?? memberId;
-        var member = targetMember is long id ? await Api.GetMemberAsync(id, ct) : null;
-        var fields = new List<Field>
-        {
-            member is null
-                ? new Field("UyeId", "Member", Type: "text", Required: true,
-                    Suggest: "/staff/suggest/members?onlyActive=false&valueMode=id", Placeholder: "MemberSearchHint")
-                : Hidden("UyeId", member.UyeId.ToString()),
-            loan is null ? Number("OduncId", required: false) : Hidden("OduncId", loan.OduncId.ToString()),
-            Select("Tur", WarningTypes.Diger, WarningTypes.Diger, WarningTypes.Hasar, WarningTypes.Gecikme, WarningTypes.Kayip),
-            Text("Aciklama"), Toggle("UyeyiYasakla")
-        };
-        if (member is null)
-            return Editor("NewWarning", "/staff/warnings/new", "/staff/warnings", fields.ToArray());
-        var context = loan is null
-            ? new Table(["Member", "CardNumber", "MemberStatus", "ActiveWarnings", "WarningLimit"],
-                [Line(member.AdSoyad, member.KartNo, member.Durum, member.AktifIhtarSayisi, member.Kural?.MaxIhtar)])
-            : new Table(["Member", "CardNumber", "MemberStatus", "ActiveWarnings", "WarningLimit", "Book", "Barcode"],
-                [Line(member.AdSoyad, member.KartNo, member.Durum, member.AktifIhtarSayisi, member.Kural?.MaxIhtar, loan.KitapBaslik, loan.Barkod)]);
-        return EditWithContext("NewWarning", "/staff/warnings/new",
-            loan is null ? $"/staff/members/{member.UyeId}" : $"/staff/loans/{loan.OduncId}", context, fields);
+        var target = loan?.UyeId ?? memberId;
+        var member = target.HasValue ? await Api.GetMemberAsync(target.Value, ct) : null;
+        var loans = member is null ? new List<LoanListItemDto>() :
+            await GroupPage<LoanListItemDto>.ReadRowsAsync(p =>
+                Api.GetLoansAsync(memberId: member.UyeId, page: p, pageSize: 100, ct: ct));
+        var ordered = loans.OrderBy(l => l.IadeZamani.HasValue).ThenByDescending(l => l.VerilisZamani).ToList();
+        return View(new WarningEditor(member, ordered, loanId ?? ordered.FirstOrDefault()?.OduncId));
     }
 
     [HttpPost("warnings/new")]
@@ -355,3 +346,6 @@ public sealed class ReturnForm
 }
 public sealed record LostPage(IReadOnlyList<LostLoanDto> Loans, IReadOnlyList<long>? BannedMembers = null,
     int Skipped = 0, string? Error = null);
+
+
+public sealed record WarningEditor(MemberDetailDto? Member, IReadOnlyList<LoanListItemDto> Loans, long? SelectedLoan);

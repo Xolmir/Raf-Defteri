@@ -24,7 +24,6 @@ public sealed record Field(string Name, string Label, object? Value = null, stri
 public sealed record Choice(string Value, string Label);
 public sealed record Editor(string Title, string Action, string Back, IReadOnlyList<Field> Fields, Table? Context = null, string? Note = null, string? SubmitLabel = null,
     string? Error = null);
-public sealed record BookPage(RafDefteri.Contracts.BookDetailDto Book, IReadOnlyList<RafDefteri.Contracts.CopyStatusDto> Copies);
 public sealed record BooksPage(RafDefteri.Contracts.PagedResult<RafDefteri.Contracts.BookSummaryDto> Books, string? Query, string? Subject);
 
 public sealed record ResultPage(string Title, string Back, Table Data, IReadOnlyList<UiLink>? Links = null);

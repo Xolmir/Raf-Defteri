@@ -1,4 +1,16 @@
 {
+  "Klasik Roman": ["Klasik Roman", "Classics"],
+  "Bilim Kurgu": ["Bilim Kurgu", "Science fiction"],
+  "Distopya": ["Distopya", "Dystopia"],
+  "Macera": ["Macera", "Adventure"],
+  "Türk Edebiyatı": ["Türk Edebiyatı", "Turkish literature"],
+  "Gotik": ["Gotik", "Gothic"],
+  "Fantastik": ["Fantastik", "Fantasy"],
+  "Tarihi Roman": ["Tarihi Roman", "Historical fiction"],
+  "Öykü": ["Öykü", "Short stories"],
+  "Felsefi Roman": ["Felsefi Roman", "Philosophical fiction"],
+  "Novella": ["Novella", "Novella"],
+  "Roman": ["Roman", "Novel"],
   "Home": [
     "Ana sayfa",
     "Home"

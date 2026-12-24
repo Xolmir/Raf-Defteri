@@ -1,0 +1,45 @@
+@model RafDefteri.Web.Controllers.WarningEditor
+@{ ViewData["Title"] = T["NewWarning"]; }
+<a class="back" href="/staff/warnings">← @T["Warnings"]</a>
+<section class="form-page">
+    <h1>@T["NewWarning"]</h1>
+    @if (Model.Member is not { } member)
+    {
+        <form method="get" action="/staff/warnings/new" class="editor">
+            <input name="memberId" id="warning-member" type="hidden" />
+            <label>@T["Member"]
+                <input type="text" data-target="warning-member" data-suggest-submit="true" data-suggest="/staff/suggest/members?onlyActive=false&valueMode=id"
+                       data-suggest-on-focus="true" required autocomplete="off"
+                       placeholder="@(T.English ? "Type a name and choose a member" : "Ad soyad yazıp üyeyi seçin")" />
+            </label>
+            <button>@(T.English ? "Show loans" : "Ödünçleri göster") →</button>
+        </form>
+    }
+    else
+    {
+        <div class="desk-heading"><strong>@member.AdSoyad</strong><a href="/staff/warnings/new">@(T.English ? "Change member" : "Üyeyi değiştir")</a></div>
+        <p>@T[member.Durum] · @T["ActiveWarnings"] @member.AktifIhtarSayisi / @(member.Kural?.MaxIhtar is > 0 ? member.Kural.MaxIhtar : "—")</p>
+        <form method="post" action="/staff/warnings/new" class="editor">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="UyeId" value="@member.UyeId" />
+            <label>@(T.English ? "Related loan" : "İlgili ödünç")
+                <select name="OduncId">
+                    <option value="">@(T.English ? "General warning, no loan" : "Genel ihtar, ödünçle ilişkili değil")</option>
+                    @foreach (var loan in Model.Loans)
+                    {
+                        <option value="@loan.OduncId" selected="@(loan.OduncId == Model.SelectedLoan)">@loan.KitapBaslik · @loan.VerilisTarihi · @T[loan.IadeZamani.HasValue ? "Completed" : "Open"]</option>
+                    }
+                </select>
+                <small>@(T.English ? "Check the selected title and loan date before saving." : "Kaydetmeden önce seçilen kitabı ve ödünç tarihini kontrol edin.")</small>
+            </label>
+            <label>@T["Type"]
+                <select name="Tur">
+                    @foreach (var type in new[] { "diger", "gecikme", "hasar", "kayip" }) { <option value="@type">@T[type]</option> }
+                </select>
+            </label>
+            <label>@T["Description"]<textarea required maxlength="500" name="Aciklama"></textarea></label>
+            <label class="checkbox"><input name="UyeyiYasakla" type="checkbox" value="true" />@T["UyeyiYasakla"]</label>
+            <button>@T["NewWarning"]</button>
+        </form>
+    }
+</section>

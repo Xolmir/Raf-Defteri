@@ -21,6 +21,10 @@
     <link rel="stylesheet" href="~/css/components.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/catalog.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/panels.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/records.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/reports.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/book.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/refinements.css" asp-append-version="true" />
     <script defer src="~/js/catalog.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
 </head>
@@ -56,7 +60,7 @@
             {
                 <a href="/account">@T["Account"]</a>
                 <form method="post" asp-action="Logout" asp-controller="Account"><button class="quiet" type="submit">@T["Logout"]</button></form>
-                @if (User.IsInRole(Roles.Uye)) { <partial name="_MemberNotifications" /> }
+                <partial name="_MemberNotifications" />
             }
             else { <a class="button small" href="/login">@T["Login"]</a> }
         </div>
@@ -86,6 +90,10 @@
 }
 <main id="main" class="container">
     @if (TempData["Notice"] is string notice) { <p class="notice" role="status">@T[notice]</p> }
+    @if (staffPage && Context.Request.Method == "GET" && Context.Request.Path.Value?.Split('/').Last() is "loans" or "warnings" or "debts" or "members" or "authors" or "books" or "audit" or "staff" or "admin")
+    {
+        <div class="print-tools"><button type="button" class="quiet" data-print>@(T.English ? "Print page / PDF" : "Sayfayı yazdır / PDF")</button></div>
+    }
     @RenderBody()
 </main>
 <footer class="foot"><span>Raf Defteri</span><a href="/books">@T["Catalog"]</a></footer>

@@ -84,8 +84,8 @@ public sealed class SuggestController(LibraryApi library, LibrarySessions sessio
         var useId = string.Equals(valueMode, "id", StringComparison.OrdinalIgnoreCase);
         var items = data.Items.Select(m => new SuggestItem(
             useId ? m.UyeId.ToString(CultureInfo.InvariantCulture) : m.KartNo,
-            $"{m.KartNo} — {m.AdSoyad}",
-            $"{m.UyeTuruAd} · {text[m.Durum]} · {m.AktifOduncSayisi} {text["OpenLoans"]}")).ToList();
+            m.AdSoyad,
+            (data.Items.Count(other => other.AdSoyad == m.AdSoyad) > 1 ? $"{m.KartNo} · " : "") + $"{m.UyeTuruAd} · {text[m.Durum]} · {m.AktifOduncSayisi} {text["OpenLoans"]}")).ToList();
         return Ok(items);
     }
 
@@ -109,7 +109,7 @@ public sealed class SuggestController(LibraryApi library, LibrarySessions sessio
                     seenBarcodes.Add(direct.Nusha.Barkod);
                     results.Add(new SuggestItem(
                         direct.Nusha.Barkod,
-                        $"{direct.KitapBaslik} · {direct.Nusha.Barkod}",
+                        direct.KitapBaslik,
                         $"{text["Shelf"]} {direct.Nusha.RafNo} · {text[direct.Nusha.Durum]}"));
                 }
             }
@@ -149,8 +149,9 @@ public sealed class SuggestController(LibraryApi library, LibrarySessions sessio
 
                 results.Add(new SuggestItem(
                     copy.Barkod,
-                    $"{book.Baslik} · {copy.Barkod}",
-                    $"{text["Shelf"]} {copy.RafNo} · {text[copy.Durum]}"));
+                    book.Baslik,
+                    $"{string.Join(", ", book.Yazarlar.Select(a => a.AdSoyad))} · {text["Shelf"]} {copy.RafNo} · {book.RaftakiNusha} {text["OnShelf"]}", Cover: CoverArt.Url(book.Baslik, book.Yazarlar.FirstOrDefault()?.AdSoyad ?? "")));
+                break; // Offer one available copy per title. Exact scans still select the specific copy.
             }
         }
 
@@ -167,7 +168,7 @@ public sealed class SuggestController(LibraryApi library, LibrarySessions sessio
         var filtered = loans.Items.Select(l => new SuggestItem(
             l.Barkod,
             $"{l.KitapBaslik} · {l.UyeAdSoyad}",
-            $"{l.KartNo} · {l.Barkod} · {text["Due"]}: {l.SonTeslim}",
+            $"{text["Due"]}: {l.SonTeslim}",
             $"/staff/return?loanId={l.OduncId}&barcode={Uri.EscapeDataString(l.Barkod)}"));
         return Ok(filtered);
     }

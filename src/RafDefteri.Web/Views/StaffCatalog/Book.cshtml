@@ -10,7 +10,7 @@
     <div>
         <p class="directory-inline">
             <span class="directory-tag">@T[b.Aktif ? "Active" : "Inactive"]</span>
-            @b.Konu
+            @T[b.Konu ?? "Book"]
         </p>
         <h1>@b.Baslik</h1>
         <div class="directory-inline">
@@ -43,7 +43,7 @@
             <div>@T["Shelf"] @copy.RafNo</div>
         </div>
         <div>
-            <span class="directory-tag">@T[copy.Durum]</span>
+            <span class="directory-tag" data-copy="@copy.Durum">@T[copy.Durum]</span>
             <small>@T[copy.FizikselDurum]</small>
         </div>
         <div>
@@ -61,7 +61,7 @@
             }
             else if (loan != null || copy.SonTeslim != null)
             {
-                <a class="button" href="/staff/return?barcode=@Uri.EscapeDataString(copy.Barkod)">@T["Return"]</a>
+                <a class="button" href="@Url.Action("ReturnPage", "Staff", new { barcode = copy.Barkod, loanId = loan?.OduncId })">@T["Return"]</a>
             }
             <a class="button secondary" href="/staff/books/@b.KitapId/copies/@copy.NushaId">@T["Edit"]</a>
         </div>

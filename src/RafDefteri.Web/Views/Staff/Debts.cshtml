@@ -1,0 +1,79 @@
+@* SPDX-License-Identifier: MIT *@
+@model DebtReport
+@{
+    ViewData["Title"] = T["Debts"];
+    string? Filter(bool onlyUnpaid) =>
+        Url.Action("Debts", new { q = Model.Query, Model.MemberId, Model.From, Model.To, onlyUnpaid });
+    var charged = T.English ? "Total charged" : "Toplam borç";
+    var confirmed = T.English ? "Charge date" : "Kesinleşme tarihi";
+}
+<h1>@T["Debts"]</h1>
+<div class="report-controls">
+    <form method="get" action="/staff/debts" class="report-search">
+        @if (Model.MemberId.HasValue) { <input type="hidden" name="memberId" value="@Model.MemberId" /> }
+        <input type="hidden" name="onlyUnpaid" value="@(Model.OnlyUnpaid ? "true" : "false")" />
+        <label>@(T.English ? "Member, book or receipt" : "Üye, kitap veya makbuz")
+            <input type="search" name="q" value="@Model.Query" autocomplete="off" />
+        </label>
+        <label>@(T.English ? "Charged from" : "Kesinleşme başlangıcı")<input type="date" name="from" value="@Model.From" /></label>
+        <label>@(T.English ? "Charged through" : "Kesinleşme bitişi")<input type="date" name="to" value="@Model.To" /></label>
+        <button>@T["Search"]</button>
+        <a class="button secondary" href="/staff/debts">@T["ClearFilters"]</a>
+    </form>
+    <div class="report-options">
+        <nav aria-label="@T["Debts"]">
+            <a href="@Filter(true)" aria-current="@(Model.OnlyUnpaid ? "page" : null)">@T["Outstanding"]</a>
+            <a href="@Filter(false)" aria-current="@(!Model.OnlyUnpaid ? "page" : null)">@T["All"]</a>
+        </nav>
+        @if (Model.OnlyUnpaid)
+        {
+            <small>@(T.English ? "Partially paid charges are included." : "Kısmen ödenmiş borçlar dahildir.")</small>
+        }
+    </div>
+</div>
+<p class="report-scope">
+    @T[Model.OnlyUnpaid ? "Outstanding" : "All"] · @T["Members"] · @Model.Groups.Count
+    @if (Model.MemberId.HasValue) { <a href="/staff/members/@Model.MemberId">@T["MemberDetails"]</a> }
+    @if (!string.IsNullOrWhiteSpace(Model.Query)) { <span>“@Model.Query”</span> }
+    @if (Model.From != null || Model.To != null) { <span>@confirmed · @(Model.From ?? "…") – @(Model.To ?? "…")</span> }
+    @if (Model.Groups.Pages.TotalPages > 1)
+    {
+        <span>@(T.English ? "Totals across all pages" : "Tüm sayfaların toplamı") · @(T.English ? "Page" : "Sayfa") @Model.Groups.Pages.Page / @Model.Groups.Pages.TotalPages</span>
+    }
+</p>
+<dl class="report-totals">
+    <div><dt>@T["Balance"]</dt><dd>@Display.Money(Model.Balance)</dd></div>
+    <div><dt>@charged</dt><dd>@Display.Money(Model.Charged)</dd></div>
+    <div><dt>@T["Paid"]</dt><dd>@Display.Money(Model.Paid)</dd></div>
+    <div><dt>@T["DebtRecords"]</dt><dd>@Model.Count</dd></div>
+</dl>
+@if (Model.Count == 0) { <p class="empty">@T["NoDebts"]</p> }
+@foreach (var group in Model.Groups.Items)
+{
+    var head = group.First();
+    var debts = group.Select(d =>
+    {
+        var actions = new List<UiLink> { new("LoanDetails", $"/staff/loans/{d.OduncId}") };
+        if (d.KalanKurus > 0) { actions.Add(new("RecordPayment", $"/staff/debts/pay/{d.BorcId}")); }
+        var status = d.KalanKurus == 0 ? (T.English ? "Settled" : "Ödendi")
+            : d.OdenenKurus > 0 ? (T.English ? "Partial" : "Kısmi ödeme") : T["Outstanding"];
+        return new Row([d.KitapBaslik, Display.Date(d.KesinlesmeZamani), status,
+            Display.Money(d.TutarKurus), Display.Money(d.OdenenKurus), Display.Money(d.KalanKurus)], actions);
+    });
+    var payments = group.SelectMany(d => d.Odemeler.Select(p => (Debt: d, Payment: p)))
+        .OrderByDescending(e => e.Payment.KayitZamani).ThenByDescending(e => e.Payment.BorcOdemeId)
+        .Select(e => Table.Line(Display.Date(e.Payment.KayitZamani), e.Payment.BelgeNo, e.Debt.KitapBaslik,
+            e.Payment.PersonelAdSoyad, Display.Money(e.Payment.TutarKurus)));
+    <section class="report-group">
+        <header>
+            <h2><a href="/staff/members/@group.Key">@head.UyeAdSoyad</a> <code>@head.KartNo</code></h2>
+            <span>@charged <strong>@Display.Money(group.Sum(d => d.TutarKurus))</strong></span>
+            <span>@T["Paid"] <strong>@Display.Money(group.Sum(d => d.OdenenKurus))</strong></span>
+            <span>@T["Balance"] <strong>@Display.Money(group.Sum(d => d.KalanKurus))</strong></span>
+        </header>
+        @await Html.PartialAsync("_Table", new Table(["Book", confirmed, "Status", "Amount", "Paid", "Balance"], debts))
+        <h3>@T["PaymentHistory"] · @group.Sum(d => d.Odemeler.Count)</h3>
+        @await Html.PartialAsync("_Table", new Table(["Date", "Receipt", "Book", "PaymentReceivedBy", "Amount"], payments, EmptyMessage: "NoPayments"))
+    </section>
+}
+<partial name="_Pagination" model="Model.Groups.Pages" />

@@ -24,7 +24,17 @@
         @Html.AntiForgeryToken()
         @foreach (var field in Model.Fields)
         {
-            @await Html.PartialAsync("_Field", field)
+            if (!field.Required && field.Name is "Barkod" or "KartNo")
+            {
+                <details>
+                    <summary>@(T.English ? "Use a custom code (optional)" : "Özel kod kullan (isteğe bağlı)")</summary>
+                    @await Html.PartialAsync("_Field", field)
+                </details>
+            }
+            else
+            {
+                @await Html.PartialAsync("_Field", field)
+            }
         }
         <button type="submit">@T[Model.SubmitLabel ?? "Submit"]</button>
     </form>

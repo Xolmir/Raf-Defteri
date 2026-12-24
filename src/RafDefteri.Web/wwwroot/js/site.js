@@ -73,7 +73,12 @@
             fields.querySelector("strong").textContent = notification.title;
             fields.querySelector("p").textContent = notification.detail;
             fields.querySelector("small").textContent = notification.date;
-            element.append(fields);
+            if (notification.href?.startsWith("/staff/")) {
+                const link = document.createElement("a");
+                link.href = notification.href;
+                link.append(fields);
+                element.append(link);
+            } else element.append(fields);
             return element;
         };
         const showToast = notification => {
@@ -116,7 +121,7 @@
                 list.replaceChildren(...notifications.map(item => card("li", "notification-item", item)));
                 showStatus(notifications.length ? "" : status.dataset.empty);
                 if (panel.hidden) {
-                    for (const item of pending.slice(0, 3)) showToast(item);
+                    if (widget.dataset.staff !== "yes") for (const item of pending.slice(0, 3)) showToast(item);
                     saveState();
                     updateBadge();
                 } else {
@@ -151,6 +156,7 @@
             }
         });
         refresh();
+        setInterval(() => { if (!document.hidden) refresh(); }, 60000);
     }
 
     function initAutocomplete() {
@@ -209,8 +215,15 @@
                 }
             };
 
+            const hidden = input.dataset.target ? document.getElementById(input.dataset.target) : null;
+            const validateChoice = () => {
+                if (hidden) input.setCustomValidity(hidden.value || !input.value ? "" :
+                    (root.lang === "en" ? "Choose a result from the list." : "Listeden bir sonuç seçin."));
+            };
             const selectItem = item => {
-                input.value = item.value ?? "";
+                if (hidden) hidden.value = item.value;
+                input.value = hidden ? item.label : item.value ?? "";
+                validateChoice();
                 close();
                 if (item.href && typeof item.href === "string" && item.href.startsWith("/") && !item.href.startsWith("//") && followSuggestion) {
                     window.location.assign(item.href);
@@ -219,7 +232,7 @@
                 if (autoSubmit && input.form) {
                     input.form.requestSubmit();
                 } else {
-                    selection.textContent = item.label ?? "";
+                    selection.textContent = hidden ? item.meta : item.label ?? "";
                 }
             };
 
@@ -296,6 +309,8 @@
             };
 
             input.addEventListener("input", () => {
+                if (hidden) hidden.value = "";
+                validateChoice();
                 selection.textContent = "";
                 schedule(false);
             });
@@ -317,14 +332,15 @@
                     ev.preventDefault();
                     activeIndex = (activeIndex - 1 + items.length) % items.length;
                     highlight();
-                } else if (ev.key === "Enter" && activeIndex >= 0) {
+                } else if (ev.key === "Enter" && (activeIndex >= 0 || (hidden && items.length === 1))) {
                     ev.preventDefault();
-                    selectItem(items[activeIndex]);
+                    selectItem(items[Math.max(0, activeIndex)]);
                 }
             });
         }
     }
 
+    document.querySelector("[data-print]")?.addEventListener("click", () => window.print());
     document.addEventListener("submit", event => {
         const form = event.target;
         if (!(form instanceof HTMLFormElement)) return;

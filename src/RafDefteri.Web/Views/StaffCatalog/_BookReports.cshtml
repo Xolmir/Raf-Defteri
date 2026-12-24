@@ -13,7 +13,7 @@
             <div class="directory-inline">
                 @foreach (var a in b.Yazarlar) { <a href="/staff/authors/@a.YazarId">@a.AdSoyad</a> }
             </div>
-            <small>@string.Join(" · ", new[] { b.Konu, b.Baski, b.Isbn }.Where(x => !string.IsNullOrEmpty(x)))</small>
+            <small>@string.Join(" · ", new[] { T[b.Konu ?? "Book"], b.Baski, b.Isbn }.Where(x => !string.IsNullOrEmpty(x)))</small>
             <div class="directory-inline">
                 <span class="directory-tag">@T[b.Aktif ? "Active" : "Inactive"]</span>
                 <span>@T["OnShelf"] <b>@b.RaftakiNusha / @b.ToplamNusha</b></span>

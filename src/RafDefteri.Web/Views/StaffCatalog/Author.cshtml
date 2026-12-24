@@ -8,6 +8,7 @@
     <h1>@a.AdSoyad</h1>
     <span class="directory-tag">@T[a.Aktif ? "Active" : "Inactive"]</span>
 </div>
+@if (BookNotes.Biography(a.AdSoyad, T.English) is string bio) { <p>@bio</p> }
 <details class="author-editor">
     <summary>@T["EditAuthor"]</summary>
     <form method="post" action="/staff/authors/@a.YazarId" class="editor">

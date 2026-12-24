@@ -65,14 +65,20 @@ public sealed class MemberController(LibrarySessions sessions, UiText text) : Co
     [HttpGet("notifications")]
     public async Task<IActionResult> Notifications(CancellationToken ct)
     {
-        var notifications = await sessions.Require(User).GetMyNotificationsAsync(ct);
+        var api = sessions.Require(User);
+        var notifications = await api.GetMyNotificationsAsync(ct);
+        var latestBan = notifications.FirstOrDefault(n => n.Tur == "yasak");
+        var suspended = latestBan != null && (await api.GetMyProfileAsync(ct)).Durum == MemberStatuses.Yasakli;
+        bool Current(MemberNotificationDto n) => suspended && n == latestBan;
         return Json(notifications.Select(notification => new
         {
             Id = $"{notification.Tur}-{notification.Id}-{notification.Zaman}",
-            Title = text[notification.Tur == "yasak" ? "NoticeBorrowingSuspended" : "NoticeWarningReceived"],
+            Title = notification.Tur != "yasak" ? text["NoticeWarningReceived"]
+                : Current(notification) ? text["NoticeBorrowingSuspended"]
+                : text.English ? "Past borrowing suspension" : "Geçmiş ödünç yasağı",
             Detail = notification.Tur == "yasak" ? text[notification.Aciklama] : notification.Aciklama,
             Date = Display.Date(notification.Zaman),
-            IsSuspension = notification.Tur == "yasak"
+            IsSuspension = Current(notification)
         }));
     }
 

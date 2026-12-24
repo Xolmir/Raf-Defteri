@@ -1,0 +1,80 @@
+@* SPDX-License-Identifier: MIT *@
+@model LoanReport
+@{
+    ViewData["Title"] = T["Loans"];
+    var grouping = Model.ByBook ? "book" : "member";
+    string? LinkTo(string? status, string groupBy) =>
+        Url.Action("Loans", new { q = Model.Query, Model.MemberId, status, groupBy });
+    var statuses = new (string Label, string? Value)[] {
+        ("All", null), ("Open", "open"), ("Overdue", "overdue"), ("Lost", "lost"), ("Completed", "returned")
+    };
+}
+<div class="desk-heading">
+    <h1>@T["Loans"]</h1>
+    <a class="button secondary report-action" href="/staff/loans/lost">@T["FindLost"]</a>
+</div>
+<div class="report-controls">
+    <form method="get" action="/staff/loans" class="report-search">
+        <input type="hidden" name="groupBy" value="@grouping" />
+        @if (Model.Status != null) { <input type="hidden" name="status" value="@Model.Status" /> }
+        @if (Model.MemberId.HasValue) { <input type="hidden" name="memberId" value="@Model.MemberId" /> }
+        <label>@(T.English ? "Book or member" : "Kitap veya üye adı")
+            <input type="search" name="q" value="@Model.Query" />
+        </label>
+        <button>@T["Search"]</button>
+        <a class="button secondary" href="/staff/loans">@T["ClearFilters"]</a>
+    </form>
+    <div class="report-options">
+        <nav aria-label="@T["Status"]">
+            @foreach (var option in statuses)
+            {
+                <a href="@LinkTo(option.Value, grouping)" aria-current="@(option.Value == Model.Status ? "page" : null)">@T[option.Label]</a>
+            }
+        </nav>
+        <nav aria-label="@(T.English ? "Group by" : "Gruplama")">
+            <a href="@LinkTo(Model.Status, "member")" aria-current="@(!Model.ByBook ? "page" : null)">@(T.English ? "By member" : "Üyeye göre")</a>
+            <a href="@LinkTo(Model.Status, "book")" aria-current="@(Model.ByBook ? "page" : null)">@(T.English ? "By book" : "Kitaba göre")</a>
+        </nav>
+    </div>
+</div>
+<p class="report-scope">
+    @T[Model.ByBook ? "Books" : "Members"] · @Model.Groups.Count
+    @if (Model.MemberId.HasValue) { <a href="/staff/members/@Model.MemberId">@T["MemberDetails"]</a> }
+    @if (Model.Status != null) { <span>@T[statuses.Single(s => s.Value == Model.Status).Label]</span> }
+    @if (!string.IsNullOrWhiteSpace(Model.Query)) { <span>“@Model.Query”</span> }
+    @if (Model.Groups.Pages.TotalPages > 1)
+    {
+        <span>@(T.English ? "Totals across all pages" : "Tüm sayfaların toplamı") · @(T.English ? "Page" : "Sayfa") @Model.Groups.Pages.Page / @Model.Groups.Pages.TotalPages</span>
+    }
+</p>
+<dl class="report-totals">
+    <div><dt>@T["Loans"]</dt><dd>@Model.Count</dd></div>
+    <div><dt>@T["OpenLoans"]</dt><dd>@Model.OpenCount</dd></div>
+    <div><dt>@T["Overdue"]</dt><dd>@Model.OverdueCount</dd></div>
+    <div><dt>@T["Lost"]</dt><dd>@Model.LostCount</dd></div>
+</dl>
+@if (Model.Count == 0) { <p class="empty">@T["Empty"]</p> }
+@foreach (var group in Model.Groups.Items)
+{
+    var head = group.First();
+    var open = group.Count(l => l.IadeZamani is null);
+    var rows = group.Select(l => new Row(
+        [Model.ByBook ? l.UyeAdSoyad : l.KitapBaslik, Model.StatusLabel(l),
+         l.VerilisTarihi, l.SonTeslim, Display.Date(l.IadeZamani), Display.Money(l.TahminiVeyaKesinCezaKurus)],
+        [new("LoanDetails", $"/staff/loans/{l.OduncId}")]));
+    <section class="report-group">
+        <header>
+            @if (Model.ByBook)
+            {
+                <h2><a href="/staff/books/@group.Key">@head.KitapBaslik</a></h2>
+            }
+            else
+            {
+                <h2><a href="/staff/members/@group.Key">@head.UyeAdSoyad</a> <code>@head.KartNo</code></h2>
+            }
+            <span>@T["OpenLoans"] <strong>@open / @group.Count()</strong></span>
+        </header>
+        @await Html.PartialAsync("_Table", new Table([Model.ByBook ? "Member" : "Book", "Status", "Borrowed", "Due", "Returned", "Amount"], rows))
+    </section>
+}
+<partial name="_Pagination" model="Model.Groups.Pages" />
