@@ -66,7 +66,11 @@ public sealed record BookDetailDto(
     bool Aktif,
     IReadOnlyList<AuthorRefDto> Yazarlar,
     int ToplamNusha,
-    int RaftakiNusha);
+    int RaftakiNusha,
+    string? Ozet = null);
+
+public sealed record SetBookSummaryRequest(
+    [property: System.Text.Json.Serialization.JsonRequired] string? Ozet);
 
 public sealed record CreateBookRequest(
     string Baslik,

@@ -342,6 +342,7 @@
 
     document.querySelector("[data-print]")?.addEventListener("click", () => window.print());
     document.addEventListener("submit", event => {
+        if (event.defaultPrevented) return;
         const form = event.target;
         if (!(form instanceof HTMLFormElement)) return;
         if (form.dataset.submitting === "true") {

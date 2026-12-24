@@ -149,6 +149,9 @@ async function verify(browser) {
     await page.click('.preferences form button');
     await page.waitForSelector('html[lang=en]');
     assert.ok(await page.evaluate(() => document.querySelector('.masthead-inner').offsetHeight < 100));
+    await check("/staff/books/27/summary", 375);
+    await page.fill("#summary-text", "bir iki üç");
+    assert.match(await page.innerText("#summary-count"), /^3 words/);
     await check('/staff/books/new', 375);
     await page.fill('#author-filter', 'Orwell');
     await page.check('.author-picker label:visible input');

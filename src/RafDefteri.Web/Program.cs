@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using RafDefteri.Contracts;
 using RafDefteri.Web;
+using RafDefteri.Web.Summaries;
 
 var cwd = Directory.GetCurrentDirectory();
 var baseDir = AppContext.BaseDirectory;
@@ -30,6 +31,23 @@ builder.Services.AddHttpClient("library", client =>
     client.BaseAddress = new UriBuilder(api.Scheme, api.Host, api.Port).Uri;
     client.Timeout = TimeSpan.FromSeconds(15);
 }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false });
+static void ConfigureResearchClient(HttpClient client)
+{
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("RafDefteri/1.0 (+https://github.com/Xolmir/Raf-Defteri)");
+    client.MaxResponseContentBufferSize = 1024 * 1024;
+}
+static HttpClientHandler PublicHandler() => new() { UseCookies = false, AllowAutoRedirect = false };
+builder.Services.AddHttpClient<BookResearch>(client =>
+{
+    ConfigureResearchClient(client);
+    client.Timeout = TimeSpan.FromSeconds(8);
+}).ConfigurePrimaryHttpMessageHandler(PublicHandler);
+builder.Services.AddHttpClient<BookDrafts>(client =>
+{
+    ConfigureResearchClient(client);
+    client.Timeout = TimeSpan.FromSeconds(25);
+}).ConfigurePrimaryHttpMessageHandler(PublicHandler);
+
 var rawStateDir = builder.Configuration["Web:StateDir"];
 var stateRoot = Path.GetFullPath(string.IsNullOrWhiteSpace(rawStateDir)
     ? Path.Combine(builder.Environment.ContentRootPath, ".web-state")

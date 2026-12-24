@@ -1,0 +1,69 @@
+@* SPDX-License-Identifier: MIT *@
+@model BookDetailDto
+@{
+    var en = T.English;
+    ViewData["Title"] = en ? "Book summary" : "Kitap özeti";
+    var path = $"/staff/books/{Model.KitapId}";
+    var author = Model.Yazarlar.FirstOrDefault()?.AdSoyad ?? "";
+    var search = ViewData["SearXNG"] is true ? "SearXNG / " : "";
+    var current = Model.Ozet ?? BookNotes.Summary(Model.Baslik, author, false);
+}
+<a href="@path" class="back">← @Model.Baslik</a>
+<h1>@ViewData["Title"]</h1>
+<div class="summary-workspace">
+    <section class="summary-box">
+        <div class="summary-book">
+            <partial name="~/Views/Catalog/_Cover.cshtml" model="(Model.Baslik, author)" />
+            <div><h2>@Model.Baslik</h2><p>@string.Join(", ", Model.Yazarlar.Select(a=>a.AdSoyad))</p></div>
+        </div>
+        <h3>@(en ? "Find sources and draft" : "Kaynak ara ve taslak hazırla")</h3>
+        <p>@search@(en ? "Turkish Wikipedia" : "Türkçe Vikipedi")</p>
+        <p>@(en ? "Search sends the title and author. OVHcloud and, if necessary, Kilo receive those details and public excerpts to draft a Turkish summary. Free services may log requests." : "Aramada kitap adı ve yazar kullanılır. Türkçe taslak için bu bilgilerle kaynak alıntıları OVHcloud’a, gerekirse Kilo’ya gönderilir. Ücretsiz servisler istekleri kaydedebilir.")</p>
+        <form id="draft-form" method="post" action="@path/summary/draft">
+            @Html.AntiForgeryToken()
+            <label for="draft-model">Model</label>
+            <select name="model" id="draft-model">
+                <option value="auto">@(en ? "Automatic · Qwen → Kilo Free" : "Otomatik · Qwen → Kilo Free")</option>
+                <option value="gpt-oss-120b">GPT-OSS 120B · OVHcloud</option>
+            </select>
+            <button>@(en ? "Search and generate" : "Ara ve özet oluştur")</button>
+        </form>
+        <p id="draft-status" role="status"></p>
+        <details class="fold" id="draft-sources" hidden>
+            <summary><strong>@(en ? "Sources" : "Kaynaklar")</strong><span></span></summary>
+            <div class="fold-body"></div>
+        </details>
+        <section id="draft-output" hidden>
+            <strong></strong>
+            <p lang="tr"></p>
+            <button class="button secondary" type="button">@(en ? "Use this draft" : "Taslağı düzenleyiciye aktar") →</button>
+        </section>
+    </section>
+    <section class="summary-box">
+        <h2>@(en ? "Turkish catalog text" : "Türkçe katalog metni")</h2>
+        <p>@(en ? "Write your own text or review a draft. Check names, events and spoilers before publishing." : "Kendi metninizi yazın veya taslağı aktarın. Yayımlamadan önce adları, olayları ve kitabın sonuna dair ipuçlarını kontrol edin.")</p>
+        <form action="@path/summary" method="post" class="editor">
+            @Html.AntiForgeryToken()
+            <label for="summary-text">@(en ? "Summary" : "Özet")</label>
+            <textarea id="summary-text" name="summary" lang="tr" maxlength="2500" rows="12" required>@current</textarea>
+            <output for="summary-text" id="summary-count"></output>
+            <div class="actions">
+                <button>@(en ? "Save and publish" : "Kaydet ve yayımla")</button>
+                <a class="button secondary" href="@path">@(en ? "Cancel" : "Vazgeç")</a>
+            </div>
+        </form>
+        @if(Model.Ozet != null)
+        {
+            <details class="fold">
+                <summary><strong>@(en ? "Remove saved summary" : "Kayıtlı özeti kaldır")</strong></summary>
+                <form action="@path/summary/remove" method="post" class="fold-body">
+                    @Html.AntiForgeryToken()
+                    <label class="checkbox"><input type="checkbox" name="confirm" value="true" required />
+                        @(en ? "Remove my saved text and restore the default if available." : "Kaydedilen özeti kaldır ve varsa hazır metne dön.")</label>
+                    <button class="quiet">@(en ? "Confirm removal" : "Kaldırmayı onayla")</button>
+                </form>
+            </details>
+        }
+    </section>
+</div>
+<script defer src="~/js/summary.js" asp-append-version="true"></script>

@@ -35,3 +35,9 @@ Sunum demosuna bir defalık ek veriler eklendi. Son derlemede 26 test geçti. Ch
 Gruplu kayıtlar özetle kapalı açılır. Başlığa tıklamak veya klavyede Enter tuşuna basmak ayrıntıları gösterir. Yazdırma sırasında tüm kayıtlar açılır ve işlem bitince önceki durumlarına döner.
 
 29 sunucu testi geçti. Chromium ile masaüstü ve dar ekranlarda kategori seçimi, iç içe kayıtlar ve yazdırma kontrol edildi. Ayrı demo veritabanında 17 günlük ödünç kaydının teslim tarihi önizlemeyle eşleşti.
+
+## Kaynaklı kitap özeti
+
+Yeni kitaplarda başka bir bilgisayardan da API anahtarı girmeden yaklaşık 100 kelimelik Türkçe özet hazırlama isteği üzerine web araması ve taslak düzenleyici eklendi. Varsayılan arama Türkçe Vikipedi, isteğe bağlı arama SearXNG. Taslak ve yayımlanmış metin ayrı tutuluyor.
+
+Ayrı demo veritabanında 1984, Dune ve Suç ve Ceza için canlı taslak oluşturma, katalogda yayımlama ve kaldırma denendi. SearXNG ile 1984 araması da denendi. GPT-OSS 120B isteğinde sağlayıcı HTTP 429 döndürdü. Kaynaklar ekranda kaldı. Windows paketi bu denemeye dahil edilmedi.

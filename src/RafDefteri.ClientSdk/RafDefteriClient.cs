@@ -176,6 +176,9 @@ public sealed class RafDefteriClient : IDisposable
     public Task<BookDetailDto> UpdateBookAsync(long bookId, UpdateBookRequest req, CancellationToken ct = default) =>
         SendAsync<BookDetailDto>(HttpMethod.Put, $"api/v1/books/{bookId}", req, null, true, ct);
 
+    public Task<BookDetailDto> SetBookSummaryAsync(long bookId, SetBookSummaryRequest req, CancellationToken ct = default) =>
+        SendAsync<BookDetailDto>(HttpMethod.Put, $"api/v1/books/{bookId}/summary", req, null, true, ct);
+
     public Task SetBookAvailabilityAsync(long bookId, SetBookAvailabilityRequest req, CancellationToken ct = default) =>
         SendNoContentAsync(HttpMethod.Put, $"api/v1/books/{bookId}/availability", req, null, true, ct);
 

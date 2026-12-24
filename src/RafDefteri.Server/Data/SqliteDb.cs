@@ -187,6 +187,18 @@ public sealed class SqliteDb
             var count = Convert.ToInt32(await check.ExecuteScalarAsync(ct));
             if (count < 2)
                 throw ApiException.Validation("Seçilen dosya geçerli bir Raf Defteri yedeği değil.");
+
+            // Legacy backups may lack Ozet, but an incompatible column must not replace the live one.
+            await using var schema = verify.CreateSql("""
+                SELECT COUNT(*) = 8 AND NOT EXISTS (
+                    SELECT 1 FROM pragma_table_info('Kitap')
+                    WHERE name = 'Ozet' COLLATE NOCASE AND (upper(type) <> 'TEXT' OR "notnull" <> 0)
+                )
+                FROM pragma_table_info('Kitap')
+                WHERE name COLLATE NOCASE IN ('Kitap_Id', 'Baslik', 'Isbn', 'Baski', 'Yayin_Yili', 'Baski_Yili', 'Konu', 'Aktif');
+                """);
+            if (Convert.ToInt32(await schema.ExecuteScalarAsync(ct)) != 1)
+                throw ApiException.Validation("Yedekteki kitap tablosu uyumlu değil.");
         }
 
         // Take an automatic safety snapshot before restoring.
@@ -208,6 +220,7 @@ public sealed class SqliteDb
             await backupSrc.OpenAsync(ct);
             await liveDest.OpenAsync(ct);
             backupSrc.BackupDatabase(liveDest);
+            await DatabaseBootstrapper.EnsureBookSummaryColumnAsync(liveDest);
             await using var cp = liveDest.CreateSql("PRAGMA wal_checkpoint(TRUNCATE);");
             await cp.ExecuteNonQueryAsync(ct);
         }

@@ -27,7 +27,7 @@ public sealed class StaffCatalogController(LibrarySessions sessions, UiText text
         var copies = await Api.GetBookCopiesAsync(id, ct);
         var book = new BookSummaryDto(b.KitapId, b.Baslik, b.Isbn, b.Baski, b.YayinYili, b.BaskiYili, b.Konu, b.Aktif,
             b.Yazarlar, b.ToplamNusha, b.RaftakiNusha);
-        return View(new BookRecord((await Reports([book], ct)).Single(), copies));
+        return View(new BookRecord((await Reports([book], ct)).Single(), copies, b.Ozet));
     }
 
     // Only the staff endpoints request borrower data. Match by ID even for identical titles.

@@ -32,7 +32,7 @@
                 else { <span>@author.AdSoyad</span> }
             }
         </div>
-        @if (BookNotes.Summary(book.Baslik, first, T.English) is string summary)
+        @if ((T.English ? BookNotes.Summary(book.Baslik, first, true) ?? book.Ozet : book.Ozet ?? BookNotes.Summary(book.Baslik, first, false)) is string summary)
         {
             <p class="volume-summary">@summary</p>
         }
@@ -46,6 +46,7 @@
         {
             <div class="actions">
                 <a class="button small" href="/staff/books/@book.KitapId">@T["Manage"]</a>
+                <a class="button small secondary" href="/staff/books/@book.KitapId/summary">@(T.English ? "Book summary" : "Kitap özeti")</a>
                 <a class="button small secondary" href="/staff/books/@book.KitapId/shelf-status">@T["RemoveFromShelf"]</a>
             </div>
         }

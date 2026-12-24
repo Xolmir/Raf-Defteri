@@ -7,7 +7,7 @@ namespace RafDefteri.Web;
 
 public sealed record BookReport(BookSummaryDto Book, IReadOnlyList<LoanListItemDto> Loans);
 public sealed record BookDirectory(IReadOnlyList<BookReport> Books, int Total, string? Query, bool? Active, PageNavigation Pages);
-public sealed record BookRecord(BookReport Report, IReadOnlyList<CopyStatusDto> Copies);
+public sealed record BookRecord(BookReport Report, IReadOnlyList<CopyStatusDto> Copies, string? Summary);
 public sealed record AuthorGroup(AuthorDto Author, IReadOnlyList<BookReport> Books);
 public sealed record AuthorDirectory(IReadOnlyList<AuthorGroup> Groups, int Total, string? Query, PageNavigation Pages);
 public sealed record AuthorRecord(AuthorGroup Group, PageNavigation Pages);

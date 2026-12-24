@@ -37,6 +37,10 @@
                 <p class="empty" hidden>@T["Empty"]</p>
             </div>
         </fieldset>
+        @if (Model.Title == "NewBook")
+        {
+            <p class="hint">@(T.English ? "After saving, select Create summary on the book page." : "Kaydettikten sonra kitap sayfasında Özet oluştur seçeneğini kullanabilirsiniz.")</p>
+        }
         <button>@T["Submit"]</button>
     </form>
 </section>

@@ -23,11 +23,19 @@
         </p>
         <div class="actions">
             <a class="button" href="/staff/books/@b.KitapId/copies/new">+ @T["NewCopy"]</a>
+            <a class="button secondary" href="/staff/books/@b.KitapId/summary">@(Model.Summary == null ? T.English ? "Create summary" : "Özet oluştur" : T.English ? "Edit summary" : "Özeti düzenle")</a>
             <a class="button secondary" href="/staff/books/@b.KitapId/edit">@T["EditBook"]</a>
             <a class="button secondary" href="/staff/books/@b.KitapId/shelf-status">@T[b.Aktif ? "RemoveFromShelf" : "RestoreToShelf"]</a>
         </div>
     </div>
 </section>
+@if (Model.Summary != null)
+{
+    <details class="fold">
+        <summary><strong>@(T.English ? "Published summary" : "Yayımlanan özet")</strong><span>@Model.Summary.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length @(T.English ? "words" : "kelime")</span></summary>
+        <div class="fold-body"><p>@Model.Summary</p><a href="/books/@b.KitapId">@T["Catalog"] →</a></div>
+    </details>
+}
 <details class="fold">
     <summary><strong>@T["Copies"] · @b.ToplamNusha</strong><span>@T["OnShelf"] @b.RaftakiNusha · @T["OpenLoans"] @Model.Report.Loans.Count</span></summary>
     <div class="fold-body">

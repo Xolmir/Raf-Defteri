@@ -73,7 +73,7 @@ public static class ApiEndpoints
             .RequireAuthorization(PolicyGorevli)
             .WithTags("System");
 
-        // ==================== 7.3 CATALOG (12) ====================
+        // ==================== 7.3 CATALOG (13) ====================
         var books = api.MapGroup("/books").WithTags("Catalog");
         books.MapGet("", async (
             [FromQuery] string? q, [FromQuery] string? konu, [FromQuery] long? authorId, [FromQuery] bool? aktif,
@@ -88,6 +88,10 @@ public static class ApiEndpoints
         }).RequireAuthorization(PolicyGorevli);
         books.MapPut("/{bookId:long}", async (ClaimsPrincipal user, long bookId, UpdateBookRequest req, CatalogService svc, CancellationToken ct) =>
             Results.Ok(await svc.UpdateBookAsync(user.RequireAccountId(), bookId, req, ct)))
+            .RequireAuthorization(PolicyGorevli);
+        books.MapPut("/{bookId:long}/summary", async (ClaimsPrincipal user, long bookId, SetBookSummaryRequest req,
+            CatalogService svc, CancellationToken ct) =>
+            Results.Ok(await svc.SetBookSummaryAsync(user.RequireAccountId(), bookId, req, ct)))
             .RequireAuthorization(PolicyGorevli);
         books.MapPut("/{bookId:long}/availability", async (ClaimsPrincipal user, long bookId, SetBookAvailabilityRequest req,
             CatalogService svc, CancellationToken ct) =>

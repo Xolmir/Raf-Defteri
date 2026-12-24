@@ -30,6 +30,8 @@ public static class DatabaseBootstrapper
         if (bootstrap.ApplySchemaOnStartup)
         {
             await ApplyDomainSchemaIfNeededAsync(sqliteDb);
+            await using var connection = await sqliteDb.OpenConnectionAsync();
+            await EnsureBookSummaryColumnAsync(connection);
         }
 
         // 3. Ensure standard roles exist.
@@ -88,6 +90,17 @@ public static class DatabaseBootstrapper
 
         await using var cmd = conn.CreateSql(sql);
         await cmd.ExecuteNonQueryAsync();
+    }
+
+    // Also run after restoring a backup made with the pre-summary schema.
+    internal static async Task EnsureBookSummaryColumnAsync(Microsoft.Data.Sqlite.SqliteConnection connection)
+    {
+        await using var check = connection.CreateSql(
+            "SELECT 1 FROM pragma_table_info('Kitap') WHERE name = 'Ozet' COLLATE NOCASE;");
+        if (await check.ExecuteScalarAsync() != null) return;
+        await using var upgrade = connection.CreateSql(
+            "ALTER TABLE Kitap ADD COLUMN Ozet TEXT CHECK (length(trim(Ozet)) BETWEEN 1 AND 2500);");
+        await upgrade.ExecuteNonQueryAsync();
     }
 
     private static string FindSchemaPath()

@@ -13,6 +13,14 @@
 
 [İstekler ve çalışma kaydı](PROMPTS.md) · [Roller ve iş akışları](.agent)
 
+## Kitap özeti ve taşınabilir arama
+
+Görevli veya yönetici olarak **Kitaplar → kitap detayı → Özet oluştur** yolunu izleyin. Yeni kitapta önce kitabı ve yazarını kaydedin. **Ara ve özet oluştur** ile kaynakları ve 80–120 kelimelik Türkçe taslağı inceleyin. **Taslağı düzenleyiciye aktar** ile metni düzeltin. **Kaydet ve yayımla** onaylanan metni SQLite’a yazar. Kayıtlı özeti kaldırınca varsa hazır metin geri gelir.
+
+- Windows ve Linux’ta varsayılan arama Türkçe Vikipedi’nin çevrimiçi API’sini kullanır. Kitap adıyla eşleşen maddeler yazar bilgisine göre kontrol edilir. Arama için ayrıca kurulum, API anahtarı, Docker veya yerel model gerekmez. İnternet yokken kayıtlı metinler okunabilir ve elle düzenlenebilir.
+- Daha geniş web araması için isteğe bağlı olarak JSON çıktı veren bir [SearXNG sunucusu](https://docs.searxng.org/admin/installation-docker.html) kullanın. Web uygulamasını başlatmadan önce PowerShell’de `$env:Summaries__SearXngUrl = 'http://127.0.0.1:8888'` ayarlayın veya web yapılandırmasında `Summaries.SearXngUrl` alanına temel adresi yazın. Başka bilgisayarda 127.0.0.1 o bilgisayarı gösterir. Uzak sunucuda erişilebilir HTTPS adresini kullanın. Yeterli sonuç gelmezse uygulama Vikipedi’yi dener. Kaynak bulunamazsa model çağrılmaz.
+- Otomatik seçim OVHcloud üzerinde Qwen3.8-27B’yi, gerekirse Kilo’nun ücretsiz modelini dener. GPT-OSS 120B seçimi yalnızca OVHcloud’a gider. Ücretsiz erişim sınırları değişebilir. Arama ve model hizmetleri kitap adını, ilk yazar bilgisini ve ilgili kaynak parçalarını işleyebilir ve kaydedebilir. Üye, ödünç, oturum ve düzenleyici verileri gönderilmez. Taslaklarda hatalar olabilir. Kaynakları kontrol edin.
+
 ## Sunumda denenebilecek işlemler
 
 - Yönetici veya görevli hesabında sağ üstteki zil gecikme, ihtar, borç ve yasak özetlerini açar. [Üye bildirimlerinde](docs/bildirimler.jpg) yalnızca oturum açan kişinin kayıtları görünür. Okundu bilgisi tarayıcıda tutulur.

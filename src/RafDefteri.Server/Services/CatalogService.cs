@@ -285,6 +285,26 @@ public sealed class CatalogService
         }, ct);
     }
 
+    public Task<BookDetailDto> SetBookSummaryAsync(string accountId, long bookId, SetBookSummaryRequest request, CancellationToken ct)
+    {
+        var summary = request.Ozet?.Trim();
+        if (summary is { Length: 0 or > 2500 } || summary?.Contains('\0') == true)
+            throw ApiException.ValidationField("ozet", "Özet 1 ile 2500 karakter arasında olmalıdır.");
+
+        return _db.ExecuteWriteAsync(async (conn, _) =>
+        {
+            await using var update = conn.CreateSql("""
+                UPDATE Kitap SET Ozet = @summary WHERE Kitap_Id = @id AND Ozet IS NOT @summary;
+                """).Param("@summary", summary).Param("@id", bookId);
+            if (await update.ExecuteNonQueryAsync(ct) > 0)
+            {
+                await DatabaseBootstrapper.WriteAuditAsync(conn, accountId, "Kitap", bookId.ToString(), "Guncelle",
+                    _clock.UtcNowUnix, new { ozetSilindi = summary == null, ozetUzunlugu = summary?.Length ?? 0 });
+            }
+            return await ReadBookDetailAsync(conn, bookId, ct);
+        }, ct);
+    }
+
     public Task SetAvailabilityAsync(string accountId, long bookId, SetBookAvailabilityRequest request, CancellationToken ct) =>
         _db.ExecuteWriteAsync(async (conn, _) =>
         {
@@ -565,7 +585,8 @@ public sealed class CatalogService
         await using var cmd = conn.CreateSql("""
             SELECT K.Kitap_Id, K.Baslik, K.Isbn, K.Baski, K.Yayin_Yili, K.Baski_Yili, K.Konu, K.Aktif,
                    (SELECT COUNT(1) FROM V_Nusha_Durumu VN WHERE VN.Kitap_Id = K.Kitap_Id) AS ToplamNusha,
-                   (SELECT COUNT(1) FROM V_Nusha_Durumu VN WHERE VN.Kitap_Id = K.Kitap_Id AND VN.Durum = 'rafta') AS RaftakiNusha
+                   (SELECT COUNT(1) FROM V_Nusha_Durumu VN WHERE VN.Kitap_Id = K.Kitap_Id AND VN.Durum = 'rafta') AS RaftakiNusha,
+                   K.Ozet
             FROM Kitap K
             WHERE K.Kitap_Id = @id;
             """).Param("@id", bookId);
@@ -583,10 +604,11 @@ public sealed class CatalogService
         var aktif = r.GetInt64(7) == 1;
         var toplam = r.GetInt32(8);
         var rafta = r.GetInt32(9);
+        var ozet = r.IsDBNull(10) ? null : r.GetString(10);
         await r.CloseAsync();
 
         var authors = await GetBookAuthorsAsync(conn, id, ct);
-        return new BookDetailDto(id, baslik, isbn, baski, yil, baskiYil, konu, aktif, authors, toplam, rafta);
+        return new BookDetailDto(id, baslik, isbn, baski, yil, baskiYil, konu, aktif, authors, toplam, rafta, ozet);
     }
 
     private static async Task<CopyStatusDto> ReadCopyStatusByIdAsync(SqliteConnection conn, long copyId, CancellationToken ct)

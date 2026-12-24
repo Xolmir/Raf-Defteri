@@ -33,6 +33,7 @@ Create Table Kitap (
     Yayin_Yili Integer Check (Yayin_Yili Between 1 And 9999),
     Baski_Yili Integer Check (Baski_Yili Between 1 And 9999),
     Konu Text Check (Length(Konu) <= 100),
+    Ozet Text Check (Length(Trim(Ozet)) Between 1 And 2500),
     Aktif Integer Not Null Default 1 Check (Aktif In (0, 1))
 ) Strict;
 
