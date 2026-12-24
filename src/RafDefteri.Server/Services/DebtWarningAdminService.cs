@@ -170,7 +170,7 @@ public sealed class DebtWarningAdminService
 
     // ==================== WARNINGS (IHTAR) ====================
 
-    public async Task<PagedResult<WarningDto>> GetWarningsAsync(long? memberId, string? tur, bool onlyActive, int page, int pageSize, CancellationToken ct)
+    public async Task<PagedResult<WarningDto>> GetWarningsAsync(long? memberId, string? tur, bool onlyActive, int page, int pageSize, CancellationToken ct, string? q = null, string? sort = null)
     {
         (page, pageSize) = CatalogService.NormalizePage(page, pageSize);
         return await _db.ExecuteReadAsync(async conn =>
@@ -179,9 +179,29 @@ public sealed class DebtWarningAdminService
             if (memberId.HasValue) where.Add("I.Uye_Id = @mid");
             if (!string.IsNullOrWhiteSpace(tur)) where.Add("I.Tur = @tur");
             if (onlyActive) where.Add("I.Aktif = 1");
-            var whereSql = string.Join(" AND ", where);
+            if (!string.IsNullOrWhiteSpace(q))
+                where.Add("""
+                    (instr(tr_norm(U.Ad_Soyad), tr_norm(@q)) > 0
+                    OR instr(tr_norm(U.Kart_No), tr_norm(@q)) > 0
+                    OR instr(tr_norm(I.Aciklama), tr_norm(@q)) > 0
+                    OR instr(tr_norm(P.Ad_Soyad), tr_norm(@q)) > 0)
+                    """);
+            var order = sort switch
+            {
+                "oldest" => "I.Zaman ASC, I.Ihtar_Id ASC",
+                "member" => "U.Ad_Soyad COLLATE TR_CI, I.Zaman DESC, I.Ihtar_Id DESC",
+                "active" => "I.Aktif DESC, I.Zaman DESC, I.Ihtar_Id DESC",
+                _ => "I.Zaman DESC, I.Ihtar_Id DESC"
+            };
+            var source = $"""
+                FROM Ihtar I
+                JOIN Uye U ON U.Uye_Id = I.Uye_Id
+                JOIN Personel P ON P.Personel_Id = I.Personel_Id
+                WHERE {string.Join(" AND ", where)}
+                """;
 
-            await using var cnt = conn.CreateSql($"SELECT COUNT(1) FROM Ihtar I WHERE {whereSql};");
+            await using var cnt = conn.CreateSql($"SELECT COUNT(1) {source};");
+            if (!string.IsNullOrWhiteSpace(q)) cnt.Param("@q", q.Trim());
             if (memberId.HasValue) cnt.Param("@mid", memberId.Value);
             if (!string.IsNullOrWhiteSpace(tur)) cnt.Param("@tur", tur);
             var total = Convert.ToInt32(await cnt.ExecuteScalarAsync(ct));
@@ -190,17 +210,15 @@ public sealed class DebtWarningAdminService
             await using var cmd = conn.CreateSql($"""
                 SELECT I.Ihtar_Id, I.Uye_Id, U.Kart_No, U.Ad_Soyad, I.Odunc_Id, I.Personel_Id, P.Ad_Soyad,
                        I.Tur, I.Aciklama, I.Zaman, I.Aktif
-                FROM Ihtar I
-                JOIN Uye U ON U.Uye_Id = I.Uye_Id
-                JOIN Personel P ON P.Personel_Id = I.Personel_Id
-                WHERE {whereSql}
-                ORDER BY I.Zaman DESC
+                {source}
+                ORDER BY {order}
                 LIMIT @limit OFFSET @offset;
                 """)
                 .Param("@limit", pageSize)
                 .Param("@offset", (page - 1) * pageSize);
             if (memberId.HasValue) cmd.Param("@mid", memberId.Value);
             if (!string.IsNullOrWhiteSpace(tur)) cmd.Param("@tur", tur);
+            if (!string.IsNullOrWhiteSpace(q)) cmd.Param("@q", q.Trim());
 
             await using var r = await cmd.ExecuteReaderAsync(ct);
             while (await r.ReadAsync(ct))

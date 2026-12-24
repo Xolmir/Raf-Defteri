@@ -109,7 +109,7 @@ public sealed class SuggestController(LibraryApi library, LibrarySessions sessio
                     seenBarcodes.Add(direct.Nusha.Barkod);
                     results.Add(new SuggestItem(
                         direct.Nusha.Barkod,
-                        $"{direct.Nusha.Barkod} — {direct.KitapBaslik}",
+                        $"{direct.KitapBaslik} · {direct.Nusha.Barkod}",
                         $"{text["Shelf"]} {direct.Nusha.RafNo} · {text[direct.Nusha.Durum]}"));
                 }
             }
@@ -149,7 +149,7 @@ public sealed class SuggestController(LibraryApi library, LibrarySessions sessio
 
                 results.Add(new SuggestItem(
                     copy.Barkod,
-                    $"{copy.Barkod} — {book.Baslik}",
+                    $"{book.Baslik} · {copy.Barkod}",
                     $"{text["Shelf"]} {copy.RafNo} · {text[copy.Durum]}"));
             }
         }
@@ -166,9 +166,9 @@ public sealed class SuggestController(LibraryApi library, LibrarySessions sessio
         var loans = await api.GetLoansAsync(status: "open", pageSize: MaxResults, ct: ct, q: term);
         var filtered = loans.Items.Select(l => new SuggestItem(
             l.Barkod,
-            $"{l.Barkod} — {l.KitapBaslik}",
-            $"{l.UyeAdSoyad} ({l.KartNo}) · {text["Due"]}: {l.SonTeslim}",
-            $"/staff/return?barcode={Uri.EscapeDataString(l.Barkod)}"));
+            $"{l.KitapBaslik} · {l.UyeAdSoyad}",
+            $"{l.KartNo} · {l.Barkod} · {text["Due"]}: {l.SonTeslim}",
+            $"/staff/return?loanId={l.OduncId}&barcode={Uri.EscapeDataString(l.Barkod)}"));
         return Ok(filtered);
     }
 

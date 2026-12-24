@@ -232,9 +232,9 @@ public static class ApiEndpoints
         // ==================== 7.8 WARNINGS (3) ====================
         var warnings = api.MapGroup("/warnings").RequireAuthorization(PolicyGorevli).WithTags("Warnings");
         warnings.MapGet("", async (
-            [FromQuery] long? memberId, [FromQuery] string? tur, [FromQuery] bool onlyActive = true,
+            [FromQuery] long? memberId, [FromQuery] string? tur, [FromQuery] string? q, [FromQuery] string? sort, [FromQuery] bool onlyActive = true,
             [FromQuery] int page = 1, [FromQuery] int pageSize = 20, DebtWarningAdminService svc = default!, CancellationToken ct = default) =>
-            Results.Ok(await svc.GetWarningsAsync(memberId, tur, onlyActive, page, pageSize, ct)));
+            Results.Ok(await svc.GetWarningsAsync(memberId, tur, onlyActive, page, pageSize, ct, q, sort)));
         warnings.MapGet("/{warningId:long}", async (long warningId, DebtWarningAdminService svc, CancellationToken ct) =>
             Results.Ok(await svc.GetWarningAsync(warningId, ct)));
         warnings.MapPost("", async (ClaimsPrincipal user, CreateWarningRequest req, DebtWarningAdminService svc, CancellationToken ct) =>

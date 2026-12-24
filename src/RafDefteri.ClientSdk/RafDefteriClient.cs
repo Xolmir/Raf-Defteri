@@ -307,9 +307,10 @@ public sealed class RafDefteriClient : IDisposable
         SendIdempotentAsync<DebtPaymentResultDto>(HttpMethod.Post, $"api/v1/debts/{debtId}/payments", req, null, ct);
 
     public Task<PagedResult<WarningDto>> GetWarningsAsync(
-        long? memberId = null, string? tur = null, bool onlyActive = true, int page = 1, int pageSize = 20, CancellationToken ct = default)
+        long? memberId = null, string? tur = null, bool onlyActive = true, int page = 1, int pageSize = 20, CancellationToken ct = default,
+        string? q = null, string? sort = null)
     {
-        var url = BuildQuery("api/v1/warnings",
+        var url = BuildQuery("api/v1/warnings", ("q", q), ("sort", sort),
             ("memberId", memberId?.ToString()), ("tur", tur), ("onlyActive", onlyActive.ToString().ToLowerInvariant()),
             ("page", page.ToString()), ("pageSize", pageSize.ToString()));
         return SendAsync<PagedResult<WarningDto>>(HttpMethod.Get, url, null, null, true, ct);

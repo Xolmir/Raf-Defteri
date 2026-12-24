@@ -47,11 +47,19 @@ public sealed class MemberController(LibrarySessions sessions, UiText text) : Co
     }
 
     [HttpGet("warnings")]
-    public async Task<IActionResult> Warnings(CancellationToken ct)
+    public async Task<IActionResult> Warnings(string? q, string? tur, CancellationToken ct, bool onlyActive = false, string sort = "active")
     {
-        var data = await sessions.Require(User).GetMyWarningsAsync(onlyActive: false, ct);
-        return Screen(new("MyWarnings", [new(["Type", "Description", "Date", "Active"],
-            data.Select(w => Table.Line(w.Tur, w.Aciklama, Display.Date(w.Zaman), w.Aktif)))], []));
+        var data = await sessions.Require(User).GetMyWarningsAsync(onlyActive, ct);
+        var matches = data.Where(w => (string.IsNullOrEmpty(tur) || w.Tur == tur)
+            && (string.IsNullOrWhiteSpace(q) || w.Aciklama.Contains(q.Trim(), StringComparison.CurrentCultureIgnoreCase)));
+        var ordered = sort switch
+        {
+            "oldest" => matches.OrderBy(w => w.Zaman).ThenBy(w => w.IhtarId),
+            "active" => matches.OrderByDescending(w => w.Aktif).ThenByDescending(w => w.Zaman).ThenByDescending(w => w.IhtarId),
+            _ => matches.OrderByDescending(w => w.Zaman).ThenByDescending(w => w.IhtarId)
+        };
+        var items = ordered.ToList();
+        return View(new WarningList(items, items.Count, q, tur, sort, onlyActive, false));
     }
 
     [HttpGet("notifications")]

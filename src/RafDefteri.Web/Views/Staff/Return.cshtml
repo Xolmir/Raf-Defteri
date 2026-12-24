@@ -15,15 +15,37 @@
         <a class="button secondary" href="/staff/lend">@T["Lend"]</a>
         <a class="button" aria-current="page" href="/staff/return">@T["Return"]</a>
     </div>
-    <form action="/staff/return" method="get" class="search">
-        <label for="return-barcode">@T["BarcodeOrLoan"]</label>
-        <div>
-            <input id="return-barcode" type="text" spellcheck="false" name="barcode" value="@Model.Barcode" placeholder="@T["OpenLoanHint"]"
-                   autocomplete="off" required data-suggest="/staff/suggest/open-loans"
-                   data-suggest-on-focus="true" data-suggest-navigate="true" />
-            <button>@T["ShowLoan"]</button>
-        </div>
-    </form>
+    @if (Model.Loans is { } loans)
+    {
+        <form action="/staff/return" method="get" class="search">
+            <label for="return-search">@(T.English ? "Find a book or borrower" : "Kitap veya üye ara")</label>
+            <div>
+                <input id="return-search" name="q" type="search" value="@Model.Query"
+                       placeholder="@(T.English ? "Book title or member name" : "Kitap adı veya üye adı")"
+                       autocomplete="off" data-suggest="/staff/suggest/open-loans" />
+                <button>@T["Search"]</button>
+            </div>
+        </form>
+        <h2>@T["OpenLoans"] · @loans.TotalCount</h2>
+        @if (loans.Items.Count == 0) { <p class="empty">@T["Empty"] <a href="/staff/return">@T["All"]</a></p> }
+        @foreach (var item in loans.Items)
+        {
+            <a class="return-choice" href="@Url.Action("ReturnPage", new { barcode = item.Barkod, loanId = item.OduncId })">
+                <span><strong>@item.KitapBaslik</strong> · @item.UyeAdSoyad
+                    <small>@item.KartNo · @item.Barkod</small>
+                    <small class="@(item.GecikmeGun > 0 ? "late-copy" : "")">@T["Due"] · @item.SonTeslim
+                        @if (item.GecikmeGun > 0) { <text> · @T["Overdue"]</text> }
+                    </small>
+                </span>
+                <b>@(T.English ? "Select" : "Seç") →</b>
+            </a>
+        }
+        <partial name="_Pagination" model='new PageNavigation(loans.Page, loans.TotalPages, p => Url.Action("ReturnPage", new { q = Model.Query, page = p })!)' />
+    }
+    else
+    {
+        <a class="back" href="/staff/return">← @T["OpenLoans"]</a>
+    }
 
     @if (Model.Error is { } error)
     {

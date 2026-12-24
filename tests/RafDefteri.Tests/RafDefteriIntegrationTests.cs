@@ -278,6 +278,25 @@ public sealed class RafDefteriIntegrationTests
     }
 
     [Fact]
+    public async Task Warnings_Search_And_Sort_Before_Paging()
+    {
+        using var fx = new IsolatedServerFixture();
+        using var staff = await fx.CreateAuthenticatedClientAsync("gorevli", "Gorevli123!");
+        var member = await staff.GetMemberByCardAsync("U-002");
+        var first = await staff.CreateWarningAsync(new(member.UyeId, null, WarningTypes.Hasar, "Çizilmiş sayfa"));
+        var last = await staff.CreateWarningAsync(new(member.UyeId, null, WarningTypes.Gecikme, "Geç kalan kitap"));
+        var page = await staff.GetWarningsAsync(q: "U-002", pageSize: 1, sort: "oldest");
+        Assert.Equal(2, page.TotalCount);
+        Assert.Equal(first.Ihtar.IhtarId, Assert.Single(page.Items).IhtarId);
+        Assert.Equal(last.Ihtar.IhtarId, Assert.Single((await staff.GetWarningsAsync(q: member.AdSoyad, pageSize: 1)).Items).IhtarId);
+        Assert.Single((await staff.GetWarningsAsync(q: "ÇİZİLMİŞ")).Items);
+        Assert.Empty((await staff.GetWarningsAsync(q: "ÇİZİLMİŞ", tur: WarningTypes.Gecikme)).Items);
+        await staff.DeactivateWarningAsync(first.Ihtar.IhtarId);
+        Assert.Empty((await staff.GetWarningsAsync(q: "ÇİZİLMİŞ")).Items);
+        Assert.Single((await staff.GetWarningsAsync(q: "ÇİZİLMİŞ", onlyActive: false)).Items);
+    }
+
+    [Fact]
     public async Task Member_Notifications_Show_Only_Their_Warnings_And_Automatic_Ban()
     {
         using var fx = new IsolatedServerFixture();

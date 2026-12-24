@@ -31,12 +31,17 @@ public sealed class StaffController(LibrarySessions sessions) : WorkController(s
     }
 
     [HttpGet("return")]
-    public async Task<IActionResult> ReturnPage(string? barcode, CancellationToken ct)
+    public async Task<IActionResult> ReturnPage(string? barcode, string? q, long? loanId, CancellationToken ct, int page = 1)
     {
         barcode = barcode?.Trim();
         var copy = string.IsNullOrEmpty(barcode) ? null : await TryLookupCopyAsync(barcode, ct);
+        if (loanId.HasValue && copy?.AcikOdunc?.OduncId != loanId)
+            return StaleReturn(new ReturnForm());
         var error = string.IsNullOrEmpty(barcode) || copy?.AcikOdunc is not null ? null : "ReturnLoanNotFound";
-        return View("Return", new ReturnPageModel(barcode, copy, new ReturnForm { IdempotencyKey = NewKey() }, error));
+        var loans = copy?.AcikOdunc is null
+            ? await Api.GetLoansAsync(status: "open", q: q, page: page, pageSize: 10, ct: ct)
+            : null;
+        return View("Return", new ReturnPageModel(barcode, copy, new ReturnForm { IdempotencyKey = NewKey() }, error, loans, q));
     }
 
     [HttpPost("circulation/loan")]
@@ -259,20 +264,13 @@ public sealed class StaffController(LibrarySessions sessions) : WorkController(s
     }
 
     [HttpGet("warnings")]
-    public async Task<IActionResult> Warnings(bool onlyActive = true, int page = 1, long? memberId = null, CancellationToken ct = default)
+    public async Task<IActionResult> Warnings(bool onlyActive = true, int page = 1, long? memberId = null,
+        string? q = null, string? tur = null, string sort = "newest", CancellationToken ct = default)
     {
-        var data = await Api.GetWarningsAsync(memberId, onlyActive: onlyActive, page: page, ct: ct);
-        return Screen(new("Warnings", [new(["Member", "CardNumber", "Type", "Description", "WarningWrittenBy", "Date", "Active"], data.Items.Select(w =>
-        {
-            var links = new List<UiLink> { new("Members", $"/staff/members/{w.UyeId}") };
-            if (w.OduncId is long loanId) links.Add(new("LoanDetails", $"/staff/loans/{loanId}"));
-            if (w.Aktif) links.Add(Link("Deactivate", "/staff/warnings/deactivate/", w.IhtarId));
-            return new Row([w.UyeAdSoyad, w.KartNo, w.Tur, w.Aciklama, w.PersonelAdSoyad, Display.Date(w.Zaman), w.Aktif], links);
-        }))],
-            [new("NewWarning", Url.Action(nameof(Warning), new { memberId })!),
-             new("Active", Url.Action(nameof(Warnings), new { memberId })!, onlyActive),
-             new("All", Url.Action(nameof(Warnings), new { memberId, onlyActive = false })!, !onlyActive)],
-            Pages: new(data.Page, data.TotalPages, p => Url.Action(nameof(Warnings), new { memberId, onlyActive, page = p })!)));
+        var data = await Api.GetWarningsAsync(memberId, tur, onlyActive, page, ct: ct, q: q, sort: sort);
+        var pages = new PageNavigation(data.Page, data.TotalPages,
+            p => Url.Action(nameof(Warnings), new { memberId, onlyActive, q, tur, sort, page = p })!);
+        return View(new WarningList(data.Items, data.TotalCount, q, tur, sort, onlyActive, true, memberId, pages));
     }
 
     [HttpGet("warnings/new")]
@@ -343,7 +341,8 @@ public sealed class StaffController(LibrarySessions sessions) : WorkController(s
 public sealed record CirculationPage(string? Barcode, string? CardNumber, CopyLookupDto? Copy,
     MemberDetailDto? Member, string LoanKey, string? Error = null);
 
-public sealed record ReturnPageModel(string? Barcode, CopyLookupDto? Copy, ReturnForm Form, string? Error = null);
+public sealed record ReturnPageModel(string? Barcode, CopyLookupDto? Copy, ReturnForm Form, string? Error = null,
+    PagedResult<LoanListItemDto>? Loans = null, string? Query = null);
 public sealed class ReturnForm
 {
     public long LoanId { get; set; }

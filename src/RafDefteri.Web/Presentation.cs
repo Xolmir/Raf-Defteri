@@ -80,3 +80,6 @@ public static class LiraAmount
         return true;
     }
 }
+
+public sealed record WarningList(IReadOnlyList<RafDefteri.Contracts.WarningDto> Items, int Total,
+    string? Query, string? Type, string Sort, bool OnlyActive, bool Staff, long? MemberId = null, PageNavigation? Pages = null);

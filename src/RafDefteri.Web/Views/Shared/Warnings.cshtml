@@ -1,0 +1,70 @@
+@model WarningList
+@{
+    var title = T[Model.Staff ? "Warnings" : "MyWarnings"];
+    ViewData["Title"] = title;
+    var searchLabel = Model.Staff ? (T.English ? "Member, card, staff or description" : "Üye, kart, görevli veya açıklama") : T["Description"];
+}
+<div class="desk-heading">
+    <h1>@title</h1>
+    @if (Model.Staff)
+    {
+        <a class="button" href="@Url.Action("Warning", new { memberId = Model.MemberId })">+ @T["NewWarning"]</a>
+    }
+</div>
+<form method="get" class="warning-filters">
+    @if (Model.MemberId != null) { <input type="hidden" name="memberId" value="@Model.MemberId" /> }
+    <label>@T["Search"]<input name="q" type="search" value="@Model.Query" placeholder="@searchLabel" /></label>
+    <label>@T["Type"]
+        <select name="tur">
+            <option value="">@T["All"]</option>
+            @foreach (var type in new[] { "gecikme", "hasar", "kayip", "diger" })
+            {
+                <option value="@type" selected="@(Model.Type == type)">@T[type]</option>
+            }
+        </select>
+    </label>
+    <label>@T["Status"]
+        <select name="onlyActive">
+            <option value="true" selected="@Model.OnlyActive">@T["Active"]</option>
+            <option value="false" selected="@(!Model.OnlyActive)">@T["All"]</option>
+        </select>
+    </label>
+    <label>@(T.English ? "Sort by" : "Sıralama")
+        <select name="sort">
+            <option value="newest" selected="@(Model.Sort == "newest")">@(T.English ? "Newest first" : "Önce en yeni")</option>
+            <option value="oldest" selected="@(Model.Sort == "oldest")">@(T.English ? "Oldest first" : "Önce en eski")</option>
+            <option value="active" selected="@(Model.Sort == "active")">@(T.English ? "Active first" : "Önce aktifler")</option>
+            @if (Model.Staff) { <option value="member" selected="@(Model.Sort == "member")">@T["Member"] A–Z</option> }
+        </select>
+    </label>
+    <button>@T["Search"]</button>
+</form>
+<div class="desk-heading">
+    <span>@Model.Total @T["Results"]</span>
+    <a href="@Context.Request.Path">@(T.English ? "Reset filters" : "Filtreleri temizle")</a>
+</div>
+@if (Model.Total == 0) { <p class="empty">@T["Empty"]</p> }
+@foreach (var warning in Model.Items)
+{
+    <article class="warning-entry @(warning.Aktif ? "is-active" : "")">
+        <div class="warning-heading">
+            <span>@T[warning.Aktif ? "Active" : "Inactive"]</span>
+            <strong>@T[warning.Tur]</strong>
+            <small>@Display.Date(warning.Zaman)</small>
+        </div>
+        @if (Model.Staff)
+        {
+            <a href="/staff/members/@warning.UyeId"><strong>@warning.UyeAdSoyad</strong> · @warning.KartNo</a>
+        }
+        <p>@warning.Aciklama</p>
+        @if (Model.Staff)
+        {
+            <div class="warning-heading">
+                <small>@T["WarningWrittenBy"] · @warning.PersonelAdSoyad</small>
+                @if (warning.OduncId is long loanId) { <a href="/staff/loans/@loanId">@T["LoanDetails"]</a> }
+                @if (warning.Aktif) { <a href="/staff/warnings/deactivate/@warning.IhtarId">@T["Deactivate"]</a> }
+            </div>
+        }
+    </article>
+}
+@if (Model.Pages is not null) { <partial name="_Pagination" model="Model.Pages" /> }
