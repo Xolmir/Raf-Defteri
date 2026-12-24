@@ -1,0 +1,107 @@
+/* SPDX-License-Identifier: MIT */
+.volume {
+    display:grid;
+    grid-template-columns:minmax(12rem, 26%) minmax(0, 1fr);
+    gap:clamp(1.5rem, 4vw, 3.5rem);
+    align-items:center;
+    margin:1.2rem 0 2rem;
+    overflow-wrap:anywhere;
+}
+.volume-art {
+    display:grid;
+    place-items:center;
+    padding:clamp(1.5rem, 3vw, 2.6rem) 0;
+    background:radial-gradient(ellipse at 50% 100%, var(--strong-line), transparent 77%),var(--surface);
+    border-radius:1.15rem;
+}
+.volume-art .cover {
+    width:69%;
+    box-shadow:1px 1px #e4d7c9, 3px 2px #bba993, 5px 4px #261e1b, 6px 15px 17px #09080754;
+}
+.volume-tools, .volume-copies header, .volume-staff, .volume-byline {
+    display:flex;
+    align-items:center;
+    gap:.5rem 1rem;
+    flex-wrap:wrap;
+}
+.volume-tools a {
+    font-weight:680;
+    color:var(--accent);
+    font-size:.84rem;
+    padding:.35rem .8rem;
+    border-radius:2rem;
+    background:var(--accent-soft);
+    text-decoration:none;
+}
+.volume-tools .bookmark { margin-left:auto; flex:none; }
+.volume h1 { margin:.6rem 0; line-height:1.1; }
+.volume-byline { font-size:1.09rem; font-weight:580; }
+.volume-byline a, .volume-bio a { text-decoration-color:var(--strong-line); }
+.volume-summary { margin:1.15rem 0 0; max-width:68ch; line-height:1.7; color:var(--muted); }
+.volume-facts {
+    display:grid;
+    grid-template-columns:1.45fr repeat(3, 1fr);
+    gap:1rem;
+    padding-top:1.2rem;
+    margin:1.35rem 0 0;
+    border-top:1px solid var(--line);
+}
+.volume-facts dt, .volume-copy small { font-size:.81rem; color:var(--muted); }
+.volume-facts dd { margin:.2rem 0 0; font-size:.98rem; font-weight:650; font-variant-numeric:tabular-nums; }
+.volume .actions { margin:1.25rem 0 0; }
+.volume-panels {
+    display:grid;
+    grid-template-columns:minmax(0, 1.18fr) minmax(0, 1fr);
+    align-items:start;
+    gap:clamp(1.2rem, 3vw, 2.75rem);
+    overflow-wrap:anywhere;
+}
+.volume-panels h2 { font-size:1.35rem; margin:0; }
+.volume-copies:only-child { grid-column:1/-1; }
+.volume-copies header { justify-content:space-between; margin-bottom:1rem; }
+.volume-copies .stock { margin:0; padding:0; font-size:.88rem; }
+.volume-copy {
+    display:grid;
+    grid-template-columns:minmax(0, 1fr) minmax(0, 1.35fr);
+    align-items:center;
+    gap:.55rem;
+    border-top:1px solid var(--line);
+    padding:.75rem .15rem;
+    font-size:.91rem;
+}
+.volume-copy > div:nth-child(2) { text-align:right; }
+.volume-copy small { display:block; margin-top:.18rem; }
+.volume-status {
+    --tone:var(--muted);
+    display:inline-flex;
+    align-items:center;
+    gap:.4rem;
+    padding:.27rem .72rem;
+    color:var(--tone);
+    background:color-mix(in srgb, currentColor 11%, transparent);
+    font-size:.8rem;
+    font-weight:650;
+    border-radius:1rem;
+}
+.volume-status::before { content:""; width:.42rem; height:.42rem; border-radius:50%; background:currentColor; }
+.volume-status[data-state=rafta] { --tone:var(--accent); }
+.volume-status[data-state=oduncte] { --tone:light-dark(#20549c, #9dc9ff); }
+.volume-status[data-state=hasarli] { --tone:var(--stamp); }
+.volume-status[data-state=kayip] { --tone:light-dark(#9f203a, #ff95a4); }
+.volume-staff { grid-column:1/-1; justify-content:space-between; font-size:.85rem; }
+.volume-staff details { min-width:0; color:var(--muted); }
+.volume-staff summary { cursor:pointer; }
+.volume-staff a { color:var(--accent); font-weight:650; }
+.volume-bio { background:var(--surface); padding:clamp(1.25rem, 2.5vw, 2rem); border-radius:1.15rem; }
+.volume-bio h3 { font-size:1.04rem; margin:1.35rem 0 .65rem; }
+.volume-bio p { color:var(--muted); font-size:.96rem; line-height:1.7; margin:0; }
+@media (max-width:850px) {
+    .volume-facts { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    .volume-panels { grid-template-columns:1fr; }
+}
+@media (max-width:620px) {
+    .volume { grid-template-columns:1fr; gap:1.1rem; }
+    .volume-art .cover { width:min(45%, 10rem); }
+    .volume-summary { font-size:.95rem; }
+    .volume-facts dd { font-size:.9rem; }
+}

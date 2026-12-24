@@ -31,7 +31,16 @@ public sealed class CatalogController(LibraryApi library) : Controller
         var book = await client.GetBookAsync(id, ct);
         if (!book.Aktif)
             return NotFound();
-        return View(new BookPage(book, await client.GetBookCopiesAsync(id, ct)));
+        var copies = await client.GetBookCopiesAsync(id, ct);
+        var candidates = await client.GetBooksAsync(aktif: true, pageSize: 60, ct: ct);
+        var related = BookNotes.Related(book, candidates.Items);
+        if (candidates.TotalPages > 1 && related.Count < 5)
+        {
+            var matching = await client.GetBooksAsync(konu: book.Konu, authorId: book.Konu == null
+                ? book.Yazarlar.FirstOrDefault()?.YazarId : null, aktif: true, pageSize: 12, ct: ct);
+            related = BookNotes.Related(book, candidates.Items.Concat(matching.Items).DistinctBy(b => b.KitapId));
+        }
+        return View(new VolumePage(book, copies, related));
     }
 
     [HttpGet("/authors")]

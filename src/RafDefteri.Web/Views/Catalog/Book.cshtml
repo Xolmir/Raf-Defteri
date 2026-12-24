@@ -1,52 +1,117 @@
-@*
-   SPDX-FileCopyrightText: 2026 Xolmir
-   SPDX-License-Identifier: MIT
-*@
-
-@model BookPage
+@* SPDX-License-Identifier: MIT *@
+@model VolumePage
 @{
-    ViewData["Title"] = Model.Book.Baslik;
-    var authorName = Model.Book.Yazarlar.FirstOrDefault()?.AdSoyad ?? "";
+    var book = Model.Book;
+    ViewData["Title"] = book.Baslik;
+    var first = book.Yazarlar.FirstOrDefault()?.AdSoyad ?? "";
     var isStaff = User.IsInRole(Roles.Gorevli) || User.IsInRole(Roles.Yonetici);
+    var biographies = book.Yazarlar.Select(a => (Author: a, Text: BookNotes.Biography(a.AdSoyad, T.English)))
+        .Where(b => b.Text != null).ToList();
+    var edition = book.Baski ?? "—";
+    if (T.English && edition.EndsWith(". Baskı") && int.TryParse(edition.Split('.')[0], out var print))
+        edition = $"Printing {print}";
 }
 <a class="back" href="/books">← @T["Catalog"]</a>
-<article class="book-detail">
-    @await Html.PartialAsync("_Cover", (Model.Book.Baslik, authorName))
-    <div>
-    <p class="eyebrow">@(Model.Book.Konu ?? T["Book"])</p>
-    <h1>@Model.Book.Baslik</h1>
-    <p class="byline">
-        @foreach (var author in Model.Book.Yazarlar)
-        {
-            if (author.Aktif) { <a href="/authors/@author.YazarId">@author.AdSoyad</a> }
-            else { <span>@author.AdSoyad</span> }
-        }
-    </p>
-    <dl class="facts"><dt>ISBN</dt><dd>@(Model.Book.Isbn ?? "—")</dd><dt>@T["Edition"]</dt><dd>@(Model.Book.Baski ?? "—")</dd><dt>@T["BaskiYili"]</dt><dd>@(Model.Book.BaskiYili?.ToString() ?? "—")</dd><dt>@T["YayinYili"]</dt><dd>@(Model.Book.YayinYili?.ToString() ?? "—")</dd></dl>
-    <div class="story-actions">
-        @await Html.PartialAsync("_Bookmark", (Model.Book.KitapId, Model.Book.Baslik, authorName))
-        <strong>@Model.Book.RaftakiNusha / @Model.Book.ToplamNusha @T["OnShelf"]</strong>
+<article class="volume">
+    <div class="volume-art">
+        @await Html.PartialAsync("_Cover", (book.Baslik, first))
     </div>
-    @if (isStaff)
-    {
-        <div class="actions">
-            <a class="button" href="/staff/books/@Model.Book.KitapId">@T["Manage"]</a>
-            <a class="button secondary" href="/staff/books/@Model.Book.KitapId/shelf-status">@T["RemoveFromShelf"]</a>
+    <div class="volume-info">
+        <div class="volume-tools">
+            @if (!string.IsNullOrEmpty(book.Konu))
+            {
+                <a href="@Url.Action("Books", new { subject = book.Konu })">@T[book.Konu]</a>
+            }
+            @await Html.PartialAsync("_Bookmark", (book.KitapId, book.Baslik, first))
         </div>
-    }
+        <h1>@book.Baslik</h1>
+        <div class="volume-byline">
+            @foreach (var author in book.Yazarlar)
+            {
+                if (author.Aktif) { <a href="/authors/@author.YazarId">@author.AdSoyad</a> }
+                else { <span>@author.AdSoyad</span> }
+            }
+        </div>
+        @if (BookNotes.Summary(book.Baslik, first, T.English) is string summary)
+        {
+            <p class="volume-summary">@summary</p>
+        }
+        <dl class="volume-facts">
+            <div><dt>ISBN</dt><dd>@(book.Isbn ?? "—")</dd></div>
+            <div><dt>@T["Edition"]</dt><dd>@edition</dd></div>
+            <div><dt>@T["BaskiYili"]</dt><dd>@(book.BaskiYili?.ToString() ?? "—")</dd></div>
+            <div><dt>@T["YayinYili"]</dt><dd>@(book.YayinYili?.ToString() ?? "—")</dd></div>
+        </dl>
+        @if (isStaff)
+        {
+            <div class="actions">
+                <a class="button small" href="/staff/books/@book.KitapId">@T["Manage"]</a>
+                <a class="button small secondary" href="/staff/books/@book.KitapId/shelf-status">@T["RemoveFromShelf"]</a>
+            </div>
+        }
     </div>
 </article>
-<h2>@T["Copies"]</h2>
-@await Html.PartialAsync("_Table", new Table(["Barcode", "Shelf", "Status", "Due"], Model.Copies.Select(c =>
-{
-    var links = new List<UiLink>();
-    if (isStaff)
+<div class="volume-panels">
+    <section class="volume-copies">
+        <header>
+            <h2>@T["Copies"]</h2>
+            <strong class="stock @(book.RaftakiNusha == 0 ? "out" : "")">@book.RaftakiNusha / @book.ToplamNusha @T["OnShelf"]</strong>
+        </header>
+        @if (Model.Copies.Count == 0)
+        {
+            <p>@(T.English ? "No copies have been added yet." : "Henüz nüsha eklenmedi.")</p>
+        }
+        @for (var i = 0; i < Model.Copies.Count; i++)
+        {
+            var copy = Model.Copies[i];
+            <div class="volume-copy">
+                <div>
+                    <strong>@(T.English ? $"Copy {i+1}" : $"{i+1}. nüsha")</strong>
+                    <small>@T["Shelf"] @copy.RafNo</small>
+                </div>
+                <div>
+                    <span class="volume-status" data-state="@copy.Durum">@T[copy.Durum]</span>
+                    @if (DateOnly.TryParse(copy.SonTeslim, out var due))
+                    {
+                        <small>@T["Due"] <time datetime="@copy.SonTeslim">@due.ToString("d MMM yyyy")</time></small>
+                    }
+                </div>
+                @if (isStaff)
+                {
+                    <div class="volume-staff">
+                        <details><summary>@T["Barcode"]</summary><code>@copy.Barkod</code></details>
+                        @if (copy.Durum == CopyStatuses.Rafta)
+                        {
+                            <a href="/staff/lend?barcode=@Uri.EscapeDataString(copy.Barkod)">@T["Lend"]</a>
+                        }
+                        else if (copy.SonTeslim != null)
+                        {
+                            <a href="/staff/return?barcode=@Uri.EscapeDataString(copy.Barkod)">@T["Return"]</a>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </section>
+    @if (biographies.Count > 0)
     {
-        if (c.Durum == CopyStatuses.Rafta)
-            links.Add(new("Lend", $"/staff/lend?barcode={Uri.EscapeDataString(c.Barkod)}"));
-        else if (c.SonTeslim is not null)
-            links.Add(new("Return", $"/staff/return?barcode={Uri.EscapeDataString(c.Barkod)}"));
+        <section class="volume-bio">
+            <h2>@(T.English ? (biographies.Count > 1 ? "About the authors" : "About the author") : (biographies.Count > 1 ? "Yazarlar hakkında" : "Yazar hakkında"))</h2>
+            @foreach (var entry in biographies)
+            {
+                <h3>
+                    @if (entry.Author.Aktif) { <a href="/authors/@entry.Author.YazarId">@entry.Author.AdSoyad ↗</a> }
+                    else { @entry.Author.AdSoyad }
+                </h3>
+                <p>@entry.Text</p>
+            }
+        </section>
     }
-    return new Row([c.Barkod, c.RafNo, c.Durum, c.SonTeslim], links);
-})))
-
+</div>
+@if (Model.Related.Count > 0)
+{
+    <section class="volume-related">
+        <div class="section-heading"><h2>@(T.English ? "Similar books" : "Benzer kitaplar")</h2><a href="/books">@T["AllBooks"] →</a></div>
+        <partial name="_BookGrid" model="Model.Related" />
+    </section>
+}
