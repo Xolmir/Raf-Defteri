@@ -3,6 +3,7 @@
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using RafDefteri.Contracts;
 
 namespace RafDefteri.Web.Controllers;
 
@@ -12,8 +13,13 @@ namespace RafDefteri.Web.Controllers;
 public sealed class MemberController(LibrarySessions sessions, UiText text) : Controller
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct) =>
-        View(new MemberPage(await sessions.Require(User).GetMyProfileAsync(ct)));
+    public async Task<IActionResult> Index(CancellationToken ct)
+    {
+        var api = sessions.Require(User);
+        var profile = await api.GetMyProfileAsync(ct);
+        var loans = profile.AktifOduncSayisi == 0 ? [] : (await api.GetMyLoansAsync("open", pageSize: 5, ct: ct)).Items;
+        return View(new MemberOverview(profile, loans));
+    }
 
     [HttpGet("loans")]
     public async Task<IActionResult> Loans(string? status, int page = 1, CancellationToken ct = default)
@@ -21,7 +27,7 @@ public sealed class MemberController(LibrarySessions sessions, UiText text) : Co
         var result = await sessions.Require(User).GetMyLoansAsync(status, page, ct: ct);
         return Screen(new("MyLoans", [new(["Book", "Barcode", "Borrowed", "Due", "Returned", "LateDays"],
             result.Items.Select(l => Table.Line(l.KitapBaslik, l.Barkod, l.VerilisTarihi, l.SonTeslim, Display.IsoDate(l.IadeZamani), l.GecikmeGun)))],
-            [new("All", "/member/loans"), new("Open", "/member/loans?status=open"), new("Completed", "/member/loans?status=returned")],
+            [new("All", "/member/loans", string.IsNullOrEmpty(status)), new("Open", "/member/loans?status=open", status == "open"), new("Completed", "/member/loans?status=returned", status == "returned")],
             Pages: new(result.Page, result.TotalPages, p => Url.Action(nameof(Loans), new { status, page = p })!)));
     }
 
@@ -66,3 +72,5 @@ public sealed class MemberController(LibrarySessions sessions, UiText text) : Co
 }
 
 
+
+public sealed record MemberOverview(MyProfileDto Profile, IReadOnlyList<MemberLoanDto> Loans);

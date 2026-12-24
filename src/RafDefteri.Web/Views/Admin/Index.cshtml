@@ -3,12 +3,25 @@
    SPDX-License-Identifier: MIT
 *@
 
+@model RafDefteri.Web.Controllers.AdminOverview
 @{ ViewData["Title"] = T["Administration"]; }
-<h1>@T["Administration"]</h1>
-<ul class="index-list">
-    <li><a href="/admin/staff">@T["Personnel"]</a></li>
-    <li><a href="/admin/rules">@T["Rules"]</a></li>
-    <li><a href="/admin/audit">@T["Audit"]</a></li>
-    <li><a href="/admin/server">@T["Server"]</a></li>
-    <li><a href="/staff">@T["Staff"]</a></li>
-</ul>
+<section class="desk-banner">
+    <p class="desk-label">@T["Dashboard"] · @Model.Health.TodayIstanbul</p>
+    <h1>@T["Administration"]</h1>
+    <div class="actions">
+        <a class="button" href="/admin/staff/new">+ @T["NewStaff"]</a>
+        <a class="button secondary" href="/admin/rules/new">@T["NewMemberType"]</a>
+        <a class="button secondary" href="/admin/server/backup">@T["Backup"]</a>
+    </div>
+</section>
+<div class="system-strip">
+    <a href="/admin/server">@T["Server"] · @Model.Health.Instance <small>@Model.Health.Environment</small></a>
+    <a href="/admin/staff">@T["StaffCount"] <strong>@Model.ActiveStaff</strong></a>
+    <a href="/admin/rules">@T["MemberTypeCount"] <strong>@Model.MemberTypes</strong></a>
+</div>
+<partial name="~/Views/Staff/_Overview.cshtml" model="Model.Summary" />
+<div class="desk-heading">
+    <h2>@T["RecentActivity"]</h2>
+    <a class="button secondary" href="/admin/audit">@T["Audit"] →</a>
+</div>
+<partial name="_Table" model="Model.Activity" />

@@ -96,7 +96,9 @@ public sealed class AccountController(LibraryApi library, LibrarySessions sessio
         await HttpContext.SignInAsync(sessions.Create(login.User, client));
         if (Url.IsLocalUrl(returnUrl))
             return LocalRedirect(returnUrl);
-        if (login.User.Roles.Contains(Roles.Yonetici) || login.User.Roles.Contains(Roles.Gorevli))
+        if (login.User.Roles.Contains(Roles.Yonetici))
+            return Redirect("/admin");
+        if (login.User.Roles.Contains(Roles.Gorevli))
             return Redirect("/staff");
         return Redirect("/member");
     }

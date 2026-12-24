@@ -1,0 +1,42 @@
+@*
+   SPDX-FileCopyrightText: 2026 Xolmir
+   SPDX-License-Identifier: MIT
+*@
+@model DashboardSummaryDto
+@{
+    var metrics = new (string Label, string Value, string Url)[]
+    {
+        ("OpenLoans", Model.ActiveLoans.ToString(), "/staff/loans?status=open"),
+        ("Overdue", Model.OverdueLoans.ToString(), "/staff/loans?status=overdue"),
+        ("Lost", Model.LostCopies.ToString(), "/staff/loans?status=lost"),
+        ("Balance", Display.Money(Model.UnpaidDebtTotalKurus), "/staff/debts")
+    };
+}
+<ul class="overview-metrics">
+    @foreach (var metric in metrics)
+    {
+        <li><a href="@metric.Url">
+            <span>@T[metric.Label] <span aria-hidden="true">↗</span></span>
+            <strong>@metric.Value</strong>
+        </a></li>
+    }
+</ul>
+<div class="overview-sections">
+    <section class="overview-panel">
+        <h2>@T["Catalog"]</h2>
+        <a href="/staff/books">
+            <span>@T["OnShelf"] <b>@Model.AvailableCopies / @Model.TotalCopies @T["Copies"]</b></span>
+            <progress aria-label="@T["OnShelf"]" value="@Model.AvailableCopies" max="@Math.Max(1, Model.TotalCopies)"></progress>
+        </a>
+        <a href="/staff/books?active=true">
+            <span>@T["ActiveBooks"] <b>@Model.ActiveBooks / @Model.TotalBooks @T["Books"]</b></span>
+            <progress aria-label="@T["ActiveBooks"]" value="@Model.ActiveBooks" max="@Math.Max(1, Model.TotalBooks)"></progress>
+        </a>
+    </section>
+    <section class="overview-panel ledger">
+        <h2>@T["Members"]</h2>
+        <a href="/staff/members?status=aktif">@T["ActiveMembers"] <strong>@Model.ActiveMembers</strong></a>
+        <a href="/staff/members?status=yasakli">@T["BannedMembers"] <strong>@Model.BannedMembers</strong></a>
+        <a href="/staff/warnings">@T["ActiveWarnings"] <strong>@Model.ActiveWarnings</strong></a>
+    </section>
+</div>

@@ -16,7 +16,7 @@
 else
 {
     <div class="table-scroll" tabindex="0">
-        <table>
+        <table class="records">
             <thead><tr>
                 @foreach (var column in Model.Columns) { <th scope="col">@T[column]</th> }
                 @if (links) { <th scope="col">@T["Actions"]</th> }
@@ -25,10 +25,16 @@ else
                 @foreach (var row in rows)
                 {
                     <tr>
-                        @foreach (var value in row.Cells)
+                        @for (var i = 0; i < row.Cells.Count; i++)
                         {
-                            <td>
-                                @if (value is AuditDetails details)
+                            var value = row.Cells[i];
+                            var column = Model.Columns[i];
+                            <td data-label="@T[column]">
+                                @if (column is "Barcode" or "CardNumber" or "ISBN")
+                                {
+                                    <code>@(value ?? "—")</code>
+                                }
+                                else if (value is AuditDetails details)
                                 {
                                     if (details.Fields.Count == 0)
                                     {

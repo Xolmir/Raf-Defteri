@@ -3,17 +3,16 @@
    SPDX-License-Identifier: MIT
 *@
 
-@model IReadOnlyList<RafDefteri.Web.Controllers.DeskMetric>
+@model DashboardSummaryDto
 @{ ViewData["Title"] = T["Dashboard"]; }
-
-<h1>@T["Dashboard"]</h1>
-<div class="actions">
-    <a class="button" href="/staff/lend">@T["Lend"]</a>
-    <a class="button secondary" href="/staff/return">@T["Return"]</a>
-</div>
-<ul class="desk-metrics">
-    @foreach (var metric in Model)
-    {
-        <li><a href="@metric.Url"><span>@T[metric.Label]</span><strong>@Display.Text(metric.Value, T)</strong></a></li>
-    }
-</ul>
+<section class="desk-banner">
+    <p class="desk-label">@T["Staff"]</p>
+    <h1>@T["Dashboard"]</h1>
+    <div class="actions">
+        <a class="button" href="/staff/lend">@T["Lend"] →</a>
+        <a class="button secondary" href="/staff/return">@T["Return"]</a>
+        <a class="button secondary" href="/staff/books/new">+ @T["NewBook"]</a>
+        <a class="button secondary" href="/staff/members/new">+ @T["NewMember"]</a>
+    </div>
+</section>
+<partial name="_Overview" model="Model" />

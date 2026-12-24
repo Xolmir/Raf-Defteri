@@ -23,6 +23,7 @@
         }
         <label>
             @T["Authors"]
+            <small>@(T.English ? "Hold Ctrl or ⌘ to select multiple authors on a computer." : "Bilgisayarda birden fazla yazar seçmek için Ctrl veya ⌘ tuşunu basılı tutun.")</small>
             <select name="YazarIds" multiple size="7">
                 @foreach (var author in authors)
                 {

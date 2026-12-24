@@ -7,7 +7,8 @@
     ViewData["Title"] = T["Login"];
     var require2fa = ViewBag.RequireTwoFactor == true;
 }
-<section class="form-page">
+<section class="form-page login-page">
+    <p class="desk-label">Raf Defteri</p>
     <h1>@T["Login"]</h1>
     @if (ViewBag.Expired == true) { <p role="alert" class="notice">@T["SessionExpired"]</p> }
     @if (ViewBag.Notice is string notice) { <p role="status" class="notice">@T[notice]</p> }

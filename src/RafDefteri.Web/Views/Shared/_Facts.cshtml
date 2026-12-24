@@ -9,7 +9,16 @@
     <dl class="record-facts">
         @for (var i = 0; i < Model.Columns.Length; i++)
         {
-            <div><dt>@T[Model.Columns[i]]</dt><dd>@Display.Text(row.Cells[i], T)</dd></div>
+            <div>
+                <dt>@T[Model.Columns[i]]</dt>
+                <dd>
+                    @if (Model.Columns[i] is "Barcode" or "CardNumber" or "ISBN")
+                    {
+                        <code>@(row.Cells[i] ?? "—")</code>
+                    }
+                    else { @Display.Text(row.Cells[i], T) }
+                </dd>
+            </div>
         }
     </dl>
 }

@@ -21,25 +21,11 @@ public sealed class AdminController(LibrarySessions sessions, UiText text) : Wor
         var types = await Api.GetMemberTypesAsync(ct);
         var recent = await Api.GetAuditLogsAsync(page: 1, pageSize: 5, ct: ct);
 
-        return Screen(new Screen("Administration", [
-            new(["Date", "UserName", "Entity", "Operation", "Details"],
-                recent.Items.Select(e => Line(Display.Date(e.Zaman), e.UserName,
-                    AuditDetails.Label("Entity", e.Varlik, text), AuditDetails.Label("Action", e.Islem, text),
-                    AuditDetails.Parse(e.AyrintiJson, text))),
-                Heading: "RecentActivity")
-        ], [
-            new("NewStaff", "/admin/staff/new"),
-            new("NewMemberType", "/admin/rules/new"),
-            new("Backup", "/admin/server/backup"),
-            new("Audit", "/admin/audit"), new("Overdue", "/staff/loans?status=overdue"),
-            new("Lost", "/staff/loans?status=lost"), new("BannedMembers", "/staff/members?status=yasakli")
-        ])
-        {
-            Summaries = [new(["Instance", "Environment", "Date", "StaffCount", "MemberTypeCount", "OpenLoans", "Overdue", "Lost", "BannedMembers", "ActiveWarnings", "Balance"],
-                [Line(health.Instance, health.Environment, health.TodayIstanbul, staff.Count(s => s.Aktif), types.Count,
-                    summary.ActiveLoans, summary.OverdueLoans, summary.LostCopies, summary.BannedMembers, summary.ActiveWarnings,
-                    Display.Money(summary.UnpaidDebtTotalKurus))])]
-        });
+        var activity = new Table(["Date", "UserName", "Entity", "Operation", "Details"],
+            recent.Items.Select(e => Line(Display.Date(e.Zaman), e.UserName,
+                AuditDetails.Label("Entity", e.Varlik, text), AuditDetails.Label("Action", e.Islem, text),
+                AuditDetails.Parse(e.AyrintiJson, text))));
+        return View(new AdminOverview(health, summary, staff.Count(s => s.Aktif), types.Count, activity));
     }
 
     [HttpGet("staff")]
@@ -308,3 +294,5 @@ public sealed class RuleEditorForm
     public bool KayiptaOtomatikYasakla { get; set; }
     public bool Onayli { get; set; }
 }
+
+public sealed record AdminOverview(HealthDto Health, DashboardSummaryDto Summary, int ActiveStaff, int MemberTypes, Table Activity);

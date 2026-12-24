@@ -5,12 +5,12 @@
 
 @model RafDefteri.Web.Controllers.CirculationPage
 @{ ViewData["Title"] = T["Lend"]; }
-<section class="form-page">
+<section class="form-page circulation">
     <div class="page-heading">
         <h1>@T["Lend"]</h1>
     </div>
     <div class="actions">
-        <a class="button" href="/staff/lend">@T["Lend"]</a>
+        <a class="button" aria-current="page" href="/staff/lend">@T["Lend"]</a>
         <a class="button secondary" href="/staff/return">@T["Return"]</a>
     </div>
 
@@ -37,14 +37,14 @@
             <input type="hidden" name="RequestId" value="@Model.LoanKey" />
             <label>
                 @T["MemberOrCard"]
-                <input name="CardNumber" value="@Model.CardNumber" placeholder="@T["MemberSearchHint"]"
+                <input name="CardNumber" type="text" spellcheck="false" value="@Model.CardNumber" placeholder="@T["MemberSearchHint"]"
                        autocomplete="off" required
                        data-suggest="/staff/suggest/members?onlyActive=true"
                        data-suggest-on-focus="true" />
             </label>
             <label>
                 @T["BarcodeOrBook"]
-                <input name="Barcode" value="@Model.Barcode" placeholder="@T["AvailableCopyHint"]"
+                <input name="Barcode" type="text" spellcheck="false" value="@Model.Barcode" placeholder="@T["AvailableCopyHint"]"
                        autocomplete="off" required
                        data-suggest="/staff/suggest/available-copies"
                        data-suggest-on-focus="true" />

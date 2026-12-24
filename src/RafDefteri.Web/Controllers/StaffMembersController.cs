@@ -20,7 +20,7 @@ public sealed class StaffMembersController(LibrarySessions sessions) : WorkContr
         return Screen(new("Members", [new(["FullName", "CardNumber", "MemberType", "Status", "OpenLoans", "Balance"],
             data.Items.Select(m => With(Link("Manage", "/staff/members/", m.UyeId), m.AdSoyad, m.KartNo, m.UyeTuruAd,
                 m.Durum, m.AktifOduncSayisi, Display.Money(m.KalanBorcKurus))))],
-            [new("NewMember", "/staff/members/new"), Filter("All", null), Filter("BannedMembers", MemberStatuses.Yasakli)],
+            [new("NewMember", "/staff/members/new"), Filter("All", null), Filter("ActiveMembers", MemberStatuses.Aktif), Filter("BannedMembers", MemberStatuses.Yasakli)],
             "/staff/members", q, new(data.Page, data.TotalPages, p => Url.Action(nameof(Members), new { q, status, page = p })!),
             SearchFields: status is null ? null : new Dictionary<string, string?> { ["status"] = status }));
     }

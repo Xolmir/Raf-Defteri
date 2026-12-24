@@ -8,13 +8,17 @@
     ViewData["Title"] = T["Return"];
     var warningTypes = new[] { "hasar", "gecikme", "kayip", "diger" };
 }
-<section class="form-page">
+<section class="form-page circulation">
     <h1>@T["Return"]</h1>
 
+    <div class="actions">
+        <a class="button secondary" href="/staff/lend">@T["Lend"]</a>
+        <a class="button" aria-current="page" href="/staff/return">@T["Return"]</a>
+    </div>
     <form action="/staff/return" method="get" class="search">
         <label for="return-barcode">@T["BarcodeOrLoan"]</label>
         <div>
-            <input id="return-barcode" name="barcode" value="@Model.Barcode" placeholder="@T["OpenLoanHint"]"
+            <input id="return-barcode" type="text" spellcheck="false" name="barcode" value="@Model.Barcode" placeholder="@T["OpenLoanHint"]"
                    autocomplete="off" required data-suggest="/staff/suggest/open-loans"
                    data-suggest-on-focus="true" data-suggest-navigate="true" />
             <button>@T["ShowLoan"]</button>

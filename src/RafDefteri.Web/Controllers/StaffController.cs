@@ -15,20 +15,7 @@ public sealed class StaffController(LibrarySessions sessions) : WorkController(s
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
-        var d = await Api.GetDashboardSummaryAsync(ct);
-        return View("Dashboard", new DeskMetric[]
-        {
-            new("OpenLoans", d.ActiveLoans, "/staff/loans?status=open"),
-            new("Overdue", d.OverdueLoans, "/staff/loans?status=overdue"),
-            new("Lost", d.LostCopies, "/staff/loans?status=lost"),
-            new("BannedMembers", d.BannedMembers, "/staff/members?status=yasakli"),
-            new("Balance", Display.Money(d.UnpaidDebtTotalKurus), "/staff/debts"),
-            new("ActiveWarnings", d.ActiveWarnings, "/staff/warnings"),
-            new("Books", d.TotalBooks, "/staff/books"),
-            new("ActiveBooks", d.ActiveBooks, "/staff/books?active=true"),
-            new("Copies", d.TotalCopies, "/staff/books"),
-            new("OnShelf", d.AvailableCopies, "/staff/books")
-        });
+        return View("Dashboard", await Api.GetDashboardSummaryAsync(ct));
     }
 
     [HttpGet("circulation")]
@@ -369,4 +356,3 @@ public sealed class ReturnForm
 }
 public sealed record LostPage(IReadOnlyList<LostLoanDto> Loans, IReadOnlyList<long>? BannedMembers = null,
     int Skipped = 0, string? Error = null);
-public sealed record DeskMetric(string Label, object Value, string Url);

@@ -1,0 +1,113 @@
+/* SPDX-FileCopyrightText: 2026 Xolmir
+ * SPDX-License-Identifier: MIT
+ */
+
+.desk-banner, .member-card, .login-page {
+    background: #20212c url("../images/desk.svg") no-repeat right center / auto 98%;
+    border-radius: 1.35rem;
+    color: #faf9ff;
+    padding: clamp(1.4rem, 3.5vw, 2.8rem);
+}
+.desk-banner { padding-right: 35%; background-size: 35% auto; }
+.desk-label {
+    color: #d2fb80; font-size: .78rem; font-weight: 700; letter-spacing: .1em;
+    margin-block: 0 .8rem; text-transform: uppercase;
+}
+.desk-banner .actions { margin: 1.25rem 0 0; }
+.desk-banner .button:not(.secondary) { background: #d2fb80; color: #1b2016; border-color: transparent; }
+.desk-banner .button.secondary { background: #30313c; color: white; border-color: #565766; }
+.desk-banner .button.secondary:hover { border-color: #d2fb80; }
+.system-strip, .desk-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
+.system-strip { margin: 1rem 0; font-size: .86rem; }
+.system-strip a { overflow-wrap: anywhere; text-decoration: none; color: var(--muted); }
+.system-strip strong, .system-strip small { padding: .2rem .5rem; background: var(--surface); color: var(--ink); border-radius: .45rem; }
+.system-strip a:first-child { margin-right: auto; }
+.desk-heading { justify-content: space-between; margin: 0 0 1rem; }
+.desk-heading :is(h1,h2) { margin: 0; }
+.overview-metrics, .overview-sections, .member-overview {
+    display: grid; gap: 1rem; margin: 1.25rem 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.overview-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0; list-style: none; }
+.overview-metrics a, .overview-panel, .reading-list, .audit-filters, .form-page:not(.login-page), .record-result {
+    border-radius: 1rem; border: 1px solid var(--line); background: var(--surface);
+    padding: clamp(1rem, 2vw, 1.55rem);
+}
+.overview-metrics a, .overview-panel a { display: block; text-decoration: none; }
+.overview-metrics a { height: 100%; }
+.overview-metrics a:hover, .system-strip a:hover, .ledger a:hover { color: var(--accent); border-color: var(--accent); }
+.overview-metrics a > span, .overview-panel a > span, .ledger a, .reading-list li {
+    display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+}
+.overview-metrics a > span, .reading-list small { font-size: .87rem; color: var(--muted); }
+.overview-metrics strong {
+    display: block; font-size: clamp(1.35rem, 2.5vw, 2.25rem); margin-top: .65rem;
+    letter-spacing: -.04em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.overview-metrics li:first-child a { background: var(--accent); color: var(--accent-ink); }
+.overview-metrics li:first-child span { color: inherit; }
+.overview-panel h2 { font-size: 1.15rem; }
+.overview-panel a > span { margin: .65rem 0 .3rem; font-size: .86rem; flex-wrap: wrap; }
+.overview-panel progress { width: 100%; height: .8rem; accent-color: var(--accent); }
+.overview-panel a:last-child progress { accent-color: #aa95e8; }
+.ledger a { padding: .5rem 0; text-decoration: none; }
+.ledger a:last-child { border: none; }
+.member-card { background-size: 42% auto; padding: 2rem 36% 2rem 1.6rem; box-shadow: none; overflow-wrap: anywhere; }
+.member-card h2 { font-size: 1.8rem; }
+.member-card .card-number { letter-spacing: .07em; }
+.reading-list { list-style: none; padding-block: .35rem; margin: 0 0 2rem; }
+.reading-list li { padding-block: .85rem; flex-wrap: wrap; overflow-wrap: anywhere; }
+.reading-list li + li { border-top: 1px solid var(--line); }
+.reading-list small { display: block; }
+.past-due { color: var(--stamp); }
+.form-page, .record-result { margin-inline: auto; max-width: 44rem; min-width: 0; }
+.form-page h1 { font-size: clamp(1.75rem, 4vw, 2.7rem); }
+.form-page .editor, .form-page .search { max-width: none; }
+.form-page .editor > *, .form-page .editor > label > *, .audit-filters > * { min-width: 0; }
+.form-page .editor small { color: var(--muted); font-weight: 400; }
+.form-page .facts { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); overflow-wrap: anywhere; }
+.form-page .record-facts, .circulation .desk-panel { background: var(--paper); border-radius: .9rem; }
+.login-page { max-width: 31rem; padding-top: 2.5rem; background-size: 9rem auto; background-position: top right; }
+.login-page h1 { max-width: 65%; color: #faf9ff; }
+.login-page .hint { color: #cecfda; margin: 1.25rem 0 0; }
+.login-page .notice { color: var(--ink); }
+.login-page .editor button { width: 100%; }
+.account-section summary, .editor summary { cursor: pointer; font-weight: 600; padding-block: .5rem; }
+.secret-key, .qr-box { max-width: 100%; overflow-wrap: anywhere; }
+.qr-box svg { max-width: 100%; height: auto; }
+.table-scroll { border-radius: .9rem; }
+.records code, .record-facts code { font-family: var(--mono); letter-spacing: .025em; font-size: .95em; }
+.records td:has(> code) { white-space: nowrap; }
+.records .row-links a { padding-block: .2rem; }
+.audit-filters .actions { gap: .5rem; }
+.audit-filters .actions > * { flex: auto; }
+@media (max-width: 950px) {
+    .overview-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .desk-banner { background-size: 38% auto; background-position: right top; padding-right: 1.5rem; }
+    .desk-banner h1 { max-width: 65%; }
+    .desk-banner .actions { margin-top: 2rem; }
+}
+@media (max-width: 660px) {
+    .overview-sections, .member-overview { grid-template-columns: minmax(0, 1fr); }
+    .overview-metrics { gap: .65rem; }
+    .desk-banner { background-size: 8.5rem; padding: 1.1rem; }
+    .desk-banner h1 { font-size: 1.75rem; max-width: 70%; }
+    .desk-banner .desk-label { max-width: 65%; }
+    .desk-banner .actions { margin-top: 1.5rem; }
+    .overview-metrics a { padding: .8rem; }
+    .overview-metrics a > span { font-size: .8rem; }
+    .member-card { padding-left: 1rem; }
+    .form-page .editor > button, .circulation .search > div > button { width: 100%; }
+    .circulation .search > div { flex-direction: column; }
+    .login-page { background-size: 7rem; }
+    .records, .records tbody, .records tr { display: block; }
+    .records thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    .records tr { padding: .7rem 1rem; }
+    .records tr + tr { border-top: 1px solid var(--line); }
+    .records td { display: block; border: none; padding: .3rem 0; }
+    .records td[data-label] { display: grid; grid-template-columns: 36% minmax(0, 1fr); gap: .65rem; }
+    .records td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: .82rem; }
+    .records td:has(> code) { white-space: normal; }
+    .records td:has(.audit-details) { grid-template-columns: 1fr; }
+    .records .row-links a { padding-block: .5rem; }
+}
