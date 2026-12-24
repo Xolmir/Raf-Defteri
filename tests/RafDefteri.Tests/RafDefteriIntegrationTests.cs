@@ -283,6 +283,10 @@ public sealed class RafDefteriIntegrationTests
         using var fx = new IsolatedServerFixture();
         using var staff = await fx.CreateAuthenticatedClientAsync("gorevli", "Gorevli123!");
         var member = await staff.GetMemberByCardAsync("U-002");
+        var otherLoan = await staff.CreateLoanAsync(new(Guid.NewGuid().ToString("D"), "U-001", "B-001"));
+        var mismatch = await Assert.ThrowsAsync<RafDefteriApiException>(() => staff.CreateWarningAsync(
+            new(member.UyeId, otherLoan.Data.OduncId, WarningTypes.Hasar, "Yanlış üye")));
+        Assert.Equal(400, mismatch.StatusCode);
         var first = await staff.CreateWarningAsync(new(member.UyeId, null, WarningTypes.Hasar, "Çizilmiş sayfa"));
         var last = await staff.CreateWarningAsync(new(member.UyeId, null, WarningTypes.Gecikme, "Geç kalan kitap"));
         var page = await staff.GetWarningsAsync(q: "U-002", pageSize: 1, sort: "oldest");

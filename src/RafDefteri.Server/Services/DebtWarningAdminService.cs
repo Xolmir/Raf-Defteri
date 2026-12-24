@@ -24,7 +24,7 @@ public sealed class DebtWarningAdminService
 
     // ==================== DEBTS & PAYMENTS ====================
 
-    public async Task<PagedResult<DebtDetailDto>> GetDebtsAsync(long? memberId, string? cardNumber, bool onlyUnpaid, int page, int pageSize, CancellationToken ct, long? debtId = null)
+    public async Task<PagedResult<DebtDetailDto>> GetDebtsAsync(long? memberId, string? cardNumber, bool onlyUnpaid, int page, int pageSize, CancellationToken ct, long? debtId = null, string? q = null)
     {
         (page, pageSize) = CatalogService.NormalizePage(page, pageSize);
         return await _db.ExecuteReadAsync(async conn =>
@@ -34,39 +34,47 @@ public sealed class DebtWarningAdminService
             if (!string.IsNullOrWhiteSpace(cardNumber)) where.Add("instr(tr_norm(U.Kart_No), tr_norm(@card)) > 0");
             if (onlyUnpaid) where.Add("VB.Kalan_Kurus > 0");
             if (debtId.HasValue) where.Add("VB.Borc_Id = @debt");
-            var whereSql = string.Join(" AND ", where);
-
-            await using var cnt = conn.CreateSql($"""
-                SELECT COUNT(1)
-                FROM V_Kesin_Borc VB
-                JOIN Uye U ON U.Uye_Id = VB.Uye_Id
-                WHERE {whereSql};
-                """);
-            if (memberId.HasValue) cnt.Param("@mid", memberId.Value);
-            if (!string.IsNullOrWhiteSpace(cardNumber)) cnt.Param("@card", cardNumber);
-            if (debtId.HasValue) cnt.Param("@debt", debtId.Value);
-            var total = Convert.ToInt32(await cnt.ExecuteScalarAsync(ct));
-
-            var raw = new List<(long BorcId, long UyeId, string KartNo, string UyeAd, long OduncId, string Barkod, string Baslik, long Tutar, long Odenen, long Kalan, long Kesinlesme)>();
-            await using (var cmd = conn.CreateSql($"""
-                SELECT VB.Borc_Id, VB.Uye_Id, U.Kart_No, U.Ad_Soyad, VB.Odunc_Id, N.Barkod, K.Baslik,
-                       VB.Tutar_Kurus, VB.Odenen_Kurus, VB.Kalan_Kurus, B.Kesinlesme_Zamani
+            if (!string.IsNullOrWhiteSpace(q))
+                where.Add("""
+                    (instr(tr_norm(U.Kart_No), tr_norm(@q)) > 0 OR instr(tr_norm(U.Ad_Soyad), tr_norm(@q)) > 0
+                     OR instr(tr_norm(N.Barkod), tr_norm(@q)) > 0 OR instr(tr_norm(K.Baslik), tr_norm(@q)) > 0
+                     OR EXISTS (SELECT 1 FROM Borc_Odeme P WHERE P.Borc_Id = VB.Borc_Id
+                                AND instr(tr_norm(P.Belge_No), tr_norm(@q)) > 0))
+                    """);
+            var source = $"""
                 FROM V_Kesin_Borc VB
                 JOIN Borc B ON B.Borc_Id = VB.Borc_Id
                 JOIN Odunc O ON O.Odunc_Id = VB.Odunc_Id
                 JOIN Uye U ON U.Uye_Id = VB.Uye_Id
                 JOIN Nusha N ON N.Nusha_Id = O.Nusha_Id
                 JOIN Kitap K ON K.Kitap_Id = N.Kitap_Id
-                WHERE {whereSql}
-                ORDER BY B.Kesinlesme_Zamani DESC
+                WHERE {string.Join(" AND ", where)}
+                """;
+
+            void Bind(SqliteCommand command)
+            {
+                if (memberId.HasValue) command.Param("@mid", memberId.Value);
+                if (!string.IsNullOrWhiteSpace(cardNumber)) command.Param("@card", cardNumber);
+                if (debtId.HasValue) command.Param("@debt", debtId.Value);
+                if (!string.IsNullOrWhiteSpace(q)) command.Param("@q", q);
+            }
+
+            await using var cnt = conn.CreateSql($"SELECT COUNT(1) {source};");
+            Bind(cnt);
+            var total = Convert.ToInt32(await cnt.ExecuteScalarAsync(ct));
+
+            var raw = new List<(long BorcId, long UyeId, string KartNo, string UyeAd, long OduncId, string Barkod, string Baslik, long Tutar, long Odenen, long Kalan, long Kesinlesme)>();
+            await using (var cmd = conn.CreateSql($"""
+                SELECT VB.Borc_Id, VB.Uye_Id, U.Kart_No, U.Ad_Soyad, VB.Odunc_Id, N.Barkod, K.Baslik,
+                       VB.Tutar_Kurus, VB.Odenen_Kurus, VB.Kalan_Kurus, B.Kesinlesme_Zamani
+                {source}
+                ORDER BY B.Kesinlesme_Zamani DESC, B.Borc_Id DESC
                 LIMIT @limit OFFSET @offset;
                 """)
                 .Param("@limit", pageSize)
                 .Param("@offset", (page - 1) * pageSize))
             {
-                if (memberId.HasValue) cmd.Param("@mid", memberId.Value);
-                if (!string.IsNullOrWhiteSpace(cardNumber)) cmd.Param("@card", cardNumber);
-                if (debtId.HasValue) cmd.Param("@debt", debtId.Value);
+                Bind(cmd);
                 await using var r = await cmd.ExecuteReaderAsync(ct);
                 while (await r.ReadAsync(ct))
                 {
@@ -257,6 +265,15 @@ public sealed class DebtWarningAdminService
                     throw ApiException.NotFound($"Üye bulunamadı (#{request.UyeId}).");
                 uyeTuruId = r.GetInt64(0);
                 uyeDurum = r.GetString(1);
+            }
+
+            if (request.OduncId is long loanId)
+            {
+                await using var match = conn.CreateSql("SELECT 1 FROM Odunc WHERE Odunc_Id = @loan AND Uye_Id = @member;")
+                    .Param("@loan", loanId).Param("@member", request.UyeId);
+                if (await match.ExecuteScalarAsync(ct) is null)
+                    throw ApiException.Validation("Seçilen ödünç bu üyeye ait değil.",
+                        new Dictionary<string, string[]> { ["oduncId"] = ["Üyenin ödünçlerinden birini seçin."] });
             }
 
             await using var ins = conn.CreateSql("""

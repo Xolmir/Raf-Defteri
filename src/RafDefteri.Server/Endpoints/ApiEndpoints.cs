@@ -213,9 +213,9 @@ public static class ApiEndpoints
         // ==================== 7.7 DEBTS & PAYMENTS (2) ====================
         var debts = api.MapGroup("/debts").RequireAuthorization(PolicyGorevli).WithTags("Debts");
         debts.MapGet("", async (
-            [FromQuery] long? memberId, [FromQuery] string? cardNumber, [FromQuery] bool onlyUnpaid = true,
+            [FromQuery] long? memberId, [FromQuery] string? cardNumber, [FromQuery] string? q, [FromQuery] bool onlyUnpaid = true,
             [FromQuery] int page = 1, [FromQuery] int pageSize = 20, DebtWarningAdminService svc = default!, CancellationToken ct = default) =>
-            Results.Ok(await svc.GetDebtsAsync(memberId, cardNumber, onlyUnpaid, page, pageSize, ct)));
+            Results.Ok(await svc.GetDebtsAsync(memberId, cardNumber, onlyUnpaid, page, pageSize, ct, q: q)));
         debts.MapGet("/{debtId:long}", async (long debtId, DebtWarningAdminService svc, CancellationToken ct) =>
             Results.Ok(await svc.GetDebtAsync(debtId, ct)));
         debts.MapPost("/{debtId:long}/payments", async (HttpContext http, ClaimsPrincipal user, long debtId, CreateDebtPaymentRequest req, DebtWarningAdminService svc, CancellationToken ct) =>

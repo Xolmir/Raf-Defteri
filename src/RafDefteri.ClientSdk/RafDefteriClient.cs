@@ -291,11 +291,11 @@ public sealed class RafDefteriClient : IDisposable
     // ==================== DEBTS & WARNINGS ====================
 
     public Task<PagedResult<DebtDetailDto>> GetDebtsAsync(
-        long? memberId = null, string? cardNumber = null, bool onlyUnpaid = true, int page = 1, int pageSize = 20, CancellationToken ct = default)
+        long? memberId = null, string? cardNumber = null, bool onlyUnpaid = true, int page = 1, int pageSize = 20, CancellationToken ct = default, string? q = null)
     {
         var url = BuildQuery("api/v1/debts",
             ("memberId", memberId?.ToString()), ("cardNumber", cardNumber), ("onlyUnpaid", onlyUnpaid.ToString().ToLowerInvariant()),
-            ("page", page.ToString()), ("pageSize", pageSize.ToString()));
+            ("q", q), ("page", page.ToString()), ("pageSize", pageSize.ToString()));
         return SendAsync<PagedResult<DebtDetailDto>>(HttpMethod.Get, url, null, null, true, ct);
     }
 

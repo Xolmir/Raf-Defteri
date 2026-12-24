@@ -182,7 +182,7 @@ public sealed class CatalogService
                     """);
             }
             if (!string.IsNullOrWhiteSpace(konu))
-                where.Add("instr(tr_norm(COALESCE(K.Konu, '')), tr_norm(@konu)) > 0");
+                where.Add("tr_norm(K.Konu) = tr_norm(@konu)");
             if (authorId.HasValue)
                 where.Add("EXISTS (SELECT 1 FROM Kitap_Yazar KY WHERE KY.Kitap_Id = K.Kitap_Id AND KY.Yazar_Id = @authorId)");
             if (aktif.HasValue)
