@@ -79,3 +79,19 @@ td { min-width:5.5rem; }
     .container { padding-top:1rem; }
     .masthead nav a { font-size:.82rem; }
 }
+
+.foot, .foot nav { flex-wrap: wrap; gap: .65rem 1.25rem; }
+.foot nav { display: flex; }
+.foot a[aria-current="page"] { color: var(--accent); }
+.support { max-width: 65rem; margin: clamp(.5rem, 4vw, 3rem) auto; overflow-wrap: anywhere; }
+.support .eyebrow { margin-bottom: .6rem; }
+.support-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); gap: var(--gap); align-items: start; margin-top: 2rem; }
+.support-grid .fold:first-child { margin-top: 0; }
+.support-grid .fold > summary { flex-wrap: nowrap; }
+.support-grid .fold > summary::before { flex-shrink: 0; }
+.support-grid aside { padding: 1.5rem; background: var(--accent-soft); border-radius: var(--radius); }
+.support-grid aside h2 { font-size: 1.35rem; }
+.support-grid section + section { margin-top: 1.75rem; padding-top: 1.75rem; border-top: 1px solid var(--line); }
+@media (max-width: 760px) {
+    .support-grid { grid-template-columns: minmax(0, 1fr); }
+}

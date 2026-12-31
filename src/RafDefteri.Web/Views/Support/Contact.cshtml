@@ -1,0 +1,33 @@
+@*
+   SPDX-FileCopyrightText: 2026 Xolmir
+   SPDX-License-Identifier: MIT
+*@
+@{ ViewData["Title"] = T["Contact"]; }
+<div class="support">
+    <p class="eyebrow">Raf Defteri</p>
+    <h1>@T["Contact"]</h1>
+    <div class="support-grid">
+        <div>
+            <section>
+                <h2>@T["DeskTitle"]</h2>
+                <p>@T["DeskBody"]</p>
+                @if (ViewData["LibraryEmail"] is string email)
+                {
+                    <p><a href="mailto:@email">@email</a></p>
+                }
+                <a href="/help">@T["Help"]</a>
+            </section>
+            <section>
+                <h2>@T["IssueTitle"]</h2>
+                <p>@T["IssueBody"]</p>
+                <p class="hint">@T["IssuePrivacy"]</p>
+                <a class="button" href="https://github.com/Xolmir/Raf-Defteri/issues/new">@T["IssueAction"]</a>
+            </section>
+        </div>
+        <aside>
+            <h2>@T["AboutLibrary"]</h2>
+            <p>@T["AboutBody"]</p>
+            <a href="https://github.com/Xolmir/Raf-Defteri">@T["ProjectLink"]</a>
+        </aside>
+    </div>
+</div>

@@ -96,6 +96,13 @@
     }
     @RenderBody()
 </main>
-<footer class="foot"><span>Raf Defteri</span><a href="/books">@T["Catalog"]</a></footer>
+<footer class="foot">
+    <span>Raf Defteri</span>
+    <nav aria-label="@T["FooterNav"]">
+        <a href="/books">@T["Catalog"]</a>
+        <a href="/help" aria-current="@(Context.Request.Path == "/help" ? "page" : null)">@T["Help"]</a>
+        <a href="/contact" aria-current="@(Context.Request.Path == "/contact" ? "page" : null)">@T["Contact"]</a>
+    </nav>
+</footer>
 </body>
 </html>

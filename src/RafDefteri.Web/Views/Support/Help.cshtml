@@ -1,0 +1,42 @@
+@*
+   SPDX-FileCopyrightText: 2026 Xolmir
+   SPDX-License-Identifier: MIT
+*@
+@{
+    ViewData["Title"] = T["Help"];
+    var member = User.IsInRole(Roles.Uye);
+    var topics = new (string Key, string? Url, string Action)[]
+    {
+        ("Find", "/books", "FindAction"),
+        ("Save", "/saved", "SaveAction"),
+        ("Loan", member ? "/member/loans" : null, "MyLoans"),
+        ("Debt", member ? "/member/debts" : null, "MyDebts"),
+        ("Account", User.Identity?.IsAuthenticated == true ? null : "/login", "Login")
+    };
+}
+<div class="support">
+    <p class="eyebrow">@T["Help"]</p>
+    <h1>@T["HelpTitle"]</h1>
+    <div class="support-grid">
+        <div>
+            @foreach (var topic in topics)
+            {
+                <details class="fold" open="@(topic.Key == "Find")">
+                    <summary><strong>@T[topic.Key + "Question"]</strong></summary>
+                    <div class="fold-body">
+                        <p>@T[topic.Key + "Answer"]</p>
+                        @if (topic.Url is not null)
+                        {
+                            <a href="@topic.Url">@T[topic.Action]</a>
+                        }
+                    </div>
+                </details>
+            }
+        </div>
+        <aside>
+            <h2>@T["MoreHelp"]</h2>
+            <p>@T["MoreHelpBody"]</p>
+            <a class="button" href="/contact">@T["ContactAction"]</a>
+        </aside>
+    </div>
+</div>

@@ -4,6 +4,8 @@
 
 ## Katalog ve yönetim
 
+[Yardım](src/RafDefteri.Web/Views/Support/Help.cshtml) ve [İletişim](src/RafDefteri.Web/Views/Support/Contact.cshtml) sayfalarına alt menüden oturum açmadan erişilebilir. Kütüphanenin e-posta adresini göstermek için web uygulamasında `Library__Email` ortam değişkenini ayarlayın. Adres tanımlanmazsa yalnızca yüz yüze başvuru bilgisi gösterilir. Teknik bildirimler için GitHub bağlantısı herkese açıktır.
+
 ![Katalog vitrini](docs/katalog.jpg)
 
 - Aramada başlık, yazar, konu, ISBN veya tam nüsha barkodu kullanın. Örneğin `B-064` ile Dune kaydını açın. [Kitap detayında](docs/kitap.jpg) özeti, yazar bilgisini, rafı ve benzer kitapları inceleyin. Barkoddaki harf, tire ve baştaki sıfırlar kimliğin parçasıdır.
